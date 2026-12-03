@@ -17,3 +17,7 @@ A fresh start: this is the first published version. It includes:
 ## 2.0.2
 
 - The floating and mini windows show, to the right of today's money, the whole income expected in the month today's work is paid in (for example "Jan = ₹…"): monthly income plus extra-work money paid that month, the same total as Home. It updates with every Add.
+
+## 2.0.3
+
+- The Moonlights page no longer shows the Month-end forecast box. Home still has its short forecast line.
