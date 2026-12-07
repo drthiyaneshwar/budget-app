@@ -74,3 +74,7 @@ A fresh start: this is the first published version. It includes:
 ## 2.8.1
 
 - Subscriptions are always sorted green (auto-renew on) first, then yellow (off, still saving), biggest first within each. Heading pages list them in the same order, with cancelled ones at the bottom.
+
+## 2.9.0
+
+- The Subscriptions summary has a small table: monthly and yearly plans by switch state (on, off but saving, cancelled), with how many and how much.

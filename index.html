@@ -656,6 +656,15 @@ label.check.sub-check input { accent-color: var(--navy, #1f3a68); }
 .review-tag { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 999px; background: var(--bad-bg); color: var(--bad); font-size: .7rem; font-weight: 600; vertical-align: 1px; white-space: nowrap; }
 .trial-tag { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 999px; background: var(--warn-bg); color: var(--warn); font-size: .7rem; font-weight: 600; vertical-align: 1px; white-space: nowrap; }
 .subs-sum { margin-top: 2px; }
+.state-grid { border-collapse: collapse; font-size: .78rem; margin-top: 14px; font-variant-numeric: tabular-nums; width: auto; }
+.state-grid th, .state-grid td { padding: 3px 10px; text-align: center; border: 0; background: none; }
+.state-grid thead th { color: var(--muted); font-weight: 600; font-size: .72rem; text-transform: none; white-space: nowrap; }
+.state-grid tbody th { text-align: left; color: var(--muted); font-weight: 600; padding-left: 0; }
+.state-grid td strong { display: block; font-size: .95rem; line-height: 1.1; }
+.state-grid td span { color: var(--muted); font-size: .7rem; white-space: nowrap; }
+.state-grid td.sg-off strong { color: var(--muted); }
+.sg-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+.sg-dot.on { background: var(--good); } .sg-dot.keep { background: #E3A008; } .sg-dot.off { background: var(--line); border: 1px solid var(--muted); }
 .sub-hero-stats dd.subs-dd-sub { font-size: .8rem; font-weight: 500; margin: 0; }
 .sub-hero-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 24px; }
 .sub-list { list-style: none; margin: 0; padding: 0; }
@@ -673,7 +682,9 @@ label.check.sub-check input { accent-color: var(--navy, #1f3a68); }
   .subs-hero { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 32px; padding: 12px 18px; margin-bottom: 12px; }
   .subs-hero .hero-value { font-size: 1.9rem; margin-top: 0; }
   .subs-hero-main { flex: none; }
-  .subs-hero .sub-hero-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .subs-hero .sub-hero-stats { grid-template-columns: repeat(4, auto); justify-content: space-around; gap: 6px 22px; }
+  .subs-hero .hero-stats dd { white-space: nowrap; }
+  .subs-hero .state-grid { margin-top: 0; padding-left: 20px; border-left: 1px solid var(--line); }
   .subs-hero .hero-stats { flex: 1; margin: 0; padding: 0 0 0 28px; border-top: 0; border-left: 1px solid var(--line); }
   .subs-hero .hero-stats dd { font-size: 1.1rem; }
   .subs-hero .hero-stats dd.subs-dd-sub { font-size: .8rem; font-weight: 500; }
@@ -1155,7 +1166,7 @@ dialog h3 { margin-bottom: 12px; }
 <script>
 'use strict';
 
-const APP_VERSION = '2.8.1';
+const APP_VERSION = '2.9.0';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -3885,6 +3896,20 @@ function sourcesCardHtml(live) {
     </div>`;
 }
 
+// Small 3 x 2 table: on / off but saving / cancelled, for monthly and yearly plans (count and amount)
+function stateGridHtml(all) {
+  const cell = (list, yearlyRow) => {
+    const amt = list.reduce((t, e) => t + (yearlyRow && e.frequency === 'Quarterly' ? 4 : 1) * (Number(e.amount) || 0), 0);
+    return list.length ? `<strong>${list.length}</strong><span>${inr(amt)}${yearlyRow ? '/yr' : '/mo'}</span>` : '<strong class="muted">0</strong>';
+  };
+  const states = [['on', e => !isRenewOff(e)], ['keep', isManual], ['off', isStopped]];
+  const row = (label, list, yearlyRow) => `<tr><th scope="row">${label}</th>${states.map(([cls, test]) => `<td class="sg-${cls}">${cell(list.filter(test), yearlyRow)}</td>`).join('')}</tr>`;
+  return `<table class="state-grid" aria-label="Subscriptions by auto-renew state">
+      <thead><tr><th></th><th scope="col"><i class="sg-dot on"></i>On</th><th scope="col"><i class="sg-dot keep"></i>Saving</th><th scope="col"><i class="sg-dot off"></i>Cancelled</th></tr></thead>
+      <tbody>${row('Monthly', all.filter(e => e.frequency === 'Monthly'), false)}${row('Yearly', all.filter(e => e.frequency !== 'Monthly'), true)}</tbody>
+    </table>`;
+}
+
 function renderSubs() {
   paySources(); // moves any typed-in payment names onto the saved list first
   const all = S.data.entries.filter(isSub);
@@ -3968,6 +3993,7 @@ function renderSubs() {
         <div><dt>In a year</dt><dd>${inr(total * 12)}</dd></div>
         ${income ? `<div><dt>Share of income</dt><dd>${(total / income * 100).toFixed(1)}%</dd></div>` : ''}
       </dl>
+      ${stateGridHtml(all)}
     </div>
     <div class="subs-grid"><div class="subs-col">
     <div class="card">
