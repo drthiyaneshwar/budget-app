@@ -45,3 +45,8 @@ A fresh start: this is the first published version. It includes:
 ## 2.5.0
 
 - Auto-renew off now has two kinds: **"Off, but I may pay for it again"** keeps it in your totals so money is still saved for the next payment (marked "Pay it yourself"), and **"Off, cancelled for good"** stops counting it. The switch on a yearly or quarterly subscription uses the first kind; on a monthly one, the second.
+
+## 2.5.1
+
+- Subscriptions fits on one screen on a computer: totals in one strip and three columns (coming up · monthly · yearly), each scrolling inside itself. Phones are unchanged.
+- The top total shows how it is made up: monthly plans plus the monthly share of yearly plans.

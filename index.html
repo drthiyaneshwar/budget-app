@@ -655,10 +655,51 @@ label.check.sub-check input { accent-color: var(--navy, #1f3a68); }
 .sub-tag { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 999px; background: var(--good-bg); color: var(--good); font-size: .7rem; font-weight: 600; vertical-align: 1px; white-space: nowrap; }
 .review-tag { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 999px; background: var(--bad-bg); color: var(--bad); font-size: .7rem; font-weight: 600; vertical-align: 1px; white-space: nowrap; }
 .trial-tag { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 999px; background: var(--warn-bg); color: var(--warn); font-size: .7rem; font-weight: 600; vertical-align: 1px; white-space: nowrap; }
+.subs-sum { margin-top: 2px; }
+.sub-hero-stats dd.subs-dd-sub { font-size: .8rem; font-weight: 500; margin: 0; }
 .sub-hero-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 24px; }
 .sub-list { list-style: none; margin: 0; padding: 0; }
 .sub-row { display: flex; align-items: center; gap: 10px 14px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
 .sub-row:last-child { border-bottom: 0; }
+/* Subscriptions on a computer: everything on one screen. Totals in one strip, then three
+   columns (coming up and could cancel · monthly · yearly, categories and cancelled); a long
+   column scrolls inside itself instead of the page */
+@media (min-width: 1000px) {
+  main[data-page="subs"], body[data-page="subs"] .foot, body[data-page="subs"] .topbar-in { max-width: 1440px; }
+  main[data-page="subs"] { padding-top: 12px; padding-bottom: 0; }
+  main[data-page="subs"] .page-head { margin-bottom: 10px; }
+  main[data-page="subs"] .page-head h2 { font-size: 1.3rem; }
+  main[data-page="subs"] .page-head .btn { min-height: 36px; padding-top: 6px; padding-bottom: 6px; }
+  .subs-hero { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 32px; padding: 12px 18px; margin-bottom: 12px; }
+  .subs-hero .hero-value { font-size: 1.9rem; margin-top: 0; }
+  .subs-hero-main { flex: none; }
+  .subs-hero .sub-hero-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .subs-hero .hero-stats { flex: 1; margin: 0; padding: 0 0 0 28px; border-top: 0; border-left: 1px solid var(--line); }
+  .subs-hero .hero-stats dd { font-size: 1.1rem; }
+  .subs-hero .hero-stats dd.subs-dd-sub { font-size: .8rem; font-weight: 500; }
+  .subs-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; height: calc(100vh - var(--subs-top, 250px)); min-height: 320px; }
+  .subs-col { overflow-y: auto; min-height: 0; padding-right: 2px; }
+  .subs-col .card { margin-bottom: 12px; }
+  .subs-col .card-head { padding: 9px 14px; }
+  .subs-col .card-head h3 { font-size: 1rem; }
+  .subs-col .sub-row { padding: 7px 14px; gap: 10px; flex-wrap: nowrap; }
+  .subs-col .sub-main { flex: 1 1 auto; flex-basis: auto; }
+  .subs-col .sub-row > .btn { margin-left: 0; }
+  .subs-col .sub-name { font-size: .95rem; }
+  .subs-col .sub-meta { font-size: .78rem; margin-top: 0; }
+  .subs-col .sub-amt strong { font-size: .95rem; }
+  .subs-col .sub-amt span { font-size: .72rem; }
+  .subs-col .sub-row .btn { min-height: 30px; padding: 3px 10px; font-size: .8rem; }
+  .subs-col .renew-switch { width: 36px; height: 22px; }
+  .subs-col .renew-knob { width: 16px; height: 16px; }
+  .subs-col .renew-switch.on .renew-knob { left: 17px; }
+  .subs-col .renew-label { display: none; }
+  .subs-col .soon-date { width: 42px; padding: 2px 0; }
+  .subs-col .soon-date b { font-size: 1rem; }
+  .subs-col .sub-total, .subs-col .save-box { padding: 8px 14px; font-size: .88rem; }
+  .subs-col .empty { padding: 12px 14px; }
+  body[data-page="subs"] .foot { padding-top: 4px; padding-bottom: 6px; }
+}
 .sub-row.is-off .sub-name, .sub-row.is-off .sub-amt strong { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
 .manual-tag { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 999px; background: var(--warn-bg); color: var(--warn); font-size: .7rem; font-weight: 600; vertical-align: 1px; white-space: nowrap; }
 .off-tag { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 999px; background: var(--card-raised); border: 1px solid var(--line); color: var(--muted); font-size: .7rem; font-weight: 600; vertical-align: 1px; white-space: nowrap; }
@@ -1067,7 +1108,7 @@ dialog h3 { margin-bottom: 12px; }
 <script>
 'use strict';
 
-const APP_VERSION = '2.5.0';
+const APP_VERSION = '2.5.1';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -3771,16 +3812,18 @@ function renderSubs() {
   $('page').innerHTML = `
     <div class="page-head"><h2>Subscriptions</h2>${S.data.sections.length && S.data.accounts.length ? '<button class="btn primary" data-action="add-sub">Add subscription</button>' : ''}</div>
     ${!all.length ? `<div class="card"><p class="empty">No subscriptions yet. Use Add subscription, or tick "App subscription" when you add or edit an entry on the Entries page.</p></div>` : `
-    <div class="hero">
+    <div class="hero subs-hero"><div class="subs-hero-main">
       <div class="hero-label">You spend on subscriptions${stopped.length ? ` <span class="muted">· ${live.length} on, ${stopped.length} off</span>` : ''}</div>
       <div class="hero-value">${inr(total)} <span class="muted" style="font-size:1rem;font-weight:600">a month</span></div>
+      <div class="muted small subs-sum">= ${inr(monthlyTotal)} monthly plans + ${inr(yearlyTotal / 12)} monthly share of yearly plans</div></div>
       <dl class="hero-stats sub-hero-stats">
-        <div><dt>In a year</dt><dd>${inr(total * 12)}</dd></div>
         <div><dt>Monthly plans</dt><dd>${inr(monthlyTotal)} <span class="muted small">a month</span></dd></div>
-        <div><dt>Yearly plans</dt><dd>${inr(yearlyTotal)} <span class="muted small">a year</span></dd></div>
+        <div><dt>Yearly plans</dt><dd>${inr(yearlyTotal / 12)} <span class="muted small">a month</span></dd><dd class="muted small subs-dd-sub">${inr(yearlyTotal)} a year</dd></div>
+        <div><dt>In a year</dt><dd>${inr(total * 12)}</dd></div>
         ${income ? `<div><dt>Share of income</dt><dd>${(total / income * 100).toFixed(1)}%</dd></div>` : ''}
       </dl>
     </div>
+    <div class="subs-grid"><div class="subs-col">
     <div class="card">
       <div class="card-head"><h3>Renews in the next 30 days</h3><span class="subtotals">${soon.filter(x => !x.trial).length ? inr(soon.filter(x => !x.trial).reduce((t, x) => t + (Number(x.e.amount) || 0), 0)) : ''}</span></div>
       ${soon.length ? `<ul class="sub-list">${soon.map(x => soonRowHtml(x, true)).join('')}</ul>` : '<p class="empty">Nothing renews in the next 30 days.</p>'}
@@ -3791,12 +3834,14 @@ function renderSubs() {
       <ul class="sub-list">${review.map(e => `<li class="sub-row"><span class="sub-main"><span class="sub-name">${esc(e.item)}</span><span class="sub-meta" style="display:block">${[e.review ? 'Thinking of cancelling' : '', e.unused ? 'Not used lately' : ''].filter(Boolean).join(' · ')} · ${esc(e.frequency)}${whenText(e) ? ` · renews ${esc(whenText(e))}` : ''}</span>${e.paidBy ? `<span class="sub-meta" style="display:block">Cancel it where it is paid: ${esc(e.paidBy)}</span>` : ''}</span><span class="sub-amt"><strong>${inr(yearlyCost(e))}</strong><span>a year</span></span>${editBtn(e)}</li>`).join('')}</ul>
       <div class="save-box">Cancelling these would save ${inr(reviewMonthly)} a month, ${inr(reviewMonthly * 12)} a year</div>
     </div>` : ''}
+    </div><div class="subs-col">
     <div class="card">
       <div class="card-head"><h3>Monthly</h3><span class="subtotals">${monthly.length}</span></div>
       ${monthly.length ? `<ul class="sub-list">${monthlyRows}</ul>
       <div class="sub-total"><span>Total</span><span><strong>${inr(monthlyTotal)} a month</strong> <span class="muted">· ${inr(monthlyTotal * 12)} a year</span></span></div>
       ${switchSave ? `<div class="save-box">Switching to the cheaper yearly plans would save ${inr(switchSave)} a year</div>` : ''}` : '<p class="empty">No monthly subscriptions.</p>'}
     </div>
+    </div><div class="subs-col">
     <div class="card">
       <div class="card-head"><h3>Yearly</h3><span class="subtotals">${yearly.length}</span></div>
       ${yearly.length ? `<ul class="sub-list">${yearlyRows}</ul>
@@ -3822,8 +3867,22 @@ function renderSubs() {
         ${renewBtn(e)}${editBtn(e)}
       </li>`).join('')}</ul>
       <div class="save-box">Cancelling these saves you ${inr(stoppedYear)} a year. They are not counted in any total.</div>
-    </div>` : ''}`}`;
+    </div>` : ''}
+    </div></div>`}`;
+  fitSubs();
 }
+
+// On a computer the three columns end at the bottom of the window, so the page itself never scrolls
+function fitSubs() {
+  const grid = document.querySelector('.subs-grid');
+  if (!grid) return;
+  if (!matchMedia('(min-width: 1000px)').matches) { grid.style.height = ''; return; }
+  const top = grid.getBoundingClientRect().top + scrollY;
+  const foot = ($('footer') || {}).offsetHeight || 30;
+  const pad = parseFloat(getComputedStyle($('page')).paddingBottom) || 0;
+  grid.style.height = `${Math.max(320, innerHeight - top - foot - pad - 4)}px`;
+}
+addEventListener('resize', () => { if (S.page === 'subs') fitSubs(); });
 
 // Entries: every dated payment in the next 30 days, soonest first
 function entriesSoonHtml() {
