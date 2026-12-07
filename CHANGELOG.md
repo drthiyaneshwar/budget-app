@@ -56,3 +56,8 @@ A fresh start: this is the first published version. It includes:
 - New **Payment sources** list on the Subscriptions page: save each card, UPI autopay or bank auto-debit once (name, type, where to cancel). It shows what each source pays for and how much a month.
 - "Paid by" in the subscription form now picks from this list. Choosing "+ Add a new payment source" opens a small form, and the new source is chosen straight away.
 - Payment names typed in before are moved onto the list automatically.
+
+## 2.7.0
+
+- The subscription switch now has three steps, one tap each: **green** auto-renew on, **yellow** auto-renew off but still saved for, **grey** cancelled and no longer counted. A further tap turns it back on.
+- Cancelled subscriptions stay in the Cancelled box, and on their heading page they are crossed out and moved to the bottom. Nothing is deleted.

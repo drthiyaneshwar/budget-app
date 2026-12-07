@@ -693,6 +693,7 @@ label.check.sub-check input { accent-color: var(--navy, #1f3a68); }
   .subs-col .renew-switch { width: 36px; height: 22px; }
   .subs-col .renew-knob { width: 16px; height: 16px; }
   .subs-col .renew-switch.on .renew-knob { left: 17px; }
+  .subs-col .renew-switch.keep .renew-knob { left: 10px; }
   .subs-col .renew-label { display: none; }
   .subs-col .soon-date { width: 42px; padding: 2px 0; }
   .subs-col .soon-date b { font-size: 1rem; }
@@ -702,11 +703,15 @@ label.check.sub-check input { accent-color: var(--navy, #1f3a68); }
 }
 .sub-row.is-off .sub-name, .sub-row.is-off .sub-amt strong { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
 .manual-tag { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 999px; background: var(--warn-bg); color: var(--warn); font-size: .7rem; font-weight: 600; vertical-align: 1px; white-space: nowrap; }
+tr.is-off td.title, tr.is-off td.num { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
+tr.is-off td.title .off-tag { text-decoration: none; }
 .off-tag { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 999px; background: var(--card-raised); border: 1px solid var(--line); color: var(--muted); font-size: .7rem; font-weight: 600; vertical-align: 1px; white-space: nowrap; }
 .renew-switch { flex: none; position: relative; width: 44px; height: 26px; border-radius: 999px; border: 0; background: var(--line); cursor: pointer; padding: 0; transition: background .2s; }
 .renew-switch.on { background: var(--good); }
 .renew-knob { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: left .2s; }
 .renew-switch.on .renew-knob { left: 21px; }
+.renew-switch.keep { background: #E3A008; }
+.renew-switch.keep .renew-knob { left: 12px; }
 .cat-tag { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 999px; background: var(--card-raised); border: 1px solid var(--line); color: var(--text, inherit); font-size: .7rem; font-weight: 600; vertical-align: 1px; white-space: nowrap; }
 .price-up { color: var(--bad); font-weight: 600; }
 .price-down { color: var(--good); font-weight: 600; }
@@ -1127,7 +1132,7 @@ dialog h3 { margin-bottom: 12px; }
 <script>
 'use strict';
 
-const APP_VERSION = '2.6.0';
+const APP_VERSION = '2.7.0';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -3870,7 +3875,9 @@ function renderSubs() {
   const reviewMonthly = review.reduce((t, e) => t + monthlyEquivalent(e), 0);
   const soon = upcomingPayments(live, 30);
   const editBtn = e => `<button class="btn" data-action="edit-entry" data-id="${esc(e.id)}" aria-label="Edit ${esc(e.item)}">Edit</button>`;
-  const renewBtn = e => `<button class="renew-switch${isRenewOff(e) ? '' : ' on'}" role="switch" aria-checked="${!isRenewOff(e)}" data-action="toggle-renew" data-id="${esc(e.id)}" title="Auto-renew ${isRenewOff(e) ? 'off' : 'on'}"><span class="sr-only">Auto-renew for ${esc(e.item)}</span><span class="renew-knob"></span></button><span class="renew-label" aria-hidden="true">Auto-renew ${isRenewOff(e) ? 'off' : 'on'}</span>`;
+  // Three steps, one tap each: green on (auto-debits) → yellow off but still saved for → grey cancelled → green
+  const renewState = e => (isStopped(e) ? ['off', 'Cancelled, not counted', 'turn auto-renew back on'] : isManual(e) ? ['keep', 'Auto-renew off, still saving', 'mark as cancelled'] : ['on', 'Auto-renew on', 'turn off but keep saving']);
+  const renewBtn = e => { const [cls, label, next] = renewState(e); return `<button class="renew-switch ${cls}" data-action="toggle-renew" data-id="${esc(e.id)}" title="${label}. Tap to ${next}." aria-label="${esc(e.item)}: ${label}. Tap to ${next}."><span class="renew-knob"></span></button><span class="renew-label" aria-hidden="true">${label}</span>`; };
   const fullYear = e => { const a = Number(e.amount) || 0; return e.frequency === 'Monthly' ? a * 12 : e.frequency === 'Quarterly' ? a * 4 : a; };
   const endText = e => {
     if (!e.accessEnd) return 'Cancelled, will not auto-debit';
@@ -4075,7 +4082,7 @@ function renderHeading() {
   };
   const entries = S.data.entries.filter(e => e.section === section.id);
   const monthly = entries.reduce((total, e) => total + monthlyEquivalent(e), 0);
-  const rows = entries.map(e => `<tr>
+  const rows = [...entries].sort((a, b) => isStopped(a) - isStopped(b)).map(e => `<tr${isStopped(e) ? ' class="is-off"' : ''}>
       <td class="title">${esc(e.item)}${e.setAside ? '<span class="aside-tag">Set aside</span>' : ''}${isSub(e) ? (isStopped(e) ? '<span class="off-tag">Cancelled</span>' : isManual(e) ? '<span class="manual-tag">Pay it yourself</span>' : '<span class="sub-tag">Subscription</span>') : ''}</td>
       <td class="num" data-label="Amount">${inr(e.amount)}</td>
       <td data-label="How often"><span>${esc(e.frequency)}${whenText(e) ? `<span class="muted small"> · ${esc(whenText(e))}</span>` : ''}${['Yearly', 'Quarterly'].includes(e.frequency) ? `<span class="per-month">${inr(monthlyEquivalent(e))} a month</span>` : ''}</span></td>
@@ -4657,18 +4664,20 @@ const actions = {
   'toggle-renew'(id) {
     const e = S.data.entries.find(x => x.id === id);
     if (!e) return;
-    const turnOn = isRenewOff(e);
-    e.autoRenew = turnOn;
-    if (turnOn) { e.keepSaving = false; e.accessEnd = null; }
-    else {
-      e.keepSaving = e.frequency !== 'Monthly';
-      e.trialEnd = null;
-      if (!e.keepSaving) { e.review = false; e.unused = false; }
+    // on → off but keep saving → cancelled → on
+    let msg;
+    if (isStopped(e)) {
+      Object.assign(e, { autoRenew: true, keepSaving: false, accessEnd: null });
+      msg = `${e.item}: auto-renew on. Counted in your totals again.`;
+    } else if (isManual(e)) {
+      Object.assign(e, { autoRenew: false, keepSaving: false, review: false, unused: false, trialEnd: null });
+      msg = `${e.item}: cancelled. No longer counted, kept in the Cancelled box and crossed out in Entries.`;
+    } else {
+      Object.assign(e, { autoRenew: false, keepSaving: true, trialEnd: null });
+      msg = `${e.item}: auto-renew off. Still saved for, in case you pay again. Tap again to mark it cancelled.`;
     }
     render();
-    toast(turnOn ? `${e.item}: auto-renew on. Counted in your totals.`
-      : e.keepSaving ? `${e.item}: auto-renew off. Still saved for, in case you pay again. Use Edit to stop counting it.`
-      : `${e.item}: auto-renew off. No longer counted in your totals.`);
+    toast(msg);
     const sw = document.querySelector(`[data-action="toggle-renew"][data-id="${CSS.escape(id)}"]`);
     if (sw) sw.focus();
     changed();
