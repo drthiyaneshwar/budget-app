@@ -78,3 +78,8 @@ A fresh start: this is the first published version. It includes:
 ## 2.9.0
 
 - The Subscriptions summary has a small table: monthly and yearly plans by switch state (on, off but saving, cancelled), with how many and how much.
+
+## 2.10.0
+
+- **Year at a glance**: Coming up on Home starts with a 12-month strip of the yearly, quarterly and one-time bills in each month, the heaviest in red. Tap a month to open it below.
+- **Reminders**: a "Due soon" box at the top of Home, notifications when the app is opened (if allowed), and a calendar file with every dated payment repeating and an alarm before each. Choose how many days before in Settings, Reminders.

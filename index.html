@@ -751,6 +751,29 @@ input[readonly] { background: var(--card-raised); }
 .soon-row.is-trial .soon-date { background: var(--warn-bg); color: var(--warn); }
 .soon-row.is-trial .soon-date span { color: var(--warn); }
 .save-box { padding: 12px 16px; background: var(--good-bg); color: var(--good); font-weight: 650; }
+.year-strip { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; padding: 10px 14px 4px; }
+.ys-month { display: flex; flex-direction: column; align-items: center; gap: 3px; background: none; border: 1px solid transparent; border-radius: var(--radius-sm); padding: 4px 0; cursor: pointer; color: inherit; font: inherit; min-width: 0; }
+.ys-month:hover { background: var(--card-raised); }
+.ys-month.shown { border-color: var(--line); background: var(--card-raised); }
+.ys-amt { font-size: .66rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ys-bar { display: flex; align-items: flex-end; width: 60%; max-width: 22px; height: 46px; background: var(--card-raised); border-radius: 4px; overflow: hidden; }
+.ys-bar span { display: block; width: 100%; background: var(--seg-expense, #5B7DB1); border-radius: 4px 4px 0 0; }
+.ys-month.heavy .ys-bar span { background: var(--bad); }
+.ys-month.heavy .ys-amt { color: var(--bad); font-weight: 700; }
+.ys-label { font-size: .7rem; font-weight: 600; }
+@media (max-width: 520px) { .year-strip { gap: 1px; padding: 8px 8px 2px; } .ys-amt { font-size: .56rem; } }
+.due-soon { border-color: var(--warn); }
+.due-soon .card-head { background: var(--warn-bg); }
+@media (min-width: 1000px) {
+  .due-soon { margin-bottom: 12px; }
+  .due-soon .card-head { padding: 7px 16px; border-bottom: 0; }
+  .due-soon .card-head h3 { font-size: .95rem; }
+  .due-soon .sub-list { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 12px 10px; background: var(--warn-bg); }
+  .due-soon .sub-row { flex: 0 1 auto; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--card); padding: 6px 12px; gap: 14px; }
+  .due-soon .sub-row:last-child { border-bottom: 1px solid var(--line); }
+  .due-soon .sub-name { font-size: .9rem; }
+  .due-soon .sub-meta { font-size: .78rem; }
+}
 .aside-acc { padding: 12px 16px 16px; border-top: 1px solid var(--line); }
 .aside-acc label { max-width: 520px; }
 .aside-tag { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 999px; background: var(--aside-bg); color: var(--aside); font-size: .7rem; font-weight: 600; vertical-align: 1px; white-space: nowrap; }
@@ -1166,7 +1189,7 @@ dialog h3 { margin-bottom: 12px; }
 <script>
 'use strict';
 
-const APP_VERSION = '2.9.0';
+const APP_VERSION = '2.10.0';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -3343,6 +3366,7 @@ function renderHome() {
 
   $('page').innerHTML = `
     <div class="page-head"><div><h2>This month</h2><div class="page-sub">${esc(monthName)}</div></div></div>
+    ${dueSoonHtml()}
     ${warnings.map(text => `<div class="notice" role="alert">${esc(text)}</div>`).join('')}
     <div class="home-top">
     <section class="hero" aria-labelledby="hero-label">
@@ -3377,6 +3401,139 @@ function renderHome() {
     ${summaryHtml}
     </div></div>`;
   moonHomeAfter();
+  notifyDueSoon();
+}
+
+/* ---------- Reminders ----------
+   A web app cannot wake itself up, so reminders come three ways: a "Due soon" box on Home,
+   a notification when the app is opened (if allowed), and a calendar file with alarms that
+   your phone or computer calendar keeps for you, even when the app is closed. */
+const remindDays = () => { const n = Number(S.data.settings.remindDays); return Number.isFinite(n) && n >= 0 && n <= 7 ? n : 2; };
+const remindable = () => S.data.entries.filter(e => counts(e) && S.data.accounts.some(a => a.id === e.account));
+
+// Payments due from today up to the reminder window, with an exact day
+function dueSoon() {
+  return upcomingPayments(remindable(), remindDays() + 1).filter(x => x.exact);
+}
+
+function dueSoonHtml() {
+  const list = dueSoon();
+  if (!list.length) return '';
+  const today = startOfDay(new Date());
+  const accountName = id => (S.data.accounts.find(a => a.id === id) || {}).name || '';
+  return `<div class="card due-soon">
+      <div class="card-head"><h3>🔔 Due soon</h3><span class="subtotals">next ${remindDays() + 1} day${remindDays() ? 's' : ''}</span></div>
+      <ul class="sub-list">${list.map(({ e, date, trial }) => {
+        const d = Math.round((date - today) / 86400000);
+        const when = d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : `In ${d} days, ${fmtDay(date)}`;
+        return `<li class="sub-row"><span class="sub-main"><span class="sub-name">${esc(e.item)}${trial ? '<span class="trial-tag">Free trial ends</span>' : ''}</span>
+          <span class="sub-meta" style="display:block">${when}${trial ? ' · cancel before then if you do not want it' : isManual(e) ? ' · no auto-debit, pay it yourself' : ` · keep it ready in ${esc(accountName(e.account))}`}</span></span>
+          ${trial ? '' : `<span class="sub-amt"><strong>${inr(Number(e.amount) || 0)}</strong></span>`}</li>`;
+      }).join('')}</ul>
+    </div>`;
+}
+
+// Once a day per payment, when the app is open and notifications are allowed
+async function notifyDueSoon() {
+  if (!('Notification' in window) || Notification.permission !== 'granted' || !S.data) return;
+  let sent = {};
+  try { sent = JSON.parse(localStorage.getItem('budgetReminded') || '{}'); } catch { sent = {}; }
+  const todayKey = dateKey(new Date());
+  for (const k of Object.keys(sent)) if (sent[k] < todayKey) delete sent[k];
+  const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null;
+  for (const { e, date, trial } of dueSoon()) {
+    const key = `${e.id}|${dateKey(date)}|${trial ? 't' : 'p'}`;
+    if (sent[key]) continue;
+    const d = Math.round((date - startOfDay(new Date())) / 86400000);
+    const when = d === 0 ? 'today' : d === 1 ? 'tomorrow' : `on ${fmtDay(date)}`;
+    const title = trial ? `Free trial ends ${when}` : `${e.item}: ${inr(Number(e.amount) || 0)} due ${when}`;
+    const body = trial ? `${e.item}. Cancel before then if you do not want to pay ${inr(Number(e.amount) || 0)}.` : isManual(e) ? 'No auto-debit: pay it yourself if you want it.' : 'Make sure the money is in the account.';
+    try {
+      if (reg) await reg.showNotification(title, { body, icon: 'icon-192.png', tag: key });
+      else new Notification(title, { body, icon: 'icon-192.png', tag: key });
+      sent[key] = dateKey(date);
+    } catch { /* notifications blocked or not supported here */ }
+  }
+  try { localStorage.setItem('budgetReminded', JSON.stringify(sent)); } catch { /* private mode */ }
+}
+
+async function enableNotifications() {
+  if (!('Notification' in window)) { toast('This browser cannot show notifications. On iPhone, add the app to the Home Screen first, then open it from there.', true); return; }
+  const result = await Notification.requestPermission();
+  if (result === 'granted') { toast('Notifications on. You will be told about payments due soon when you open the app.'); notifyDueSoon(); }
+  else toast('Notifications are blocked. You can allow them in your browser or phone settings.', true);
+  render();
+}
+
+// A calendar file (.ics) with every dated payment repeating, and an alarm before each
+function downloadCalendar() {
+  const pad = n => String(n).padStart(2, '0');
+  const ymd = d => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+  const esc2 = t => String(t).replace(/[\\,;]/g, m => '\\' + m).replace(/\n/g, '\\n');
+  const n = remindDays();
+  const alarm = n ? `-P${n - 1}DT15H` : 'PT9H'; // 9 am, n days before (or on the day)
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+  const today = startOfDay(new Date());
+  const accountName = id => (S.data.accounts.find(a => a.id === id) || {}).name || '';
+  const events = [];
+  const add = (e, start, rule, summary) => events.push([
+    'BEGIN:VEVENT', `UID:${e.id}-${ymd(start)}${rule ? '-r' : ''}@budget-planner`, `DTSTAMP:${stamp}`,
+    `DTSTART;VALUE=DATE:${ymd(start)}`, ...(rule ? [`RRULE:${rule}`] : []),
+    `SUMMARY:${esc2(summary)}`, `DESCRIPTION:${esc2(`From ${accountName(e.account)}. Added by Budget Planner.`)}`,
+    'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc2(summary)}`, `TRIGGER:${alarm}`, 'END:VALARM', 'END:VEVENT'].join('\r\n'));
+  let skipped = 0;
+  remindable().forEach(e => {
+    const day = dayOf(e);
+    const md = day > 28 ? -1 : day; // 29-31: the last day of every month, so no month is missed
+    const amount = inr(Number(e.amount) || 0);
+    const summary = `Pay ${amount}: ${e.item}${isManual(e) ? ' (pay it yourself)' : ''}`;
+    if (e.frequency === 'Monthly') {
+      if (!day) { skipped++; return; }
+      add(e, dayIn(today.getFullYear(), today.getMonth(), day), `FREQ=MONTHLY;BYMONTHDAY=${md}`, summary);
+    } else if (isOnce(e)) {
+      if (!e.dueDate) { skipped++; return; }
+      const [y, m] = e.dueDate.split('-').map(Number);
+      add(e, dayIn(y, m - 1, day || 1), '', summary);
+    } else {
+      const months = dueMonths(e);
+      if (!months.length) { skipped++; return; }
+      const first = months[0];
+      const start = dayIn(today.getFullYear(), first - 1, day || 1);
+      add(e, start, e.frequency === 'Yearly' ? `FREQ=YEARLY;BYMONTH=${first};BYMONTHDAY=${md > 0 ? md : -1}` : `FREQ=MONTHLY;INTERVAL=3;BYMONTHDAY=${md}`, summary);
+    }
+    if (e.sub && e.trialEnd) add({ ...e, id: e.id + '-trial' }, new Date(e.trialEnd + 'T00:00:00'), '', `Free trial ends: ${e.item}`);
+  });
+  if (!events.length) { toast('Nothing to add yet. Give your entries a day of the month first.', true); return; }
+  const text = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Budget Planner//Reminders//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Budget payments', ...events, 'END:VCALENDAR'].join('\r\n');
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/calendar' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'budget-payments.ics';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast(`${events.length} payment${events.length === 1 ? '' : 's'} added to the calendar file.${skipped ? ` ${skipped} without a date ${skipped === 1 ? 'was' : 'were'} left out.` : ''} Open it to add them to your calendar.`);
+}
+
+// Short money for small spaces: ₹12k, ₹1.2L
+const shortInr = n => (n >= 1e5 ? `₹${(n / 1e5).toFixed(n >= 1e6 ? 0 : 1).replace(/\.0$/, '')}L` : n >= 1e3 ? `₹${Math.round(n / 1e3)}k` : n >= 1 ? inr(n) : '–');
+
+// The next 12 months at a glance: the yearly, quarterly and one-time bills paid in each,
+// so heavy months stand out early. Tap a month to see it in Coming up below.
+function yearStripHtml(year, pick) {
+  const totals = year.map(m => { const n = monthNeed(m); return n.dueFull + n.once; });
+  const max = Math.max(...totals, 1);
+  const heavy = max * 0.5; // the heaviest months: at least half of the biggest
+  if (!totals.some(t => t >= 1)) return '';
+  return `<div class="year-strip" role="list" aria-label="Big bills in the next 12 months">${year.map((m, i) => {
+    const t = totals[i];
+    const shown = i === 1 || i === pick;
+    return `<button role="listitem" class="ys-month${t >= 1 && t >= heavy ? ' heavy' : ''}${shown ? ' shown' : ''}" data-action="pick-due-month" data-id="${i}"
+        title="${esc(m.label)}: ${t >= 1 ? `${inr(t)} in yearly, quarterly and one-time bills` : 'no big bills'}" aria-label="${esc(m.label)}: ${t >= 1 ? inr(t) : 'no big bills'}">
+        <span class="ys-amt">${shortInr(t)}</span>
+        <span class="ys-bar"><span style="height:${t >= 1 ? Math.max(8, t / max * 100).toFixed(0) : 0}%"></span></span>
+        <span class="ys-label">${esc(m.short_label.split(' ')[0])}</span>
+      </button>`;
+  }).join('')}</div>`;
 }
 
 // Home: bills coming up in the next 3 months, and whether each account will have enough
@@ -3472,6 +3629,7 @@ function billsHtml() {
   return `<div class="card">
       <div class="card-head"><h3>Coming up</h3><span class="subtotals">Yearly, quarterly and one-time payments, and money needed</span></div>
       ${undatedNote}
+      ${yearStripHtml(year, pick)}
       <ul class="due-list">${soon}</ul>
     </div>`;
 }
@@ -4443,6 +4601,23 @@ function renderSettings() {
         </div>
         <p class="small muted" style="margin:12px 0 0">Exports your whole budget: overview, income, accounts, headings, entries and the bills due over the next 12 months. The export is not encrypted. Keep the file private and delete it when you are done. Before pasting into a chatbot, think about removing names you would rather not share.</p>
       </div></div>` },
+    reminders: { title: 'Reminders', sub: `${remindDays() ? `${remindDays()} day${remindDays() === 1 ? '' : 's'} before` : 'On the day'} · notifications ${'Notification' in window && Notification.permission === 'granted' ? 'on' : 'off'}`,
+      body: () => `<div class="card"><div class="card-body">
+        <label>Remind me
+          <select id="set-remind">${[0, 1, 2, 3, 5, 7].map(n => `<option value="${n}"${remindDays() === n ? ' selected' : ''}>${n ? `${n} day${n === 1 ? '' : 's'} before` : 'On the day'}</option>`).join('')}</select>
+        </label>
+        <p class="small muted" style="margin-top:0">Payments due in this window show in a <strong>Due soon</strong> box at the top of Home. Only entries with a day of the month can be reminded.</p>
+        <hr class="divider">
+        <h3 style="margin-bottom:6px">Notifications</h3>
+        <p class="small muted">When you open the app, it tells you about payments due soon. A web app cannot remind you while it is closed; for that, use the calendar file below.</p>
+        ${'Notification' in window && Notification.permission === 'granted'
+          ? '<p class="small"><strong>On</strong> for this device.</p>'
+          : '<button class="btn" data-action="enable-notify">Turn on notifications</button>'}
+        <hr class="divider">
+        <h3 style="margin-bottom:6px">Add to your calendar</h3>
+        <p class="small muted">Downloads a calendar file with every dated payment, repeating, with an alarm at 9 am ${remindDays() ? `${remindDays()} day${remindDays() === 1 ? '' : 's'} before` : 'on the day'}. Open it on your phone or computer to add them to your calendar; the alarms then work even when the app is closed. Download it again after you change dates or amounts, and delete the old events first.</p>
+        <button class="btn primary" data-action="download-ics">Download calendar file</button>
+      </div></div>` },
     security: { title: 'Data and security', sub: 'Passcode, GitHub token, this device and backup',
       body: () => `<div class="card"><div class="card-body">
         <form id="pass-form" novalidate>
@@ -4756,6 +4931,17 @@ const actions = {
     if (sw) sw.focus();
     changed();
   },
+  'enable-notify'() { enableNotifications(); },
+  'download-ics'() { downloadCalendar(); },
+  'pick-due-month'(i) {
+    const n = Number(i);
+    const m = upcomingMonths(12)[n];
+    if (n !== 1) S.duePick = n;
+    S.open.add(`due-${m.month}`);
+    render();
+    const row = document.querySelector(`[data-id="due-${m.month}"]`);
+    if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  },
   'add-source'() { openSourceDialog(null, false); },
   'edit-source'(id) { openSourceDialog(paySources().find(x => x.id === id), false); },
   async 'delete-source'(id) {
@@ -4908,6 +5094,7 @@ function handlePageChange(event) {
   if (input.id === 'set-popup') { setPopupStyle(input.value); toast('Pop-up style saved. An open mini window changes the next time it updates.'); return; }
   if (input.id === 'due-pick') { S.duePick = Number(input.value); render(); return; }
   if (input.id === 'set-aside-acc') { chooseAsideAccount(input.value); return; }
+  if (input.id === 'set-remind') { S.data.settings.remindDays = Number(input.value); render(); changed(); return; }
   if (input.dataset.moonDayend !== undefined) {
     const hour = Math.min(8, Math.max(0, Math.round(Number(input.value) || 0)));
     setMoon({ goals: { ...moon().goals, dayEnds: hour }, log: rebucketMoonLog(moon().log, hour) });
