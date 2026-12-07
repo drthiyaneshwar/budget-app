@@ -21,3 +21,8 @@ A fresh start: this is the first published version. It includes:
 ## 2.0.3
 
 - The Moonlights page no longer shows the Month-end forecast box. Home still has its short forecast line.
+
+## 2.1.0
+
+- New **Subscriptions** tab: tick "App subscription" on any entry to see it there. Shows what you spend a month and a year, monthly and yearly plans in separate lists with totals, share of income, what renews in the next 30 days, a "Thinking of cancelling" list with the saving, the saving from switching to a yearly plan, and free trial end dates.
+- Entries can have a day of the month. Entries shows the payments in the next 30 days by date, and Home's Coming up shows the day of each bill.
