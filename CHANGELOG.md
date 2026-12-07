@@ -83,3 +83,7 @@ A fresh start: this is the first published version. It includes:
 
 - **Year at a glance**: Coming up on Home starts with a 12-month strip of the yearly, quarterly and one-time bills in each month, the heaviest in red. Tap a month to open it below.
 - **Reminders**: a "Due soon" box at the top of Home, notifications when the app is opened (if allowed), and a calendar file with every dated payment repeating and an alarm before each. Choose how many days before in Settings, Reminders.
+
+## 2.10.1
+
+- The On / Saving / Cancelled table has a **Total** row: how many in each, and their cost a month (monthly plans plus the monthly share of yearly ones).

@@ -663,6 +663,8 @@ label.check.sub-check input { accent-color: var(--navy, #1f3a68); }
 .state-grid td strong { display: block; font-size: .95rem; line-height: 1.1; }
 .state-grid td span { color: var(--muted); font-size: .7rem; white-space: nowrap; }
 .state-grid td.sg-off strong { color: var(--muted); }
+.state-grid tfoot th, .state-grid tfoot td { border-top: 1px solid var(--line); padding-top: 4px; }
+.state-grid tfoot th { text-align: left; color: var(--text, inherit); font-weight: 700; padding-left: 0; }
 .sg-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
 .sg-dot.on { background: var(--good); } .sg-dot.keep { background: #E3A008; } .sg-dot.off { background: var(--line); border: 1px solid var(--muted); }
 .sub-hero-stats dd.subs-dd-sub { font-size: .8rem; font-weight: 500; margin: 0; }
@@ -1189,7 +1191,7 @@ dialog h3 { margin-bottom: 12px; }
 <script>
 'use strict';
 
-const APP_VERSION = '2.10.0';
+const APP_VERSION = '2.10.1';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -4065,6 +4067,12 @@ function stateGridHtml(all) {
   return `<table class="state-grid" aria-label="Subscriptions by auto-renew state">
       <thead><tr><th></th><th scope="col"><i class="sg-dot on"></i>On</th><th scope="col"><i class="sg-dot keep"></i>Saving</th><th scope="col"><i class="sg-dot off"></i>Cancelled</th></tr></thead>
       <tbody>${row('Monthly', all.filter(e => e.frequency === 'Monthly'), false)}${row('Yearly', all.filter(e => e.frequency !== 'Monthly'), true)}</tbody>
+      <tfoot><tr><th scope="row">Total</th>${states.map(([cls, test]) => {
+        // Both rows together, a month: monthly plans plus the monthly share of yearly ones
+        const list = all.filter(test);
+        const perMonth = list.reduce((t, e) => t + (e.frequency === 'Monthly' ? Number(e.amount) || 0 : e.frequency === 'Quarterly' ? (Number(e.amount) || 0) / 3 : (Number(e.amount) || 0) / 12), 0);
+        return `<td class="sg-${cls}">${list.length ? `<strong>${list.length}</strong><span>${inr(perMonth)}/mo</span>` : '<strong class="muted">0</strong>'}</td>`;
+      }).join('')}</tr></tfoot>
     </table>`;
 }
 
