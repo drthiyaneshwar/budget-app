@@ -1155,7 +1155,7 @@ dialog h3 { margin-bottom: 12px; }
 <script>
 'use strict';
 
-const APP_VERSION = '2.8.0';
+const APP_VERSION = '2.8.1';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -1183,6 +1183,8 @@ const isRenewOff = e => Boolean(e.sub) && e.autoRenew === false;
 const isManual = e => isRenewOff(e) && Boolean(e.keepSaving);
 const isStopped = e => isRenewOff(e) && !e.keepSaving;
 const counts = e => !isStopped(e);
+// Sort order: auto-renew on (and anything not a subscription), then off but still saving, then cancelled
+const renewRank = e => (isStopped(e) ? 2 : isManual(e) ? 1 : 0);
 
 function monthlyEquivalent(entry) {
   if (isStopped(entry)) return 0;
@@ -3888,8 +3890,9 @@ function renderSubs() {
   const all = S.data.entries.filter(isSub);
   const live = all.filter(counts);
   const stopped = all.filter(isStopped);
-  const monthly = live.filter(e => e.frequency === 'Monthly').sort((a, b) => (Number(b.amount) || 0) - (Number(a.amount) || 0));
-  const yearly = live.filter(e => e.frequency !== 'Monthly').sort((a, b) => yearlyCost(b) - yearlyCost(a));
+  // Green (auto-renew on) first, then yellow (off, still saving); biggest first within each
+  const monthly = live.filter(e => e.frequency === 'Monthly').sort((a, b) => renewRank(a) - renewRank(b) || (Number(b.amount) || 0) - (Number(a.amount) || 0));
+  const yearly = live.filter(e => e.frequency !== 'Monthly').sort((a, b) => renewRank(a) - renewRank(b) || yearlyCost(b) - yearlyCost(a));
   const total = live.reduce((t, e) => t + monthlyEquivalent(e), 0);
   const monthlyTotal = monthly.reduce((t, e) => t + (Number(e.amount) || 0), 0);
   const yearlyTotal = yearly.reduce((t, e) => t + yearlyCost(e), 0);
@@ -4105,7 +4108,7 @@ function renderHeading() {
   };
   const entries = S.data.entries.filter(e => e.section === section.id);
   const monthly = entries.reduce((total, e) => total + monthlyEquivalent(e), 0);
-  const rows = [...entries].sort((a, b) => isStopped(a) - isStopped(b)).map(e => `<tr${isStopped(e) ? ' class="is-off"' : ''}>
+  const rows = [...entries].sort((a, b) => renewRank(a) - renewRank(b)).map(e => `<tr${isStopped(e) ? ' class="is-off"' : ''}>
       <td class="title">${esc(e.item)}${e.setAside ? '<span class="aside-tag">Set aside</span>' : ''}${isSub(e) ? (isStopped(e) ? '<span class="off-tag">Cancelled</span>' : isManual(e) ? '<span class="manual-tag">Pay it yourself</span>' : '<span class="sub-tag">Subscription</span>') : ''}</td>
       <td class="num" data-label="Amount">${inr(e.amount)}</td>
       <td data-label="How often"><span>${esc(e.frequency)}${whenText(e) ? `<span class="muted small"> · ${esc(whenText(e))}</span>` : ''}${['Yearly', 'Quarterly'].includes(e.frequency) ? `<span class="per-month">${inr(monthlyEquivalent(e))} a month</span>` : ''}</span></td>

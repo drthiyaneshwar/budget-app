@@ -70,3 +70,7 @@ A fresh start: this is the first published version. It includes:
 
 - New in Settings, Accounts: choose one **Set-aside account**. Choosing it offers to move every entry marked "Set aside" there.
 - Ticking "Set aside" on an entry now picks that account for it automatically.
+
+## 2.8.1
+
+- Subscriptions are always sorted green (auto-renew on) first, then yellow (off, still saving), biggest first within each. Heading pages list them in the same order, with cancelled ones at the bottom.
