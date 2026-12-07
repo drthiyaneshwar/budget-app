@@ -665,6 +665,14 @@ label.check.sub-check input { accent-color: var(--navy, #1f3a68); }
 .renew-switch.on { background: var(--good); }
 .renew-knob { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: left .2s; }
 .renew-switch.on .renew-knob { left: 21px; }
+.cat-tag { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 999px; background: var(--card-raised); border: 1px solid var(--line); color: var(--text, inherit); font-size: .7rem; font-weight: 600; vertical-align: 1px; white-space: nowrap; }
+.price-up { color: var(--bad); font-weight: 600; }
+.price-down { color: var(--good); font-weight: 600; }
+.cat-bar { display: block; height: 6px; margin-top: 6px; border-radius: 999px; background: var(--card-raised); overflow: hidden; }
+.cat-bar span { display: block; height: 100%; background: var(--good); border-radius: 999px; }
+.share-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.share-grid[hidden] { display: none; }
+input[readonly] { background: var(--card-raised); }
 .renew-label { flex: none; font-size: .8rem; color: var(--muted); font-weight: 600; min-width: 92px; }
 .sub-row > .btn { margin-left: auto; }
 .sub-fields-on { display: grid; gap: 14px; }
@@ -943,6 +951,25 @@ dialog h3 { margin-bottom: 12px; }
       </span>
     </label>
     <div id="e-sub-wrap" class="sub-fields" hidden>
+      <label>Category <span class="optional">(optional)</span>
+        <input id="e-cat" list="sub-cats" autocomplete="off" placeholder="For example Music, Video, Storage">
+        <datalist id="sub-cats"></datalist>
+      </label>
+      <label>Paid by <span class="optional">(optional)</span>
+        <span class="hint">The card or UPI autopay it debits from, so you know where to cancel it.</span>
+        <input id="e-paidby" list="sub-paidby" autocomplete="off" placeholder="For example Credit card A, UPI autopay">
+        <datalist id="sub-paidby"></datalist>
+      </label>
+      <label class="check sub-check">
+        <input id="e-shared" type="checkbox">
+        <span>Shared plan
+          <span class="hint">You split a family or group plan. Your share becomes the amount above.</span>
+        </span>
+      </label>
+      <div id="e-share-wrap" class="share-grid" hidden>
+        <label>Full plan price (₹) <input id="e-share-full" type="number" inputmode="decimal" min="0" step="any"></label>
+        <label>People sharing, with you <input id="e-share-people" type="number" inputmode="numeric" min="2" step="1"></label>
+      </div>
       <label>Auto-renew
         <select id="e-renew">
           <option value="on">On, it will auto-debit</option>
@@ -958,6 +985,12 @@ dialog h3 { margin-bottom: 12px; }
         <input id="e-review" type="checkbox">
         <span>Thinking of cancelling
           <span class="hint">Listed on the Subscriptions page with how much you would save.</span>
+        </span>
+      </label>
+      <label class="check sub-check">
+        <input id="e-unused" type="checkbox">
+        <span>Haven't used it in a while
+          <span class="hint">Also added to the cancel list on the Subscriptions page.</span>
         </span>
       </label>
       <label id="e-plan-wrap">Price of its yearly plan (₹) <span class="optional">(optional)</span>
@@ -1031,7 +1064,7 @@ dialog h3 { margin-bottom: 12px; }
 <script>
 'use strict';
 
-const APP_VERSION = '2.3.0';
+const APP_VERSION = '2.4.0';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -3671,7 +3704,7 @@ function renderSubs() {
   const monthlyTotal = monthly.reduce((t, e) => t + (Number(e.amount) || 0), 0);
   const yearlyTotal = yearly.reduce((t, e) => t + yearlyCost(e), 0);
   const income = Number(S.data.settings.income) || 0;
-  const review = live.filter(e => e.review);
+  const review = live.filter(e => e.review || e.unused);
   const reviewMonthly = review.reduce((t, e) => t + monthlyEquivalent(e), 0);
   const soon = upcomingPayments(live, 30);
   const editBtn = e => `<button class="btn" data-action="edit-entry" data-id="${esc(e.id)}" aria-label="Edit ${esc(e.item)}">Edit</button>`;
@@ -3683,7 +3716,22 @@ function renderSubs() {
     return d >= startOfDay(new Date()) ? `Cancelled · you can use it until ${fmtDay(d)}` : `Cancelled · ended ${fmtDay(d)}`;
   };
   const stoppedYear = stopped.reduce((t, e) => t + fullYear(e), 0);
-  const tags = e => `${e.review ? '<span class="review-tag">Thinking of cancelling</span>' : ''}${e.trialEnd && new Date(e.trialEnd + 'T00:00:00') >= startOfDay(new Date()) ? `<span class="trial-tag">Trial until ${esc(fmtDay(new Date(e.trialEnd + 'T00:00:00')))}</span>` : ''}`;
+  const extra = e => {
+    const parts = [];
+    if (e.paidBy) parts.push(`Paid by ${esc(e.paidBy)}`);
+    if (e.shareFull && e.sharePeople) parts.push(`Shared by ${e.sharePeople} · full price ${inr(e.shareFull)}`);
+    const log = Array.isArray(e.priceLog) ? e.priceLog : [];
+    if (log.length) {
+      const [date, from, to] = log[log.length - 1];
+      parts.push(`<span class="${to > from ? 'price-up' : 'price-down'}">${to > from ? 'Went up' : 'Went down'} from ${inr(from)} to ${inr(to)} on ${esc(fmtDay(new Date(date + 'T00:00:00')))}</span>`);
+    }
+    return parts.length ? `<span class="sub-meta" style="display:block">${parts.join(' · ')}</span>` : '';
+  };
+  // Spending by category (only subscriptions that are on)
+  const cats = new Map();
+  live.forEach(e => { const c = e.category || 'No category'; cats.set(c, (cats.get(c) || 0) + monthlyEquivalent(e)); });
+  const catRows = [...cats.entries()].sort((a, b) => b[1] - a[1]);
+  const tags = e => `${e.category ? `<span class="cat-tag">${esc(e.category)}</span>` : ''}${e.review ? '<span class="review-tag">Thinking of cancelling</span>' : ''}${e.unused ? '<span class="review-tag">Not used lately</span>' : ''}${e.trialEnd && new Date(e.trialEnd + 'T00:00:00') >= startOfDay(new Date()) ? `<span class="trial-tag">Trial until ${esc(fmtDay(new Date(e.trialEnd + 'T00:00:00')))}</span>` : ''}`;
   const planNote = e => {
     const plan = Number(e.yearlyPlan);
     if (!plan) return '';
@@ -3696,6 +3744,7 @@ function renderSubs() {
       <span class="sub-main">
         <span class="sub-name">${esc(e.item)}${tags(e)}</span>
         <span class="sub-meta" style="display:block">${whenText(e) ? `Renews ${esc(whenText(e))}` : 'Every month'}${planNote(e)}</span>
+        ${extra(e)}
       </span>
       <span class="sub-amt"><strong>${inr(Number(e.amount) || 0)}</strong><span>${inr((Number(e.amount) || 0) * 12)} a year</span></span>
       ${renewBtn(e)}${editBtn(e)}
@@ -3704,6 +3753,7 @@ function renderSubs() {
       <span class="sub-main">
         <span class="sub-name">${esc(e.item)}${tags(e)}</span>
         <span class="sub-meta" style="display:block">${esc(e.frequency)}${whenText(e) ? ` · renews ${esc(whenText(e))}` : ' · renewal month not set'}</span>
+        ${extra(e)}
       </span>
       <span class="sub-amt"><strong>${inr(Number(e.amount) || 0)}</strong><span>${e.frequency === 'Quarterly' ? `${inr(yearlyCost(e))} a year · ` : ''}${inr(monthlyEquivalent(e))} a month</span></span>
       ${renewBtn(e)}${editBtn(e)}
@@ -3729,8 +3779,8 @@ function renderSubs() {
       ${monthly.some(e => !dayOf(e)) ? `<p class="muted small" style="margin:0;padding:0 16px 12px">Add a day of the month to ${monthly.filter(e => !dayOf(e)).map(e => esc(e.item)).join(', ')} to see ${monthly.filter(e => !dayOf(e)).length === 1 ? 'it' : 'them'} here.</p>` : ''}
     </div>
     ${review.length ? `<div class="card">
-      <div class="card-head"><h3>Thinking of cancelling</h3><span class="subtotals">${review.length}</span></div>
-      <ul class="sub-list">${review.map(e => `<li class="sub-row"><span class="sub-main"><span class="sub-name">${esc(e.item)}</span><span class="sub-meta" style="display:block">${esc(e.frequency)}${whenText(e) ? ` · renews ${esc(whenText(e))}` : ''}</span></span><span class="sub-amt"><strong>${inr(yearlyCost(e))}</strong><span>a year</span></span>${editBtn(e)}</li>`).join('')}</ul>
+      <div class="card-head"><h3>Could cancel</h3><span class="subtotals">${review.length}</span></div>
+      <ul class="sub-list">${review.map(e => `<li class="sub-row"><span class="sub-main"><span class="sub-name">${esc(e.item)}</span><span class="sub-meta" style="display:block">${[e.review ? 'Thinking of cancelling' : '', e.unused ? 'Not used lately' : ''].filter(Boolean).join(' · ')} · ${esc(e.frequency)}${whenText(e) ? ` · renews ${esc(whenText(e))}` : ''}</span>${e.paidBy ? `<span class="sub-meta" style="display:block">Cancel it where it is paid: ${esc(e.paidBy)}</span>` : ''}</span><span class="sub-amt"><strong>${inr(yearlyCost(e))}</strong><span>a year</span></span>${editBtn(e)}</li>`).join('')}</ul>
       <div class="save-box">Cancelling these would save ${inr(reviewMonthly)} a month, ${inr(reviewMonthly * 12)} a year</div>
     </div>` : ''}
     <div class="card">
@@ -3744,12 +3794,21 @@ function renderSubs() {
       ${yearly.length ? `<ul class="sub-list">${yearlyRows}</ul>
       <div class="sub-total"><span>Total</span><span><strong>${inr(yearlyTotal)} a year</strong> <span class="muted">· ${inr(yearlyTotal / 12)} a month</span></span></div>` : '<p class="empty">No yearly subscriptions.</p>'}
     </div>
+    ${catRows.length > 1 || (catRows.length === 1 && catRows[0][0] !== 'No category') ? `<div class="card">
+      <div class="card-head"><h3>By category</h3><span class="subtotals">${catRows.length}</span></div>
+      <ul class="sub-list">${catRows.map(([c, m]) => `<li class="sub-row">
+        <span class="sub-main"><span class="sub-name">${esc(c)}</span>
+          <span class="cat-bar"><span style="width:${total ? (m / total * 100).toFixed(1) : 0}%"></span></span></span>
+        <span class="sub-amt"><strong>${inr(m)}</strong><span>${inr(m * 12)} a year</span></span>
+      </li>`).join('')}</ul>
+    </div>` : ''}
     ${stopped.length ? `<div class="card">
       <div class="card-head"><h3>Cancelled, auto-renew off</h3><span class="subtotals">${stopped.length}</span></div>
       <ul class="sub-list">${stopped.map(e => `<li class="sub-row is-off">
         <span class="sub-main">
           <span class="sub-name">${esc(e.item)}</span>
           <span class="sub-meta" style="display:block">${esc(endText(e))}</span>
+          ${extra(e)}
         </span>
         <span class="sub-amt"><strong>${inr(Number(e.amount) || 0)}</strong><span>was ${esc(e.frequency.toLowerCase())}</span></span>
         ${renewBtn(e)}${editBtn(e)}
@@ -3892,6 +3951,16 @@ function openEntryDialog(entry, sectionId) {
   $('e-plan').value = entry && Number(entry.yearlyPlan) ? entry.yearlyPlan : '';
   $('e-trial').value = entry && entry.trialEnd ? entry.trialEnd : '';
   $('e-renew').value = entry && entry.autoRenew === false ? 'off' : 'on';
+  $('e-unused').checked = Boolean(entry && entry.unused);
+  $('e-cat').value = entry && entry.category ? entry.category : '';
+  $('e-paidby').value = entry && entry.paidBy ? entry.paidBy : '';
+  $('e-shared').checked = Boolean(entry && entry.shareFull);
+  $('e-share-full').value = entry && entry.shareFull ? entry.shareFull : '';
+  $('e-share-people').value = entry && entry.sharePeople ? entry.sharePeople : '';
+  // Suggestions: generic categories plus what was used before; payment methods used before
+  const usedCats = S.data.entries.map(x => x.category).filter(Boolean);
+  $('sub-cats').innerHTML = [...new Set([...usedCats, 'Music', 'Video', 'Storage', 'Tools', 'News and reading', 'Games', 'Fitness', 'Learning', 'Other'])].map(c => `<option value="${esc(c)}">`).join('');
+  $('sub-paidby').innerHTML = [...new Set(S.data.entries.map(x => x.paidBy).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join('');
   $('e-end').value = entry && entry.accessEnd ? entry.accessEnd : '';
   S.newSub = false;
   updateSubFields();
@@ -3924,6 +3993,15 @@ function updateSubFields() {
   const off = $('e-renew').value === 'off';
   $('e-end-wrap').hidden = !off;
   $('e-on-fields').hidden = off;
+  const shared = $('e-shared').checked && !$('e-sub-wrap').hidden;
+  $('e-share-wrap').hidden = !shared;
+  $('e-amount').readOnly = shared;
+}
+
+// A shared plan: your amount is the full price split between the people sharing it
+function updateShareAmount() {
+  const full = Number($('e-share-full').value), people = Number($('e-share-people').value);
+  if (full > 0 && people >= 2) $('e-amount').value = Math.round(full / people * 100) / 100;
 }
 
 function handleEntrySubmit(event) {
@@ -3938,7 +4016,16 @@ function handleEntrySubmit(event) {
   if (dayRaw !== '' && !(Number.isInteger(day) && day >= 1 && day <= 31)) { $('entry-error').textContent = 'Enter a day from 1 to 31, or leave it empty.'; return; }
   const sub = $('e-sub').checked && $('e-frequency').value !== 'One time';
   const plan = Number($('e-plan').value);
+  const shared = sub && $('e-shared').checked;
+  const shareFull = Number($('e-share-full').value), sharePeople = Number($('e-share-people').value);
+  if (shared && !(shareFull > 0 && Number.isInteger(sharePeople) && sharePeople >= 2)) { $('entry-error').textContent = 'For a shared plan, enter the full price and the number of people sharing (2 or more).'; return; }
+  const on = sub && $('e-renew').value !== 'off';
   const values = {
+    category: sub ? $('e-cat').value.trim() || null : null,
+    paidBy: sub ? $('e-paidby').value.trim() || null : null,
+    shareFull: shared ? shareFull : null,
+    sharePeople: shared ? sharePeople : null,
+    unused: on && $('e-unused').checked,
     day: dayRaw === '' ? null : day,
     sub,
     autoRenew: sub ? $('e-renew').value !== 'off' : null,
@@ -3952,6 +4039,10 @@ function handleEntrySubmit(event) {
     account: $('e-account').value, notes: $('e-notes').value.trim(), setAside: $('e-aside').checked
   };
   const existing = S.editing && S.data.entries.find(e => e.id === S.editing);
+  // A subscription's price change is remembered with the date, so its history can be shown
+  if (existing && sub && existing.sub && Number(existing.amount) !== amount) {
+    values.priceLog = [...(Array.isArray(existing.priceLog) ? existing.priceLog : []), [dateKey(new Date()), Number(existing.amount) || 0, amount]].slice(-10);
+  }
   if (existing) Object.assign(existing, values);
   else S.data.entries.push({ id: S.editing || newId('ent'), ...values });
   $('dlg-entry').close();
@@ -4380,7 +4471,7 @@ const actions = {
     const e = S.data.entries.find(x => x.id === id);
     if (!e) return;
     e.autoRenew = isStopped(e);
-    if (isStopped(e)) { e.review = false; e.trialEnd = null; } else e.accessEnd = null;
+    if (isStopped(e)) { e.review = false; e.unused = false; e.trialEnd = null; } else e.accessEnd = null;
     render();
     toast(isStopped(e) ? `${e.item}: auto-renew off. No longer counted in your totals.` : `${e.item}: auto-renew on. Counted in your totals again.`);
     const sw = document.querySelector(`[data-action="toggle-renew"][data-id="${CSS.escape(id)}"]`);
@@ -4604,6 +4695,9 @@ function start() {
   $('e-frequency').addEventListener('change', updateDueField);
   $('e-sub').addEventListener('change', updateSubFields);
   $('e-renew').addEventListener('change', updateSubFields);
+  $('e-shared').addEventListener('change', () => { updateSubFields(); if ($('e-shared').checked) updateShareAmount(); });
+  $('e-share-full').addEventListener('input', updateShareAmount);
+  $('e-share-people').addEventListener('input', updateShareAmount);
   $('heading-form').addEventListener('submit', handleHeadingSubmit);
   $('remember-form').addEventListener('submit', handleRememberSubmit);
   $('confirm-ok').addEventListener('click', () => $('dlg-confirm').close('ok'));

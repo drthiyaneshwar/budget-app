@@ -35,3 +35,9 @@ A fresh start: this is the first published version. It includes:
 ## 2.3.0
 
 - Subscriptions have an **Auto-renew** switch: on means it will auto-debit; off means you have cancelled it. Cancelled ones move to their own list with the date you can use them until and what cancelling saves a year, and are no longer counted in any total (Home, transfers, Coming up, headings).
+
+## 2.4.0
+
+- Subscriptions can have a **category** (with a "By category" total), **paid by** (the card or UPI autopay it debits from), a **shared plan** (full price and people sharing; your share becomes the amount), and a **"Haven't used it in a while"** tick.
+- Price changes are remembered with the date and shown as "Went up from ₹X to ₹Y".
+- "Thinking of cancelling" is now **Could cancel**, and also lists subscriptions not used lately.
