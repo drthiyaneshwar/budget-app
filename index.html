@@ -716,6 +716,21 @@ label.check .hint { display: block; font-weight: 400; }
 .h-row .chev { width: 16px; height: 16px; }
 .h-row[aria-expanded="true"] .chev { transform: rotate(90deg); }
 .h-name { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.h-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.h-block { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 132px; padding: 14px 16px; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); cursor: pointer; color: inherit; font: inherit; }
+.h-block:hover { background: var(--card-raised); }
+.h-block-title { font-size: 1.05rem; font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; margin: 0; }
+.h-block .kind-tag { margin-left: 0; }
+.h-block-value { margin-top: auto; font-size: 1.35rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+.h-block-value span { font-size: .8rem; font-weight: 600; color: var(--muted); }
+.h-block-year { color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
+@media (max-width: 520px) { .h-grid { grid-template-columns: 1fr 1fr; gap: 10px; } .h-block { padding: 12px; min-height: 120px; } .h-block-value { font-size: 1.1rem; } }
+.order-list { list-style: none; margin: 0; padding: 0; }
+.order-row { display: flex; align-items: center; gap: 10px; padding: 10px 16px; }
+.order-list li + li { border-top: 1px solid var(--line); }
+.order-num { flex: none; width: 24px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.order-name { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.order-row .btn { min-width: 44px; padding-left: 10px; padding-right: 10px; }
 .h-count { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--card-raised); border: 1px solid var(--line); color: var(--muted); font-size: .75rem; font-weight: 600; text-align: center; vertical-align: 1px; }
 .h-amt { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .h-entries { list-style: none; margin: 0 0 8px 28px; padding: 0 0 0 10px; border-left: 2px solid var(--line); }
@@ -993,7 +1008,7 @@ dialog h3 { margin-bottom: 12px; }
 <script>
 'use strict';
 
-const APP_VERSION = '2.1.0';
+const APP_VERSION = '2.2.0';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -3709,20 +3724,25 @@ function entriesSoonHtml() {
     </div>`;
 }
 
+// Headings in the order chosen in Settings (any not placed yet keep their place at the end)
+function orderedSections() {
+  const order = Array.isArray(S.data.settings.headingOrder) ? S.data.settings.headingOrder : [];
+  const rank = id => { const i = order.indexOf(id); return i < 0 ? order.length : i; };
+  return S.data.sections.map((sec, i) => [sec, i]).sort((a, b) => rank(a[0].id) - rank(b[0].id) || a[1] - b[1]).map(([sec]) => sec);
+}
+
 function renderEntries() {
-  const cards = S.data.sections.map(section => {
+  const blocks = orderedSections().map(section => {
     const entries = S.data.entries.filter(e => e.section === section.id);
     const monthly = entries.reduce((total, e) => total + monthlyEquivalent(e), 0);
-    return `<div class="card">
-      <button class="card-head summary-toggle" data-action="open-heading" data-id="${esc(section.id)}">
-        <span>
-          <span class="summary-title sec-title"><span>${esc(section.name)}</span><span class="h-count">${entries.length}</span>${kindTag(section)}</span>
-          <span class="subtotals">${inr(monthly)} a month · ${inr(monthly * 12)} a year</span>
-        </span>
-        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
-      </button>
-    </div>`;
+    return `<button class="h-block" data-action="open-heading" data-id="${esc(section.id)}">
+        <span class="sec-title h-block-title"><span>${esc(section.name)}</span><span class="h-count">${entries.length}</span></span>
+        ${kindTag(section)}
+        <span class="h-block-value">${inr(monthly)}<span> a month</span></span>
+        <span class="h-block-year">${inr(monthly * 12)} a year</span>
+      </button>`;
   }).join('');
+  const cards = blocks ? `<div class="h-grid">${blocks}</div>` : '';
   $('page').innerHTML = `
     <div class="page-head"><h2>Entries</h2><button class="btn primary" data-action="add-section">Add heading</button></div>
     ${!S.data.accounts.length ? '<div class="notice">Add an account in Settings, under Accounts, before adding entries.</div>' : ''}
@@ -3980,6 +4000,16 @@ function renderSettings() {
         </label>
       </div></div>` },
     accounts: { title: 'Accounts', sub: `${count === 1 ? '1 account' : `${count} accounts`} · names, types and balances`, body: () => accountsCard() },
+    order: { title: 'Arrange heading blocks', sub: 'The order of the blocks on the Entries page',
+      body: () => {
+        const list = orderedSections();
+        return `<div class="card">${list.length ? `<ul class="order-list">${list.map((sec, i) => `<li class="order-row">
+            <span class="order-num">${i + 1}</span>
+            <span class="order-name">${esc(sec.name)}</span>
+            <button class="btn" data-action="move-heading" data-id="${esc(sec.id)}|-1"${i === 0 ? ' disabled' : ''} aria-label="Move ${esc(sec.name)} up">↑</button>
+            <button class="btn" data-action="move-heading" data-id="${esc(sec.id)}|1"${i === list.length - 1 ? ' disabled' : ''} aria-label="Move ${esc(sec.name)} down">↓</button>
+          </li>`).join('')}</ul>` : '<p class="empty">No headings yet. Add one on the Entries page.</p>'}</div>`;
+      } },
     'start-month': { title: 'Money at the start of the month', sub: 'How much each account needs on the 1st', page: 'start-month' },
     calculator: { title: 'Calculator', sub: 'Savings account vs liquid fund vs FD', page: 'calculator' },
     export: { title: 'Export', sub: 'Copy or download your budget as text, Excel or JSON',
@@ -4391,6 +4421,18 @@ const actions = {
   'open-earn-section'(id) { S.earnSection = id; S.editDay = null; go('earn-section'); },
   'close-earn-section'() { go('earnings'); },
   'open-heading'(id) { S.heading = id; go('heading'); },
+  'move-heading'(arg) {
+    const [id, step] = arg.split('|');
+    const ids = orderedSections().map(sec => sec.id);
+    const i = ids.indexOf(id), j = i + Number(step);
+    if (i < 0 || j < 0 || j >= ids.length) return;
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+    S.data.settings.headingOrder = ids;
+    render();
+    const btn = document.querySelector(`[data-action="move-heading"][data-id="${CSS.escape(id + '|' + step)}"]`);
+    if (btn && !btn.disabled) btn.focus();
+    changed();
+  },
   'close-heading'() { go('entries'); },
   'close-calculator'() { go('settings'); },
   'open-start-month'() { go('start-month'); },

@@ -26,3 +26,8 @@ A fresh start: this is the first published version. It includes:
 
 - New **Subscriptions** tab: tick "App subscription" on any entry to see it there. Shows what you spend a month and a year, monthly and yearly plans in separate lists with totals, share of income, what renews in the next 30 days, a "Thinking of cancelling" list with the saving, the saving from switching to a yearly plan, and free trial end dates.
 - Entries can have a day of the month. Entries shows the payments in the next 30 days by date, and Home's Coming up shows the day of each bill.
+
+## 2.2.0
+
+- The Entries page shows headings as blocks instead of a list: two across on a phone, more on a computer.
+- New in Settings: **Arrange heading blocks**, to move each heading up or down. The order is saved with your budget.
