@@ -740,6 +740,8 @@ input[readonly] { background: var(--card-raised); }
 .soon-row.is-trial .soon-date { background: var(--warn-bg); color: var(--warn); }
 .soon-row.is-trial .soon-date span { color: var(--warn); }
 .save-box { padding: 12px 16px; background: var(--good-bg); color: var(--good); font-weight: 650; }
+.aside-acc { padding: 12px 16px 16px; border-top: 1px solid var(--line); }
+.aside-acc label { max-width: 520px; }
 .aside-tag { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 999px; background: var(--aside-bg); color: var(--aside); font-size: .7rem; font-weight: 600; vertical-align: 1px; white-space: nowrap; }
 label.check { display: flex; align-items: flex-start; gap: 10px; font-weight: 600; cursor: pointer; }
 label.check input { width: 20px; height: 20px; margin: 1px 0 0; flex: none; accent-color: var(--aside); }
@@ -1153,7 +1155,7 @@ dialog h3 { margin-bottom: 12px; }
 <script>
 'use strict';
 
-const APP_VERSION = '2.7.1';
+const APP_VERSION = '2.8.0';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -4252,7 +4254,7 @@ function handleEntrySubmit(event) {
     section: $('e-section').value, item, amount, frequency: $('e-frequency').value,
     dueMonth: ['Yearly', 'Quarterly'].includes($('e-frequency').value) && $('e-due').value ? Number($('e-due').value) : null,
     dueDate: $('e-frequency').value === 'One time' ? $('e-due-date').value : null,
-    account: $('e-account').value, notes: $('e-notes').value.trim(), setAside: $('e-aside').checked
+    account: $('e-aside').checked && asideAccount() ? asideAccount() : $('e-account').value, notes: $('e-notes').value.trim(), setAside: $('e-aside').checked
   };
   const existing = S.editing && S.data.entries.find(e => e.id === S.editing);
   // A subscription's price change is remembered with the date, so its history can be shown
@@ -4295,13 +4297,28 @@ function handleHeadingSubmit(event) {
 }
 
 // The Accounts card in Settings, closed until selected
+// The one account set-aside money goes to (Settings, Accounts). Empty when none is chosen.
+const asideAccount = () => { const id = S.data.settings.asideAccount; return id && S.data.accounts.some(a => a.id === id) ? id : ''; };
+
+async function chooseAsideAccount(id) {
+  S.data.settings.asideAccount = id || null;
+  const account = S.data.accounts.find(a => a.id === id);
+  const others = account ? S.data.entries.filter(e => e.setAside && e.account !== id) : [];
+  if (others.length && await ask(`Move ${entryCount(others.length)} marked "Set aside" to ${account.name}?`, 'Move them')) {
+    others.forEach(e => { e.account = id; });
+    toast(`${entryCount(others.length)} moved to ${account.name}.`);
+  } else if (account) toast(`Set-aside account: ${account.name}.`);
+  render();
+  changed();
+}
+
 function accountsCard() {
   const transfers = new Map(summarize(S.data).accounts.map(row => [row.account.id, row.total]));
   const rows = S.data.accounts.map(a => `<tr data-id="${esc(a.id)}">
       <td data-label="Name"><input aria-label="Account name" data-field="name" value="${esc(a.name)}"></td>
       <td data-label="Role"><input aria-label="Role" data-field="role" value="${esc(a.role)}"></td>
       <td data-label="Type"><select aria-label="Type" data-field="type">${options(ACCOUNT_TYPES, a.type)}</select></td>
-      <td class="num" data-label="Per month">${inr(transfers.get(a.id))}</td>
+      <td class="num" data-label="Per month">${inr(transfers.get(a.id))}${a.id === asideAccount() ? '<span class="aside-tag">Set aside</span>' : ''}</td>
       <td data-label="Balance today"><input aria-label="Balance today in ${esc(a.name)}" data-field="balance" type="number" inputmode="decimal" step="any" placeholder="Optional" value="${esc(a.balance ?? '')}">${a.balanceDate ? `<span class="hint">Updated ${esc(new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' }).format(new Date(a.balanceDate)))}</span>` : ''}</td>
       <td class="actions"><button class="btn danger" data-action="delete-account" data-id="${esc(a.id)}" aria-label="Delete ${esc(a.name)}">Delete</button></td>
     </tr>`).join('');
@@ -4313,6 +4330,12 @@ function accountsCard() {
           <thead><tr><th>Name</th><th>Role</th><th>Type</th><th class="num">Per month</th><th>Balance today (₹)</th><th><span hidden>Actions</span></th></tr></thead>
           <tbody>${rows}</tbody>
         </table>` : '<p class="empty">No accounts yet.</p>'}
+        ${rows ? `<div class="aside-acc">
+          <label style="margin:0">Set-aside account
+            <span class="hint">All set-aside money goes here. Ticking "Set aside" on an entry chooses this account for it.</span>
+            <select id="set-aside-acc"><option value="">None chosen</option>${S.data.accounts.map(a => `<option value="${esc(a.id)}"${a.id === asideAccount() ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}</select>
+          </label>
+        </div>` : ''}
       </div>
     </div>`;
 }
@@ -4777,6 +4800,7 @@ const actions = {
     const account = S.data.accounts.find(a => a.id === id);
     if (!await ask(`Delete "${account.name}"?`, 'Delete', true)) return;
     S.data.accounts = S.data.accounts.filter(a => a.id !== id);
+    if (S.data.settings.asideAccount === id) S.data.settings.asideAccount = null;
     render();
     changed();
   },
@@ -4854,6 +4878,7 @@ function handlePageChange(event) {
   if (input.id === 'set-theme') { setTheme(input.value); return; }
   if (input.id === 'set-popup') { setPopupStyle(input.value); toast('Pop-up style saved. An open mini window changes the next time it updates.'); return; }
   if (input.id === 'due-pick') { S.duePick = Number(input.value); render(); return; }
+  if (input.id === 'set-aside-acc') { chooseAsideAccount(input.value); return; }
   if (input.dataset.moonDayend !== undefined) {
     const hour = Math.min(8, Math.max(0, Math.round(Number(input.value) || 0)));
     setMoon({ goals: { ...moon().goals, dayEnds: hour }, log: rebucketMoonLog(moon().log, hour) });
@@ -4933,6 +4958,14 @@ function start() {
   $('entry-form').addEventListener('submit', handleEntrySubmit);
   $('e-frequency').addEventListener('change', updateDueField);
   $('e-sub').addEventListener('change', updateSubFields);
+  $('e-aside').addEventListener('change', () => {
+    const id = asideAccount();
+    if ($('e-aside').checked && id && $('e-account').value !== id) {
+      $('e-account').value = id;
+      $('entry-error').textContent = '';
+      toast(`Account changed to ${(S.data.accounts.find(a => a.id === id) || {}).name}, your set-aside account.`);
+    }
+  });
   $('e-renew').addEventListener('change', updateSubFields);
   $('e-shared').addEventListener('change', () => { updateSubFields(); if ($('e-shared').checked) updateShareAmount(); });
   $('e-share-full').addEventListener('input', updateShareAmount);

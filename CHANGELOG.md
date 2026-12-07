@@ -65,3 +65,8 @@ A fresh start: this is the first published version. It includes:
 ## 2.7.1
 
 - On a computer, the Add/Edit entry form is laid out side by side and fits without scrolling. A subscription's own details sit in a second column on the right. Phones are unchanged.
+
+## 2.8.0
+
+- New in Settings, Accounts: choose one **Set-aside account**. Choosing it offers to move every entry marked "Set aside" there.
+- Ticking "Set aside" on an entry now picks that account for it automatically.
