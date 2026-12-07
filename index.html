@@ -660,6 +660,7 @@ label.check.sub-check input { accent-color: var(--navy, #1f3a68); }
 .sub-row { display: flex; align-items: center; gap: 10px 14px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
 .sub-row:last-child { border-bottom: 0; }
 .sub-row.is-off .sub-name, .sub-row.is-off .sub-amt strong { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
+.manual-tag { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 999px; background: var(--warn-bg); color: var(--warn); font-size: .7rem; font-weight: 600; vertical-align: 1px; white-space: nowrap; }
 .off-tag { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 999px; background: var(--card-raised); border: 1px solid var(--line); color: var(--muted); font-size: .7rem; font-weight: 600; vertical-align: 1px; white-space: nowrap; }
 .renew-switch { flex: none; position: relative; width: 44px; height: 26px; border-radius: 999px; border: 0; background: var(--line); cursor: pointer; padding: 0; transition: background .2s; }
 .renew-switch.on { background: var(--good); }
@@ -973,8 +974,10 @@ dialog h3 { margin-bottom: 12px; }
       <label>Auto-renew
         <select id="e-renew">
           <option value="on">On, it will auto-debit</option>
-          <option value="off">Off, I have cancelled it</option>
+          <option value="manual">Off, but I may pay for it again (keep saving)</option>
+          <option value="off">Off, cancelled for good (stop counting)</option>
         </select>
+        <span class="hint" id="e-renew-hint"></span>
       </label>
       <label id="e-end-wrap" hidden>You can use it until <span class="optional">(optional)</span>
         <span class="hint">The last day of the period you already paid for. It is no longer counted in any total.</span>
@@ -1064,7 +1067,7 @@ dialog h3 { margin-bottom: 12px; }
 <script>
 'use strict';
 
-const APP_VERSION = '2.4.0';
+const APP_VERSION = '2.5.0';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -1086,7 +1089,11 @@ const FREQUENCIES = ['Monthly', 'Quarterly', 'Yearly'];
 // CORE-START: calculations and encryption, used by the app and by the Node test.
 
 // A subscription whose auto-renew is off (cancelled) is no longer paid: it is kept for the record only
-const isStopped = e => Boolean(e.sub) && e.autoRenew === false;
+// Auto-renew off: either cancelled for good (stops counting), or "I will pay it myself" (keeps
+// counting, so a yearly bill is still saved up for its next payment)
+const isRenewOff = e => Boolean(e.sub) && e.autoRenew === false;
+const isManual = e => isRenewOff(e) && Boolean(e.keepSaving);
+const isStopped = e => isRenewOff(e) && !e.keepSaving;
 const counts = e => !isStopped(e);
 
 function monthlyEquivalent(entry) {
@@ -3672,12 +3679,13 @@ function soonRowHtml({ e, date, exact, trial }, withAccount) {
   const today = startOfDay(new Date());
   const inDays = Math.round((date - today) / 86400000);
   const when = !exact ? `Sometime in ${MONTHS[date.getMonth()]}` : inDays === 0 ? 'Today' : inDays === 1 ? 'Tomorrow' : `In ${inDays} days`;
-  const account = withAccount ? (S.data.accounts.find(a => a.id === e.account) || {}).name : '';
+  const account = withAccount && !isManual(e) ? (S.data.accounts.find(a => a.id === e.account) || {}).name : '';
+  const manual = isManual(e) && !trial ? ' · no auto-debit, pay it yourself if you want it' : '';
   return `<li class="sub-row soon-row${trial ? ' is-trial' : ''}">
       <span class="soon-date">${exact ? `<b>${date.getDate()}</b><span>${new Intl.DateTimeFormat('en-IN', { month: 'short' }).format(date)}</span>` : `<b>–</b><span>${new Intl.DateTimeFormat('en-IN', { month: 'short' }).format(date)}</span>`}</span>
       <span class="sub-main">
         <span class="sub-name">${esc(e.item)}${trial ? '<span class="trial-tag">Free trial ends</span>' : ''}</span>
-        <span class="sub-meta" style="display:block">${trial ? `${when}. Cancel before then if you do not want to pay ${inr(Number(e.amount) || 0)}.` : `${when}${account ? ` · from ${esc(account)}` : ''}`}</span>
+        <span class="sub-meta" style="display:block">${trial ? `${when}. Cancel before then if you do not want to pay ${inr(Number(e.amount) || 0)}.` : `${when}${account ? ` · from ${esc(account)}` : ''}${manual}`}</span>
       </span>
       ${trial ? '' : `<span class="sub-amt"><strong>${inr(Number(e.amount) || 0)}</strong></span>`}
     </li>`;
@@ -3708,7 +3716,7 @@ function renderSubs() {
   const reviewMonthly = review.reduce((t, e) => t + monthlyEquivalent(e), 0);
   const soon = upcomingPayments(live, 30);
   const editBtn = e => `<button class="btn" data-action="edit-entry" data-id="${esc(e.id)}" aria-label="Edit ${esc(e.item)}">Edit</button>`;
-  const renewBtn = e => `<button class="renew-switch${isStopped(e) ? '' : ' on'}" role="switch" aria-checked="${!isStopped(e)}" data-action="toggle-renew" data-id="${esc(e.id)}" title="Auto-renew ${isStopped(e) ? 'off' : 'on'}"><span class="sr-only">Auto-renew for ${esc(e.item)}</span><span class="renew-knob"></span></button><span class="renew-label" aria-hidden="true">Auto-renew ${isStopped(e) ? 'off' : 'on'}</span>`;
+  const renewBtn = e => `<button class="renew-switch${isRenewOff(e) ? '' : ' on'}" role="switch" aria-checked="${!isRenewOff(e)}" data-action="toggle-renew" data-id="${esc(e.id)}" title="Auto-renew ${isRenewOff(e) ? 'off' : 'on'}"><span class="sr-only">Auto-renew for ${esc(e.item)}</span><span class="renew-knob"></span></button><span class="renew-label" aria-hidden="true">Auto-renew ${isRenewOff(e) ? 'off' : 'on'}</span>`;
   const fullYear = e => { const a = Number(e.amount) || 0; return e.frequency === 'Monthly' ? a * 12 : e.frequency === 'Quarterly' ? a * 4 : a; };
   const endText = e => {
     if (!e.accessEnd) return 'Cancelled, will not auto-debit';
@@ -3731,7 +3739,7 @@ function renderSubs() {
   const cats = new Map();
   live.forEach(e => { const c = e.category || 'No category'; cats.set(c, (cats.get(c) || 0) + monthlyEquivalent(e)); });
   const catRows = [...cats.entries()].sort((a, b) => b[1] - a[1]);
-  const tags = e => `${e.category ? `<span class="cat-tag">${esc(e.category)}</span>` : ''}${e.review ? '<span class="review-tag">Thinking of cancelling</span>' : ''}${e.unused ? '<span class="review-tag">Not used lately</span>' : ''}${e.trialEnd && new Date(e.trialEnd + 'T00:00:00') >= startOfDay(new Date()) ? `<span class="trial-tag">Trial until ${esc(fmtDay(new Date(e.trialEnd + 'T00:00:00')))}</span>` : ''}`;
+  const tags = e => `${isManual(e) ? '<span class="manual-tag">Pay it yourself</span>' : ''}${e.category ? `<span class="cat-tag">${esc(e.category)}</span>` : ''}${e.review ? '<span class="review-tag">Thinking of cancelling</span>' : ''}${e.unused ? '<span class="review-tag">Not used lately</span>' : ''}${e.trialEnd && new Date(e.trialEnd + 'T00:00:00') >= startOfDay(new Date()) ? `<span class="trial-tag">Trial until ${esc(fmtDay(new Date(e.trialEnd + 'T00:00:00')))}</span>` : ''}`;
   const planNote = e => {
     const plan = Number(e.yearlyPlan);
     if (!plan) return '';
@@ -3895,7 +3903,7 @@ function renderHeading() {
   const entries = S.data.entries.filter(e => e.section === section.id);
   const monthly = entries.reduce((total, e) => total + monthlyEquivalent(e), 0);
   const rows = entries.map(e => `<tr>
-      <td class="title">${esc(e.item)}${e.setAside ? '<span class="aside-tag">Set aside</span>' : ''}${isSub(e) ? (isStopped(e) ? '<span class="off-tag">Auto-renew off</span>' : '<span class="sub-tag">Subscription</span>') : ''}</td>
+      <td class="title">${esc(e.item)}${e.setAside ? '<span class="aside-tag">Set aside</span>' : ''}${isSub(e) ? (isStopped(e) ? '<span class="off-tag">Cancelled</span>' : isManual(e) ? '<span class="manual-tag">Pay it yourself</span>' : '<span class="sub-tag">Subscription</span>') : ''}</td>
       <td class="num" data-label="Amount">${inr(e.amount)}</td>
       <td data-label="How often"><span>${esc(e.frequency)}${whenText(e) ? `<span class="muted small"> · ${esc(whenText(e))}</span>` : ''}${['Yearly', 'Quarterly'].includes(e.frequency) ? `<span class="per-month">${inr(monthlyEquivalent(e))} a month</span>` : ''}</span></td>
       <td data-label="Account">${esc(accountName(e.account))}</td>
@@ -3950,7 +3958,7 @@ function openEntryDialog(entry, sectionId) {
   $('e-review').checked = Boolean(entry && entry.review);
   $('e-plan').value = entry && Number(entry.yearlyPlan) ? entry.yearlyPlan : '';
   $('e-trial').value = entry && entry.trialEnd ? entry.trialEnd : '';
-  $('e-renew').value = entry && entry.autoRenew === false ? 'off' : 'on';
+  $('e-renew').value = entry && entry.autoRenew === false ? (entry.keepSaving ? 'manual' : 'off') : 'on';
   $('e-unused').checked = Boolean(entry && entry.unused);
   $('e-cat').value = entry && entry.category ? entry.category : '';
   $('e-paidby').value = entry && entry.paidBy ? entry.paidBy : '';
@@ -3990,9 +3998,13 @@ function updateSubFields() {
   $('e-sub').closest('label').hidden = once;
   $('e-sub-wrap').hidden = once || !$('e-sub').checked;
   $('e-plan-wrap').hidden = $('e-frequency').value !== 'Monthly';
-  const off = $('e-renew').value === 'off';
-  $('e-end-wrap').hidden = !off;
+  const renew = $('e-renew').value;
+  const off = renew === 'off';
+  $('e-end-wrap').hidden = renew === 'on';
   $('e-on-fields').hidden = off;
+  $('e-renew-hint').textContent = renew === 'manual'
+    ? 'It will not auto-debit, but it stays in your totals, so money is still saved for the next payment.'
+    : off ? 'It is no longer counted in any total.' : '';
   const shared = $('e-shared').checked && !$('e-sub-wrap').hidden;
   $('e-share-wrap').hidden = !shared;
   $('e-amount').readOnly = shared;
@@ -4028,8 +4040,9 @@ function handleEntrySubmit(event) {
     unused: on && $('e-unused').checked,
     day: dayRaw === '' ? null : day,
     sub,
-    autoRenew: sub ? $('e-renew').value !== 'off' : null,
-    accessEnd: sub && $('e-renew').value === 'off' && $('e-end').value ? $('e-end').value : null,
+    autoRenew: sub ? $('e-renew').value === 'on' : null,
+    keepSaving: sub && $('e-renew').value === 'manual',
+    accessEnd: sub && $('e-renew').value !== 'on' && $('e-end').value ? $('e-end').value : null,
     review: sub && $('e-renew').value !== 'off' && $('e-review').checked,
     yearlyPlan: sub && $('e-frequency').value === 'Monthly' && plan > 0 ? plan : null,
     trialEnd: sub && $('e-renew').value !== 'off' && $('e-trial').value ? $('e-trial').value : null,
@@ -4470,10 +4483,18 @@ const actions = {
   'toggle-renew'(id) {
     const e = S.data.entries.find(x => x.id === id);
     if (!e) return;
-    e.autoRenew = isStopped(e);
-    if (isStopped(e)) { e.review = false; e.unused = false; e.trialEnd = null; } else e.accessEnd = null;
+    const turnOn = isRenewOff(e);
+    e.autoRenew = turnOn;
+    if (turnOn) { e.keepSaving = false; e.accessEnd = null; }
+    else {
+      e.keepSaving = e.frequency !== 'Monthly';
+      e.trialEnd = null;
+      if (!e.keepSaving) { e.review = false; e.unused = false; }
+    }
     render();
-    toast(isStopped(e) ? `${e.item}: auto-renew off. No longer counted in your totals.` : `${e.item}: auto-renew on. Counted in your totals again.`);
+    toast(turnOn ? `${e.item}: auto-renew on. Counted in your totals.`
+      : e.keepSaving ? `${e.item}: auto-renew off. Still saved for, in case you pay again. Use Edit to stop counting it.`
+      : `${e.item}: auto-renew off. No longer counted in your totals.`);
     const sw = document.querySelector(`[data-action="toggle-renew"][data-id="${CSS.escape(id)}"]`);
     if (sw) sw.focus();
     changed();

@@ -41,3 +41,7 @@ A fresh start: this is the first published version. It includes:
 - Subscriptions can have a **category** (with a "By category" total), **paid by** (the card or UPI autopay it debits from), a **shared plan** (full price and people sharing; your share becomes the amount), and a **"Haven't used it in a while"** tick.
 - Price changes are remembered with the date and shown as "Went up from ₹X to ₹Y".
 - "Thinking of cancelling" is now **Could cancel**, and also lists subscriptions not used lately.
+
+## 2.5.0
+
+- Auto-renew off now has two kinds: **"Off, but I may pay for it again"** keeps it in your totals so money is still saved for the next payment (marked "Pay it yourself"), and **"Off, cancelled for good"** stops counting it. The switch on a yearly or quarterly subscription uses the first kind; on a monthly one, the second.
