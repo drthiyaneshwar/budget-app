@@ -659,6 +659,17 @@ label.check.sub-check input { accent-color: var(--navy, #1f3a68); }
 .sub-list { list-style: none; margin: 0; padding: 0; }
 .sub-row { display: flex; align-items: center; gap: 10px 14px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
 .sub-row:last-child { border-bottom: 0; }
+.sub-row.is-off .sub-name, .sub-row.is-off .sub-amt strong { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
+.off-tag { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 999px; background: var(--card-raised); border: 1px solid var(--line); color: var(--muted); font-size: .7rem; font-weight: 600; vertical-align: 1px; white-space: nowrap; }
+.renew-switch { flex: none; position: relative; width: 44px; height: 26px; border-radius: 999px; border: 0; background: var(--line); cursor: pointer; padding: 0; transition: background .2s; }
+.renew-switch.on { background: var(--good); }
+.renew-knob { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: left .2s; }
+.renew-switch.on .renew-knob { left: 21px; }
+.renew-label { flex: none; font-size: .8rem; color: var(--muted); font-weight: 600; min-width: 92px; }
+.sub-row > .btn { margin-left: auto; }
+.sub-fields-on { display: grid; gap: 14px; }
+.sub-fields-on[hidden] { display: none; }
+@media (max-width: 520px) { .sub-row { flex-wrap: wrap; } .sub-row .sub-main { flex-basis: calc(100% - 130px); } }
 .sub-main { flex: 1; min-width: 0; }
 .sub-name { font-weight: 650; overflow-wrap: anywhere; }
 .sub-meta { color: var(--muted); font-size: .85rem; margin-top: 2px; }
@@ -932,6 +943,17 @@ dialog h3 { margin-bottom: 12px; }
       </span>
     </label>
     <div id="e-sub-wrap" class="sub-fields" hidden>
+      <label>Auto-renew
+        <select id="e-renew">
+          <option value="on">On, it will auto-debit</option>
+          <option value="off">Off, I have cancelled it</option>
+        </select>
+      </label>
+      <label id="e-end-wrap" hidden>You can use it until <span class="optional">(optional)</span>
+        <span class="hint">The last day of the period you already paid for. It is no longer counted in any total.</span>
+        <input id="e-end" type="date">
+      </label>
+      <div id="e-on-fields" class="sub-fields-on">
       <label class="check sub-check">
         <input id="e-review" type="checkbox">
         <span>Thinking of cancelling
@@ -946,6 +968,7 @@ dialog h3 { margin-bottom: 12px; }
         <span class="hint">You are reminded before the trial turns into a paid plan.</span>
         <input id="e-trial" type="date">
       </label>
+      </div>
     </div>
     <label>Notes <textarea id="e-notes" rows="2"></textarea></label>
     <p class="error" id="entry-error" role="alert"></p>
@@ -1008,7 +1031,7 @@ dialog h3 { margin-bottom: 12px; }
 <script>
 'use strict';
 
-const APP_VERSION = '2.2.0';
+const APP_VERSION = '2.3.0';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -1029,7 +1052,12 @@ const FREQUENCIES = ['Monthly', 'Quarterly', 'Yearly'];
 
 // CORE-START: calculations and encryption, used by the app and by the Node test.
 
+// A subscription whose auto-renew is off (cancelled) is no longer paid: it is kept for the record only
+const isStopped = e => Boolean(e.sub) && e.autoRenew === false;
+const counts = e => !isStopped(e);
+
 function monthlyEquivalent(entry) {
+  if (isStopped(entry)) return 0;
   const amount = Number(entry.amount) || 0;
   if (entry.frequency === 'One time') return 0; // paid once in its month; planned in Coming up
   if (entry.frequency === 'Quarterly') return amount / 3;
@@ -3083,7 +3111,7 @@ function renderHome() {
   // summarize() and Total to transfer are unchanged.
   const accountIds = new Set(S.data.accounts.map(a => a.id));
   const kindOf = id => (S.data.sections.find(section => section.id === id) || {}).kind;
-  const counted = S.data.entries.filter(e => accountIds.has(e.account));
+  const counted = S.data.entries.filter(e => accountIds.has(e.account) && counts(e));
   const asideEntries = counted.filter(e => e.setAside);
   const expenseEntries = counted.filter(e => !e.setAside && kindOf(e.section) !== 'savings');
   const savingEntries = counted.filter(e => !e.setAside && kindOf(e.section) === 'savings');
@@ -3211,7 +3239,7 @@ function renderHome() {
 
 // Home: bills coming up in the next 3 months, and whether each account will have enough
 function billsHtml() {
-  const dated = S.data.entries.filter(e => hasDue(e) && S.data.accounts.some(a => a.id === e.account));
+  const dated = S.data.entries.filter(e => hasDue(e) && counts(e) && S.data.accounts.some(a => a.id === e.account));
   const accountName = id => (S.data.accounts.find(a => a.id === id) || {}).name || '';
   if (!dated.length) {
     return `<div class="card"><div class="card-head"><h3>Coming up</h3></div>
@@ -3233,7 +3261,7 @@ function billsHtml() {
      share, including in its due month, because it is saved up and paid from what is saved;
      a one-time expense in its month; set-aside entries at their monthly share. Bills due that
      month are listed and noted as paid from savings, but not added again. */
-  const live = S.data.entries.filter(e => S.data.accounts.some(a => a.id === e.account));
+  const live = S.data.entries.filter(e => counts(e) && S.data.accounts.some(a => a.id === e.account));
   const undated = live.filter(e => (e.frequency === 'Yearly' || e.frequency === 'Quarterly') && !dueMonths(e).length);
   const neededHtml = (due, m) => {
     const n = monthNeed(m);
@@ -3437,7 +3465,7 @@ function sharesSaved(e, m) {
 //   transfer = needed - fromSaved   (what goes from salary)
 //   fromSaved = bills due (full) - their monthly shares   (saved in earlier months)
 function monthNeed(m) {
-  const live = S.data.entries.filter(e => S.data.accounts.some(a => a.id === e.account));
+  const live = S.data.entries.filter(e => counts(e) && S.data.accounts.some(a => a.id === e.account));
   const isSaving = e => (S.data.sections.find(section => section.id === e.section) || {}).kind === 'savings';
   const recurring = e => !e.setAside && (e.frequency === 'Yearly' || e.frequency === 'Quarterly');
   const isDue = e => hasDue(e) && isDueIn(e, m);
@@ -3464,7 +3492,7 @@ function renderStartMonth() {
   const kindOf = id => (S.data.sections.find(section => section.id === id) || {}).kind;
   const short = key => MONTHS[key - 1].slice(0, 3);
   const rows = S.data.accounts.map(account => {
-    const entries = S.data.entries.filter(e => e.account === account.id);
+    const entries = S.data.entries.filter(e => e.account === account.id && counts(e));
     const sumOf = list => list.reduce((total, e) => total + (Number(e.amount) || 0), 0);
     const monthly = entries.filter(e => e.frequency === 'Monthly');
     const spend = [
@@ -3634,7 +3662,9 @@ function whenText(e) {
 }
 
 function renderSubs() {
-  const live = S.data.entries.filter(isSub);
+  const all = S.data.entries.filter(isSub);
+  const live = all.filter(counts);
+  const stopped = all.filter(isStopped);
   const monthly = live.filter(e => e.frequency === 'Monthly').sort((a, b) => (Number(b.amount) || 0) - (Number(a.amount) || 0));
   const yearly = live.filter(e => e.frequency !== 'Monthly').sort((a, b) => yearlyCost(b) - yearlyCost(a));
   const total = live.reduce((t, e) => t + monthlyEquivalent(e), 0);
@@ -3645,6 +3675,14 @@ function renderSubs() {
   const reviewMonthly = review.reduce((t, e) => t + monthlyEquivalent(e), 0);
   const soon = upcomingPayments(live, 30);
   const editBtn = e => `<button class="btn" data-action="edit-entry" data-id="${esc(e.id)}" aria-label="Edit ${esc(e.item)}">Edit</button>`;
+  const renewBtn = e => `<button class="renew-switch${isStopped(e) ? '' : ' on'}" role="switch" aria-checked="${!isStopped(e)}" data-action="toggle-renew" data-id="${esc(e.id)}" title="Auto-renew ${isStopped(e) ? 'off' : 'on'}"><span class="sr-only">Auto-renew for ${esc(e.item)}</span><span class="renew-knob"></span></button><span class="renew-label" aria-hidden="true">Auto-renew ${isStopped(e) ? 'off' : 'on'}</span>`;
+  const fullYear = e => { const a = Number(e.amount) || 0; return e.frequency === 'Monthly' ? a * 12 : e.frequency === 'Quarterly' ? a * 4 : a; };
+  const endText = e => {
+    if (!e.accessEnd) return 'Cancelled, will not auto-debit';
+    const d = new Date(e.accessEnd + 'T00:00:00');
+    return d >= startOfDay(new Date()) ? `Cancelled · you can use it until ${fmtDay(d)}` : `Cancelled · ended ${fmtDay(d)}`;
+  };
+  const stoppedYear = stopped.reduce((t, e) => t + fullYear(e), 0);
   const tags = e => `${e.review ? '<span class="review-tag">Thinking of cancelling</span>' : ''}${e.trialEnd && new Date(e.trialEnd + 'T00:00:00') >= startOfDay(new Date()) ? `<span class="trial-tag">Trial until ${esc(fmtDay(new Date(e.trialEnd + 'T00:00:00')))}</span>` : ''}`;
   const planNote = e => {
     const plan = Number(e.yearlyPlan);
@@ -3660,7 +3698,7 @@ function renderSubs() {
         <span class="sub-meta" style="display:block">${whenText(e) ? `Renews ${esc(whenText(e))}` : 'Every month'}${planNote(e)}</span>
       </span>
       <span class="sub-amt"><strong>${inr(Number(e.amount) || 0)}</strong><span>${inr((Number(e.amount) || 0) * 12)} a year</span></span>
-      ${editBtn(e)}
+      ${renewBtn(e)}${editBtn(e)}
     </li>`).join('');
   const yearlyRows = yearly.map(e => `<li class="sub-row">
       <span class="sub-main">
@@ -3668,15 +3706,15 @@ function renderSubs() {
         <span class="sub-meta" style="display:block">${esc(e.frequency)}${whenText(e) ? ` · renews ${esc(whenText(e))}` : ' · renewal month not set'}</span>
       </span>
       <span class="sub-amt"><strong>${inr(Number(e.amount) || 0)}</strong><span>${e.frequency === 'Quarterly' ? `${inr(yearlyCost(e))} a year · ` : ''}${inr(monthlyEquivalent(e))} a month</span></span>
-      ${editBtn(e)}
+      ${renewBtn(e)}${editBtn(e)}
     </li>`).join('');
   const switchSave = monthly.reduce((t, e) => { const plan = Number(e.yearlyPlan); const save = plan ? (Number(e.amount) || 0) * 12 - plan : 0; return t + (save > 0 ? save : 0); }, 0);
 
   $('page').innerHTML = `
     <div class="page-head"><h2>Subscriptions</h2>${S.data.sections.length && S.data.accounts.length ? '<button class="btn primary" data-action="add-sub">Add subscription</button>' : ''}</div>
-    ${!live.length ? `<div class="card"><p class="empty">No subscriptions yet. Use Add subscription, or tick "App subscription" when you add or edit an entry on the Entries page.</p></div>` : `
+    ${!all.length ? `<div class="card"><p class="empty">No subscriptions yet. Use Add subscription, or tick "App subscription" when you add or edit an entry on the Entries page.</p></div>` : `
     <div class="hero">
-      <div class="hero-label">You spend on subscriptions</div>
+      <div class="hero-label">You spend on subscriptions${stopped.length ? ` <span class="muted">· ${live.length} on, ${stopped.length} off</span>` : ''}</div>
       <div class="hero-value">${inr(total)} <span class="muted" style="font-size:1rem;font-weight:600">a month</span></div>
       <dl class="hero-stats sub-hero-stats">
         <div><dt>In a year</dt><dd>${inr(total * 12)}</dd></div>
@@ -3705,12 +3743,24 @@ function renderSubs() {
       <div class="card-head"><h3>Yearly</h3><span class="subtotals">${yearly.length}</span></div>
       ${yearly.length ? `<ul class="sub-list">${yearlyRows}</ul>
       <div class="sub-total"><span>Total</span><span><strong>${inr(yearlyTotal)} a year</strong> <span class="muted">· ${inr(yearlyTotal / 12)} a month</span></span></div>` : '<p class="empty">No yearly subscriptions.</p>'}
-    </div>`}`;
+    </div>
+    ${stopped.length ? `<div class="card">
+      <div class="card-head"><h3>Cancelled, auto-renew off</h3><span class="subtotals">${stopped.length}</span></div>
+      <ul class="sub-list">${stopped.map(e => `<li class="sub-row is-off">
+        <span class="sub-main">
+          <span class="sub-name">${esc(e.item)}</span>
+          <span class="sub-meta" style="display:block">${esc(endText(e))}</span>
+        </span>
+        <span class="sub-amt"><strong>${inr(Number(e.amount) || 0)}</strong><span>was ${esc(e.frequency.toLowerCase())}</span></span>
+        ${renewBtn(e)}${editBtn(e)}
+      </li>`).join('')}</ul>
+      <div class="save-box">Cancelling these saves you ${inr(stoppedYear)} a year. They are not counted in any total.</div>
+    </div>` : ''}`}`;
 }
 
 // Entries: every dated payment in the next 30 days, soonest first
 function entriesSoonHtml() {
-  const live = S.data.entries.filter(e => S.data.accounts.some(a => a.id === e.account) && (dayOf(e) || hasDue(e) || (e.sub && e.trialEnd)));
+  const live = S.data.entries.filter(e => counts(e) && S.data.accounts.some(a => a.id === e.account) && (dayOf(e) || hasDue(e) || (e.sub && e.trialEnd)));
   const soon = upcomingPayments(live, 30);
   if (!soon.length) return '';
   const open = S.open.has('entries-soon');
@@ -3786,7 +3836,7 @@ function renderHeading() {
   const entries = S.data.entries.filter(e => e.section === section.id);
   const monthly = entries.reduce((total, e) => total + monthlyEquivalent(e), 0);
   const rows = entries.map(e => `<tr>
-      <td class="title">${esc(e.item)}${e.setAside ? '<span class="aside-tag">Set aside</span>' : ''}${isSub(e) ? '<span class="sub-tag">Subscription</span>' : ''}</td>
+      <td class="title">${esc(e.item)}${e.setAside ? '<span class="aside-tag">Set aside</span>' : ''}${isSub(e) ? (isStopped(e) ? '<span class="off-tag">Auto-renew off</span>' : '<span class="sub-tag">Subscription</span>') : ''}</td>
       <td class="num" data-label="Amount">${inr(e.amount)}</td>
       <td data-label="How often"><span>${esc(e.frequency)}${whenText(e) ? `<span class="muted small"> · ${esc(whenText(e))}</span>` : ''}${['Yearly', 'Quarterly'].includes(e.frequency) ? `<span class="per-month">${inr(monthlyEquivalent(e))} a month</span>` : ''}</span></td>
       <td data-label="Account">${esc(accountName(e.account))}</td>
@@ -3841,6 +3891,8 @@ function openEntryDialog(entry, sectionId) {
   $('e-review').checked = Boolean(entry && entry.review);
   $('e-plan').value = entry && Number(entry.yearlyPlan) ? entry.yearlyPlan : '';
   $('e-trial').value = entry && entry.trialEnd ? entry.trialEnd : '';
+  $('e-renew').value = entry && entry.autoRenew === false ? 'off' : 'on';
+  $('e-end').value = entry && entry.accessEnd ? entry.accessEnd : '';
   S.newSub = false;
   updateSubFields();
   $('entry-error').textContent = '';
@@ -3869,6 +3921,9 @@ function updateSubFields() {
   $('e-sub').closest('label').hidden = once;
   $('e-sub-wrap').hidden = once || !$('e-sub').checked;
   $('e-plan-wrap').hidden = $('e-frequency').value !== 'Monthly';
+  const off = $('e-renew').value === 'off';
+  $('e-end-wrap').hidden = !off;
+  $('e-on-fields').hidden = off;
 }
 
 function handleEntrySubmit(event) {
@@ -3886,9 +3941,11 @@ function handleEntrySubmit(event) {
   const values = {
     day: dayRaw === '' ? null : day,
     sub,
-    review: sub && $('e-review').checked,
+    autoRenew: sub ? $('e-renew').value !== 'off' : null,
+    accessEnd: sub && $('e-renew').value === 'off' && $('e-end').value ? $('e-end').value : null,
+    review: sub && $('e-renew').value !== 'off' && $('e-review').checked,
     yearlyPlan: sub && $('e-frequency').value === 'Monthly' && plan > 0 ? plan : null,
-    trialEnd: sub && $('e-trial').value ? $('e-trial').value : null,
+    trialEnd: sub && $('e-renew').value !== 'off' && $('e-trial').value ? $('e-trial').value : null,
     section: $('e-section').value, item, amount, frequency: $('e-frequency').value,
     dueMonth: ['Yearly', 'Quarterly'].includes($('e-frequency').value) && $('e-due').value ? Number($('e-due').value) : null,
     dueDate: $('e-frequency').value === 'One time' ? $('e-due-date').value : null,
@@ -4146,7 +4203,7 @@ function exportTables(what) {
   const accountOf = id => S.data.accounts.find(account => account.id === id);
   const groupOf = e => (e.setAside ? 'Set aside' : (sectionOf(e.section) || {}).kind === 'savings' ? 'Savings and investments' : 'Expenses');
   const round = n => Math.round(n * 100) / 100;
-  const counted = S.data.entries.filter(e => accountOf(e.account));
+  const counted = S.data.entries.filter(e => accountOf(e.account) && counts(e));
   const monthlyFor = group => round(counted.filter(e => groupOf(e) === group).reduce((t, e) => t + monthlyEquivalent(e), 0));
   const tables = {
     overview: () => ({
@@ -4319,6 +4376,17 @@ const actions = {
     if (head) head.focus();
   },
   'add-entry'(id) { openEntryDialog(null, id); },
+  'toggle-renew'(id) {
+    const e = S.data.entries.find(x => x.id === id);
+    if (!e) return;
+    e.autoRenew = isStopped(e);
+    if (isStopped(e)) { e.review = false; e.trialEnd = null; } else e.accessEnd = null;
+    render();
+    toast(isStopped(e) ? `${e.item}: auto-renew off. No longer counted in your totals.` : `${e.item}: auto-renew on. Counted in your totals again.`);
+    const sw = document.querySelector(`[data-action="toggle-renew"][data-id="${CSS.escape(id)}"]`);
+    if (sw) sw.focus();
+    changed();
+  },
   'add-sub'() { S.newSub = true; openEntryDialog(null, (S.data.sections[0] || {}).id); },
   'open-moonlights'() { go('earnings'); },
   'pop-out-today'() { popOutToday(); },
@@ -4535,6 +4603,7 @@ function start() {
   $('entry-form').addEventListener('submit', handleEntrySubmit);
   $('e-frequency').addEventListener('change', updateDueField);
   $('e-sub').addEventListener('change', updateSubFields);
+  $('e-renew').addEventListener('change', updateSubFields);
   $('heading-form').addEventListener('submit', handleHeadingSubmit);
   $('remember-form').addEventListener('submit', handleRememberSubmit);
   $('confirm-ok').addEventListener('click', () => $('dlg-confirm').close('ok'));

@@ -31,3 +31,7 @@ A fresh start: this is the first published version. It includes:
 
 - The Entries page shows headings as blocks instead of a list: two across on a phone, more on a computer.
 - New in Settings: **Arrange heading blocks**, to move each heading up or down. The order is saved with your budget.
+
+## 2.3.0
+
+- Subscriptions have an **Auto-renew** switch: on means it will auto-debit; off means you have cancelled it. Cancelled ones move to their own list with the date you can use them until and what cancelling saves a year, and are no longer counted in any total (Home, transfers, Coming up, headings).
