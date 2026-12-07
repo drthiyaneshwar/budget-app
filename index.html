@@ -999,8 +999,7 @@ dialog h3 { margin-bottom: 12px; }
       </label>
       <label>Paid by <span class="optional">(optional)</span>
         <span class="hint">The card or UPI autopay it debits from, so you know where to cancel it.</span>
-        <input id="e-paidby" list="sub-paidby" autocomplete="off" placeholder="For example Credit card A, UPI autopay">
-        <datalist id="sub-paidby"></datalist>
+        <select id="e-paidby"></select>
       </label>
       <label class="check sub-check">
         <input id="e-shared" type="checkbox">
@@ -1050,6 +1049,26 @@ dialog h3 { margin-bottom: 12px; }
     <label>Notes <textarea id="e-notes" rows="2"></textarea></label>
     <p class="error" id="entry-error" role="alert"></p>
     <div class="dlg-foot">
+      <button type="button" class="btn" data-close>Cancel</button>
+      <button class="btn primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-source" aria-labelledby="source-title">
+  <form id="source-form" novalidate>
+    <h3 id="source-title">Add payment source</h3>
+    <label>Name <span class="hint">For example "Credit card A" or "UPI autopay, Bank A".</span><input id="src-name" required autocomplete="off"></label>
+    <label>Type
+      <select id="src-kind"></select>
+    </label>
+    <label>Where to cancel <span class="optional">(optional)</span>
+      <span class="hint">For example "UPI app, Autopay section" or "Card app, Manage standing instructions".</span>
+      <input id="src-note" autocomplete="off">
+    </label>
+    <p class="error" id="source-error" role="alert"></p>
+    <div class="dlg-foot">
+      <button type="button" class="btn danger" id="src-delete" hidden style="margin-right:auto">Delete</button>
       <button type="button" class="btn" data-close>Cancel</button>
       <button class="btn primary">Save</button>
     </div>
@@ -1108,7 +1127,7 @@ dialog h3 { margin-bottom: 12px; }
 <script>
 'use strict';
 
-const APP_VERSION = '2.5.1';
+const APP_VERSION = '2.6.0';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -1471,6 +1490,7 @@ function mergeData(base, local, remote) {
     sections: mergeList(base && base.sections, local.sections, remote.sections),
     entries: mergeList(base && base.entries, local.entries, remote.entries),
     incomeSources: mergeList(base && base.incomeSources, local.incomeSources, remote.incomeSources),
+    paySources: mergeList(base && base.paySources, local.paySources, remote.paySources),
     moon: (local.moon || remote.moon) ? {
       ...(remote.moon || {}), ...(local.moon || {}),
       types: mergeList(base && base.moon && base.moon.types, (local.moon || {}).types, (remote.moon || {}).types),
@@ -3743,7 +3763,100 @@ function whenText(e) {
   return months.map(m => MONTHS[m - 1].slice(0, 3)).join(', ') + (day ? ` on the ${ordinal(day)}` : '');
 }
 
+/* ---------- Payment sources: the master list of cards, UPI autopays and auto-debits ---------- */
+
+const SOURCE_KINDS = ['Credit card', 'Debit card', 'UPI autopay', 'Bank auto-debit', 'Wallet', 'Other'];
+
+// The saved list; older entries that only had the name typed in are moved onto it once
+function paySources() {
+  if (!Array.isArray(S.data.paySources)) S.data.paySources = [];
+  let moved = false;
+  S.data.entries.forEach(e => {
+    if (!e.paidBy || e.paySource) return;
+    let src = S.data.paySources.find(x => x.name.toLowerCase() === String(e.paidBy).toLowerCase());
+    if (!src) { src = { id: newId('src'), name: String(e.paidBy), kind: 'Other', note: '' }; S.data.paySources.push(src); }
+    e.paySource = src.id;
+    delete e.paidBy;
+    moved = true;
+  });
+  if (moved) changed();
+  return S.data.paySources;
+}
+const sourceOf = e => (e && e.paySource ? paySources().find(x => x.id === e.paySource) : null) || null;
+
+function fillSourceSelect(selected) {
+  $('e-paidby').innerHTML = ['<option value="">Not set</option>',
+    ...paySources().map(x => `<option value="${esc(x.id)}">${esc(x.name)} (${esc(x.kind)})</option>`),
+    '<option value="__new">+ Add a new payment source…</option>'].join('');
+  $('e-paidby').value = selected && paySources().some(x => x.id === selected) ? selected : '';
+  $('e-paidby').dataset.prev = $('e-paidby').value;
+}
+
+// Add or edit a source. From the entry form, the new source is chosen there once saved.
+function openSourceDialog(source, fromEntry) {
+  S.editingSource = source ? source.id : null;
+  S.sourceFromEntry = Boolean(fromEntry);
+  $('source-title').textContent = source ? 'Edit payment source' : 'Add payment source';
+  $('src-kind').innerHTML = SOURCE_KINDS.map(k => `<option>${k}</option>`).join('');
+  $('src-name').value = source ? source.name : '';
+  $('src-kind').value = source && SOURCE_KINDS.includes(source.kind) ? source.kind : 'Credit card';
+  $('src-note').value = source && source.note ? source.note : '';
+  $('source-error').textContent = '';
+  $('src-delete').hidden = !source;
+  $('dlg-source').showModal();
+}
+
+function handleSourceSubmit(event) {
+  event.preventDefault();
+  const name = $('src-name').value.trim();
+  if (!name) { $('source-error').textContent = 'Enter a name.'; return; }
+  const list = paySources();
+  if (list.some(x => x.id !== S.editingSource && x.name.toLowerCase() === name.toLowerCase())) { $('source-error').textContent = 'A payment source with this name is already saved.'; return; }
+  const values = { name, kind: $('src-kind').value, note: $('src-note').value.trim() };
+  let src = S.editingSource && list.find(x => x.id === S.editingSource);
+  if (src) Object.assign(src, values);
+  else { src = { id: newId('src'), ...values }; list.push(src); }
+  $('dlg-source').close();
+  if (S.sourceFromEntry) fillSourceSelect(src.id);
+  else render();
+  changed();
+}
+
+// Choosing "Add a new payment source" in the entry form opens the small form on top
+function handlePaidByChange() {
+  const select = $('e-paidby');
+  if (select.value !== '__new') { select.dataset.prev = select.value; return; }
+  select.value = select.dataset.prev || '';
+  openSourceDialog(null, true);
+}
+
+// The master chart: every source, what it pays for and how much a month
+function sourcesCardHtml(live) {
+  const list = paySources();
+  const rows = list.map(src => {
+    const subs = S.data.entries.filter(e => isSub(e) && e.paySource === src.id);
+    const on = subs.filter(counts);
+    const month = on.reduce((t, e) => t + monthlyEquivalent(e), 0);
+    return `<li class="sub-row src-row">
+        <span class="sub-main">
+          <span class="sub-name">${esc(src.name)}<span class="cat-tag">${esc(src.kind)}</span></span>
+          <span class="sub-meta" style="display:block">${subs.length ? subs.map(e => esc(e.item) + (isStopped(e) ? ' (cancelled)' : '')).join(', ') : 'Nothing linked yet'}</span>
+          ${src.note ? `<span class="sub-meta" style="display:block">Cancel at: ${esc(src.note)}</span>` : ''}
+        </span>
+        <span class="sub-amt"><strong>${inr(month)}</strong><span>a month · ${on.length} active</span></span>
+        <button class="btn" data-action="edit-source" data-id="${esc(src.id)}" aria-label="Edit ${esc(src.name)}">Edit</button>
+      </li>`;
+  }).join('');
+  const unlinked = live.filter(e => !e.paySource);
+  return `<div class="card">
+      <div class="card-head"><h3>Payment sources</h3><button class="btn" data-action="add-source">Add source</button></div>
+      ${list.length ? `<ul class="sub-list">${rows}</ul>` : '<p class="empty">No payment sources yet. Add the cards and UPI autopays your subscriptions are paid from.</p>'}
+      ${unlinked.length ? `<p class="muted small" style="margin:0;padding:8px 16px 12px">No source chosen yet: ${unlinked.map(e => esc(e.item)).join(', ')}. Use Edit on each to choose one.</p>` : ''}
+    </div>`;
+}
+
 function renderSubs() {
+  paySources(); // moves any typed-in payment names onto the saved list first
   const all = S.data.entries.filter(isSub);
   const live = all.filter(counts);
   const stopped = all.filter(isStopped);
@@ -3767,7 +3880,7 @@ function renderSubs() {
   const stoppedYear = stopped.reduce((t, e) => t + fullYear(e), 0);
   const extra = e => {
     const parts = [];
-    if (e.paidBy) parts.push(`Paid by ${esc(e.paidBy)}`);
+    if (sourceOf(e)) parts.push(`Paid by ${esc(sourceOf(e).name)}`);
     if (e.shareFull && e.sharePeople) parts.push(`Shared by ${e.sharePeople} · full price ${inr(e.shareFull)}`);
     const log = Array.isArray(e.priceLog) ? e.priceLog : [];
     if (log.length) {
@@ -3831,9 +3944,10 @@ function renderSubs() {
     </div>
     ${review.length ? `<div class="card">
       <div class="card-head"><h3>Could cancel</h3><span class="subtotals">${review.length}</span></div>
-      <ul class="sub-list">${review.map(e => `<li class="sub-row"><span class="sub-main"><span class="sub-name">${esc(e.item)}</span><span class="sub-meta" style="display:block">${[e.review ? 'Thinking of cancelling' : '', e.unused ? 'Not used lately' : ''].filter(Boolean).join(' · ')} · ${esc(e.frequency)}${whenText(e) ? ` · renews ${esc(whenText(e))}` : ''}</span>${e.paidBy ? `<span class="sub-meta" style="display:block">Cancel it where it is paid: ${esc(e.paidBy)}</span>` : ''}</span><span class="sub-amt"><strong>${inr(yearlyCost(e))}</strong><span>a year</span></span>${editBtn(e)}</li>`).join('')}</ul>
+      <ul class="sub-list">${review.map(e => `<li class="sub-row"><span class="sub-main"><span class="sub-name">${esc(e.item)}</span><span class="sub-meta" style="display:block">${[e.review ? 'Thinking of cancelling' : '', e.unused ? 'Not used lately' : ''].filter(Boolean).join(' · ')} · ${esc(e.frequency)}${whenText(e) ? ` · renews ${esc(whenText(e))}` : ''}</span>${sourceOf(e) ? `<span class="sub-meta" style="display:block">Cancel it where it is paid: ${esc(sourceOf(e).name)}${sourceOf(e).note ? `, ${esc(sourceOf(e).note)}` : ''}</span>` : ''}</span><span class="sub-amt"><strong>${inr(yearlyCost(e))}</strong><span>a year</span></span>${editBtn(e)}</li>`).join('')}</ul>
       <div class="save-box">Cancelling these would save ${inr(reviewMonthly)} a month, ${inr(reviewMonthly * 12)} a year</div>
     </div>` : ''}
+    ${sourcesCardHtml(live)}
     </div><div class="subs-col">
     <div class="card">
       <div class="card-head"><h3>Monthly</h3><span class="subtotals">${monthly.length}</span></div>
@@ -4020,14 +4134,14 @@ function openEntryDialog(entry, sectionId) {
   $('e-renew').value = entry && entry.autoRenew === false ? (entry.keepSaving ? 'manual' : 'off') : 'on';
   $('e-unused').checked = Boolean(entry && entry.unused);
   $('e-cat').value = entry && entry.category ? entry.category : '';
-  $('e-paidby').value = entry && entry.paidBy ? entry.paidBy : '';
+  if (entry) paySources();
+  fillSourceSelect(entry ? entry.paySource : '');
   $('e-shared').checked = Boolean(entry && entry.shareFull);
   $('e-share-full').value = entry && entry.shareFull ? entry.shareFull : '';
   $('e-share-people').value = entry && entry.sharePeople ? entry.sharePeople : '';
   // Suggestions: generic categories plus what was used before; payment methods used before
   const usedCats = S.data.entries.map(x => x.category).filter(Boolean);
   $('sub-cats').innerHTML = [...new Set([...usedCats, 'Music', 'Video', 'Storage', 'Tools', 'News and reading', 'Games', 'Fitness', 'Learning', 'Other'])].map(c => `<option value="${esc(c)}">`).join('');
-  $('sub-paidby').innerHTML = [...new Set(S.data.entries.map(x => x.paidBy).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join('');
   $('e-end').value = entry && entry.accessEnd ? entry.accessEnd : '';
   S.newSub = false;
   updateSubFields();
@@ -4093,7 +4207,8 @@ function handleEntrySubmit(event) {
   const on = sub && $('e-renew').value !== 'off';
   const values = {
     category: sub ? $('e-cat').value.trim() || null : null,
-    paidBy: sub ? $('e-paidby').value.trim() || null : null,
+    paySource: sub && $('e-paidby').value && $('e-paidby').value !== '__new' ? $('e-paidby').value : null,
+    paidBy: null,
     shareFull: shared ? shareFull : null,
     sharePeople: shared ? sharePeople : null,
     unused: on && $('e-unused').checked,
@@ -4558,6 +4673,19 @@ const actions = {
     if (sw) sw.focus();
     changed();
   },
+  'add-source'() { openSourceDialog(null, false); },
+  'edit-source'(id) { openSourceDialog(paySources().find(x => x.id === id), false); },
+  async 'delete-source'(id) {
+    const src = paySources().find(x => x.id === id);
+    if (!src) return;
+    const used = S.data.entries.filter(e => e.paySource === id).length;
+    if (!await ask(`Delete "${src.name}"?${used ? ` ${used} subscription${used === 1 ? '' : 's'} will show no payment source.` : ''}`, 'Delete', true)) return;
+    S.data.paySources = paySources().filter(x => x.id !== id);
+    S.data.entries.forEach(e => { if (e.paySource === id) e.paySource = null; });
+    $('dlg-source').close();
+    render();
+    changed();
+  },
   'add-sub'() { S.newSub = true; openEntryDialog(null, (S.data.sections[0] || {}).id); },
   'open-moonlights'() { go('earnings'); },
   'pop-out-today'() { popOutToday(); },
@@ -4779,6 +4907,9 @@ function start() {
   $('e-share-full').addEventListener('input', updateShareAmount);
   $('e-share-people').addEventListener('input', updateShareAmount);
   $('heading-form').addEventListener('submit', handleHeadingSubmit);
+  $('source-form').addEventListener('submit', handleSourceSubmit);
+  $('src-delete').addEventListener('click', () => actions['delete-source'](S.editingSource));
+  $('e-paidby').addEventListener('change', handlePaidByChange);
   $('remember-form').addEventListener('submit', handleRememberSubmit);
   $('confirm-ok').addEventListener('click', () => $('dlg-confirm').close('ok'));
   document.querySelectorAll('[data-close]').forEach(button => {
