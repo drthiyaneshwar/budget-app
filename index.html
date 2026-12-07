@@ -827,6 +827,24 @@ tbody tr:last-child td { border-bottom: 0; }
 dialog { border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; width: calc(100% - 32px); max-width: 460px; color: var(--text); background: var(--card); box-shadow: 0 12px 40px rgba(15, 25, 45, .3); }
 dialog::backdrop { background: rgba(15, 25, 45, .55); }
 dialog h3 { margin-bottom: 12px; }
+/* Add or edit entry on a computer: fields side by side, so the whole form fits without scrolling.
+   A subscription's own details go in a second column on the right. */
+@media (min-width: 900px) {
+  #dlg-entry { max-width: 760px; }
+  #dlg-entry.is-sub { max-width: 1180px; }
+  .entry-cols { display: grid; grid-template-columns: 1fr; gap: 0 26px; align-items: start; }
+  #dlg-entry.is-sub .entry-cols { grid-template-columns: 1fr 1fr; }
+  .entry-basic, #e-sub-wrap:not([hidden]), #e-on-fields:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; align-items: start; }
+  .entry-cols label { margin-bottom: 0; }
+  .entry-basic > .e-notes-wrap, #e-sub-wrap > label.check, #e-share-wrap, #e-on-fields { grid-column: 1 / -1; }
+  .entry-cols label.check { align-items: center; }
+  #e-on-fields > label.check { grid-column: auto; }
+  .entry-cols .hint:not(#e-due-hint):not(#e-renew-hint) { display: none; }
+  .entry-cols textarea { min-height: 0; height: 42px; }
+  #e-sub-wrap { padding: 0 0 0 18px; }
+  #dlg-entry h3 { margin-bottom: 10px; }
+  #dlg-entry { padding: 18px 22px; }
+}
 .dlg-foot { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); max-width: calc(100% - 32px); width: max-content; padding: 11px 15px; border-radius: var(--radius-sm); background: #17202E; color: #fff; z-index: 20; font-size: .9rem; box-shadow: 0 6px 20px rgba(15, 25, 45, .3); }
 .toast.bad { background: #B3261E; }
@@ -969,6 +987,7 @@ dialog h3 { margin-bottom: 12px; }
 <dialog id="dlg-entry" aria-labelledby="entry-title">
   <form id="entry-form" novalidate>
     <h3 id="entry-title">Add entry</h3>
+    <div class="entry-cols"><div class="entry-basic">
     <label>Item <input id="e-item" required></label>
     <label>Amount (₹) <input id="e-amount" type="number" inputmode="decimal" min="0" step="any" required></label>
     <label>How often
@@ -985,6 +1004,7 @@ dialog h3 { margin-bottom: 12px; }
     </label>
     <label>Heading <select id="e-section"></select></label>
     <label>Account <select id="e-account"></select></label>
+    <label class="e-notes-wrap">Notes <textarea id="e-notes" rows="2"></textarea></label>
     <label class="check">
       <input id="e-aside" type="checkbox">
       <span>Set aside, I may not spend this
@@ -997,6 +1017,7 @@ dialog h3 { margin-bottom: 12px; }
         <span class="hint">Shows on the Subscriptions page. It is still counted once, under its heading.</span>
       </span>
     </label>
+    </div>
     <div id="e-sub-wrap" class="sub-fields" hidden>
       <label>Category <span class="optional">(optional)</span>
         <input id="e-cat" list="sub-cats" autocomplete="off" placeholder="For example Music, Video, Storage">
@@ -1051,7 +1072,7 @@ dialog h3 { margin-bottom: 12px; }
       </label>
       </div>
     </div>
-    <label>Notes <textarea id="e-notes" rows="2"></textarea></label>
+    </div>
     <p class="error" id="entry-error" role="alert"></p>
     <div class="dlg-foot">
       <button type="button" class="btn" data-close>Cancel</button>
@@ -1132,7 +1153,7 @@ dialog h3 { margin-bottom: 12px; }
 <script>
 'use strict';
 
-const APP_VERSION = '2.7.0';
+const APP_VERSION = '2.7.1';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -4177,6 +4198,7 @@ function updateSubFields() {
   const once = $('e-frequency').value === 'One time';
   $('e-sub').closest('label').hidden = once;
   $('e-sub-wrap').hidden = once || !$('e-sub').checked;
+  $('dlg-entry').classList.toggle('is-sub', !$('e-sub-wrap').hidden);
   $('e-plan-wrap').hidden = $('e-frequency').value !== 'Monthly';
   const renew = $('e-renew').value;
   const off = renew === 'off';

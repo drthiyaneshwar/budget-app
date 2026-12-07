@@ -61,3 +61,7 @@ A fresh start: this is the first published version. It includes:
 
 - The subscription switch now has three steps, one tap each: **green** auto-renew on, **yellow** auto-renew off but still saved for, **grey** cancelled and no longer counted. A further tap turns it back on.
 - Cancelled subscriptions stay in the Cancelled box, and on their heading page they are crossed out and moved to the bottom. Nothing is deleted.
+
+## 2.7.1
+
+- On a computer, the Add/Edit entry form is laid out side by side and fits without scrolling. A subscription's own details sit in a second column on the right. Phones are unchanged.
