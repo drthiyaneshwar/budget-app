@@ -121,3 +121,8 @@ A fresh start: this is the first published version. It includes:
 - Quieter buttons with a soft grey fill, and fields that outline in blue only when you type in them.
 - Phone: Add and Edit now open as a full page that slides in from the right, with Back and Save at the top, and slides out when closed. Pop-ups also close smoothly.
 - Going into a heading or a Settings section slides in from the right, and going back slides from the left.
+
+## 2.14.0
+
+- Phone swipe gestures, like iPhone apps: drag from the left edge to go back. This closes an Add or Edit page, or returns from a heading, a Settings section or a Moonlights page. The page follows your finger and springs back if you let go early.
+- Drag a small pop-up (such as a delete question) down to close it.

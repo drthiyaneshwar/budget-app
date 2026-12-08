@@ -1419,7 +1419,7 @@ dialog { padding: 24px; border-radius: var(--radius); }
 <script>
 'use strict';
 
-const APP_VERSION = '2.13.0';
+const APP_VERSION = '2.14.0';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -1655,6 +1655,77 @@ function setupFullPageDialogs() {
   document.addEventListener('cancel', event => {
     if (event.target instanceof HTMLDialogElement && event.target.id !== 'dlg-newpass') { event.preventDefault(); event.target.close(); }
   }, true);
+}
+
+/* Swipe gestures on phones, like iPhone apps:
+   - drag from the left edge to go back (closes an Add or Edit page, or returns from a heading or section page)
+   - drag a small pop-up down to close it */
+function setupSwipes() {
+  if (!('ontouchstart' in window)) return;
+  const phone = () => window.innerWidth <= 760;
+  let swipe = null;
+  const reset = el => { el.style.transition = ''; el.style.transform = ''; el.style.animation = ''; el.style.opacity = ''; };
+  document.addEventListener('touchstart', event => {
+    swipe = null;
+    if (!phone() || event.touches.length !== 1) return;
+    const touch = event.touches[0];
+    const open = [...document.querySelectorAll('dialog[open]')].filter(d => !d._closing);
+    const top = open[open.length - 1];
+    if (touch.clientX <= 24) {
+      if (top && top.classList.contains('full')) swipe = { kind: 'dialog', el: top };
+      else if (!top && $('page').querySelector('.back-link')) swipe = { kind: 'page', el: $('page') };
+    } else if (top && !top.classList.contains('full') && top.id !== 'dlg-newpass' && top.contains(event.target)
+      && top.scrollTop <= 0 && touch.clientY - top.getBoundingClientRect().top < 70) {
+      swipe = { kind: 'sheet', el: top };
+    }
+    if (swipe) Object.assign(swipe, { x: touch.clientX, y: touch.clientY, time: Date.now(), active: false });
+  }, { passive: true });
+  document.addEventListener('touchmove', event => {
+    if (!swipe) return;
+    const touch = event.touches[0];
+    const dx = touch.clientX - swipe.x;
+    const dy = touch.clientY - swipe.y;
+    const along = swipe.kind === 'sheet' ? dy : dx;
+    const across = swipe.kind === 'sheet' ? dx : dy;
+    if (!swipe.active) {
+      if (Math.abs(across) > 10 && Math.abs(across) > Math.abs(along)) { swipe = null; return; }
+      if (along < 8) return;
+      swipe.active = true;
+      swipe.el.style.animation = 'none';
+      swipe.el.style.transition = 'none';
+    }
+    event.preventDefault();
+    const move = Math.max(0, along);
+    swipe.el.style.transform = swipe.kind === 'sheet' ? `translateY(${move}px)` : `translateX(${move}px)`;
+    if (swipe.kind === 'page') swipe.el.style.opacity = String(1 - Math.min(.6, move / window.innerWidth));
+    swipe.last = move;
+  }, { passive: false });
+  const finish = () => {
+    const current = swipe;
+    swipe = null;
+    if (!current || !current.active) return;
+    const { el, kind } = current;
+    const move = current.last || 0;
+    const speed = move / Math.max(1, Date.now() - current.time);
+    const size = kind === 'sheet' ? el.offsetHeight : window.innerWidth;
+    const done = move > size * (kind === 'sheet' ? .25 : .33) || (speed > .45 && move > 40);
+    el.style.transition = 'transform 200ms cubic-bezier(.2, .8, .2, 1), opacity 200ms';
+    if (!done) {
+      el.style.transform = '';
+      el.style.opacity = '';
+      setTimeout(() => reset(el), 210);
+      return;
+    }
+    el.style.transform = kind === 'sheet' ? 'translateY(100%)' : 'translateX(100%)';
+    if (kind === 'page') el.style.opacity = '0';
+    setTimeout(() => {
+      if (kind === 'page') { const back = el.querySelector('.back-link'); reset(el); if (back) actions[back.dataset.action](back.dataset.id); return; }
+      nativeClose.call(el);
+      reset(el);
+    }, 200);
+  };
+  document.addEventListener('touchend', finish);
+  document.addEventListener('touchcancel', finish);
 }
 
 function ask(message, okLabel = 'OK', danger = false) {
@@ -5634,6 +5705,7 @@ function start() {
   $('remember-form').addEventListener('submit', handleRememberSubmit);
   $('confirm-ok').addEventListener('click', () => $('dlg-confirm').close('ok'));
   setupFullPageDialogs();
+  setupSwipes();
   document.querySelectorAll('[data-close]').forEach(button => {
     button.addEventListener('click', () => button.closest('dialog').close());
   });
