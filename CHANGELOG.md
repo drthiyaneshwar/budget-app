@@ -108,3 +108,10 @@ A fresh start: this is the first published version. It includes:
 - Long-pressing a button or tab no longer selects its text.
 - Android home-screen icon now fits round and squircle shapes.
 - All numbers use even-width digits, so amounts line up in columns.
+
+## 2.13.0
+
+- Calmer look: white and warm-grey colours, near-black text, and colour only on tags and amounts that mean something. Dark mode uses soft charcoal instead of navy.
+- Computer: pages are now in a light sidebar on the left instead of the navy top bar.
+- Phone: the bottom tab bar is white with grey icons, and the current page is shown in dark.
+- Smaller, sharper corners, no card shadows, 15px text, and a blue main button.

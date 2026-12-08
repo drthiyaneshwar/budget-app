@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src https://api.github.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#1F3864">
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#191919" media="(prefers-color-scheme: dark)">
 <title>Budget Planner</title>
 <link rel="manifest" href="manifest.json">
 <script>
@@ -15,119 +16,132 @@ try { const t = localStorage.getItem('budgetTheme'); if (t === 'light' || t === 
 <link rel="preload" href="inter.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Budget">
 <style>
 /* Inter (SIL Open Font License, see INTER-LICENSE.txt), kept with the app so no outside site is contacted */
 @font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("inter.woff2") format("woff2"); }
 :root {
   color-scheme: light dark;
-  --navy: #1F3864;
+  /* Calm, neutral colours: colour only where it means something */
+  --navy: #1F3864; /* kept for the app icon only */
   --navy-deep: #162A4D;
-  --accent: #1F3864;
-  --accent-soft: #E8EDF6;
+  --accent: #2383E2;
+  --accent-soft: rgba(35, 131, 226, .1);
   --on-accent: #FFFFFF;
-  --bg: #F2F4F8;
+  --btn-bg: #2383E2;
+  --bg: #FFFFFF;
   --card: #FFFFFF;
-  --card-raised: #F8FAFC;
-  --text: #17202E;
-  --muted: #5B6779;
-  --line: #E1E6EE;
+  --card-raised: #F7F7F5;
+  --hover: rgba(55, 53, 47, .06);
+  --text: #37352F;
+  --muted: #787774;
+  --line: rgba(55, 53, 47, .09);
   --field: #FFFFFF;
-  --field-line: #B7C1D0;
-  --good: #1B7A4B;
-  --good-bg: #E3F3EA;
-  --bad: #B3261E;
-  --bad-bg: #FBE9E7;
-  --warn-bg: #FFF3D9;
-  --warn: #6F4B00;
-  --seg-expense: #2F5FB3;
-  --seg-saving: #0E9384;
-  --exp: #B3261E;
-  --exp-bg: #FBEAE8;
-  --sav: #17733F;
-  --sav-bg: #E4F4EA;
-  --aside: #5B3FC4;
-  --aside-bg: #EEEAFC;
-  --seg-aside: #7C5CE6;
-  --seg-left: #D08A1D;
-  --shadow: 0 1px 2px rgba(23, 32, 46, .05), 0 4px 16px rgba(23, 32, 46, .05);
-  --radius: 14px;
-  --radius-sm: 10px;
+  --field-line: rgba(55, 53, 47, .16);
+  --side: #F7F7F5;
+  --good: #448361;
+  --good-bg: #DBEDDB;
+  --bad: #D44C47;
+  --bad-bg: #FFE2DD;
+  --warn-bg: #FADEC9;
+  --warn: #49290E;
+  --seg-expense: #337EA9;
+  --seg-saving: #448361;
+  --exp: #5D1715;
+  --exp-bg: #FFE2DD;
+  --sav: #1C3829;
+  --sav-bg: #DBEDDB;
+  --aside: #412454;
+  --aside-bg: #E8DEEE;
+  --seg-aside: #9065B0;
+  --seg-left: #D9730D;
+  --shadow: none;
+  --pop-shadow: 0 0 0 1px rgba(15, 15, 15, .05), 0 8px 24px rgba(15, 15, 15, .12);
+  --radius: 8px;
+  --radius-sm: 6px;
   --ease: cubic-bezier(.2, .8, .2, 1);
-  --fast: 160ms;
-  --mid: 240ms;
+  --fast: 120ms;
+  --mid: 200ms;
 }
 /* Dark colours: follow the device unless a theme is chosen in Settings */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --accent: #A9C1EE;
-    --accent-soft: #24304A;
-    --on-accent: #101725;
-    --bg: #10141C;
-    --card: #1A202B;
-    --card-raised: #212835;
-    --text: #E9EDF4;
-    --muted: #A1ACBD;
-    --line: #2E3644;
-    --field: #141923;
-    --field-line: #475164;
-    --good: #5FD09A;
-    --good-bg: #173427;
-    --bad: #FF9E96;
-    --bad-bg: #3D1E1C;
-    --warn-bg: #3A2C10;
-    --warn: #F2CF87;
-    --seg-expense: #5C8BE6;
-    --seg-saving: #1A9E8C;
-    --exp: #FF9E96;
-    --exp-bg: #3A1F1D;
-    --sav: #6FD49A;
-    --sav-bg: #16301F;
-    --aside: #B9A6FF;
-    --aside-bg: #272040;
-    --seg-aside: #8F76F0;
-    --seg-left: #C4872A;
-    --shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 6px 18px rgba(0, 0, 0, .18);
+    --accent: #4A9BEA;
+    --accent-soft: rgba(35, 131, 226, .18);
+    --on-accent: #FFFFFF;
+    --btn-bg: #2383E2;
+    --bg: #191919;
+    --card: #191919;
+    --card-raised: #202020;
+    --hover: rgba(255, 255, 255, .055);
+    --text: rgba(255, 255, 255, .81);
+    --muted: rgba(255, 255, 255, .46);
+    --line: rgba(255, 255, 255, .094);
+    --field: #202020;
+    --field-line: rgba(255, 255, 255, .14);
+    --side: #202020;
+    --good: #6CB58A;
+    --good-bg: #24382C;
+    --bad: #E0736C;
+    --bad-bg: #3F2321;
+    --warn-bg: #3A2E1C;
+    --warn: #E0A867;
+    --seg-expense: #4A87C7;
+    --seg-saving: #4E9E73;
+    --exp: #E0736C;
+    --exp-bg: #3F2321;
+    --sav: #6CB58A;
+    --sav-bg: #24382C;
+    --aside: #B38FD1;
+    --aside-bg: #332640;
+    --seg-aside: #9A6DD7;
+    --seg-left: #D9822B;
+    --shadow: none;
+    --pop-shadow: 0 0 0 1px rgba(255, 255, 255, .09), 0 8px 24px rgba(0, 0, 0, .5);
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --accent: #A9C1EE;
-  --accent-soft: #24304A;
-  --on-accent: #101725;
-  --bg: #10141C;
-  --card: #1A202B;
-  --card-raised: #212835;
-  --text: #E9EDF4;
-  --muted: #A1ACBD;
-  --line: #2E3644;
-  --field: #141923;
-  --field-line: #475164;
-  --good: #5FD09A;
-  --good-bg: #173427;
-  --bad: #FF9E96;
-  --bad-bg: #3D1E1C;
-  --warn-bg: #3A2C10;
-  --warn: #F2CF87;
-  --seg-expense: #5C8BE6;
-  --seg-saving: #1A9E8C;
-  --exp: #FF9E96;
-  --exp-bg: #3A1F1D;
-  --sav: #6FD49A;
-  --sav-bg: #16301F;
-  --aside: #B9A6FF;
-  --aside-bg: #272040;
-  --seg-aside: #8F76F0;
-  --seg-left: #C4872A;
-  --shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 6px 18px rgba(0, 0, 0, .18);
+  --accent: #4A9BEA;
+  --accent-soft: rgba(35, 131, 226, .18);
+  --on-accent: #FFFFFF;
+  --btn-bg: #2383E2;
+  --bg: #191919;
+  --card: #191919;
+  --card-raised: #202020;
+  --hover: rgba(255, 255, 255, .055);
+  --text: rgba(255, 255, 255, .81);
+  --muted: rgba(255, 255, 255, .46);
+  --line: rgba(255, 255, 255, .094);
+  --field: #202020;
+  --field-line: rgba(255, 255, 255, .14);
+  --side: #202020;
+  --good: #6CB58A;
+  --good-bg: #24382C;
+  --bad: #E0736C;
+  --bad-bg: #3F2321;
+  --warn-bg: #3A2E1C;
+  --warn: #E0A867;
+  --seg-expense: #4A87C7;
+  --seg-saving: #4E9E73;
+  --exp: #E0736C;
+  --exp-bg: #3F2321;
+  --sav: #6CB58A;
+  --sav-bg: #24382C;
+  --aside: #B38FD1;
+  --aside-bg: #332640;
+  --seg-aside: #9A6DD7;
+  --seg-left: #D9822B;
+  --shadow: none;
+  --pop-shadow: 0 0 0 1px rgba(255, 255, 255, .09), 0 8px 24px rgba(0, 0, 0, .5);
 }
 :root[data-theme="light"] { color-scheme: light; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
 html, body { transition: background-color var(--mid) var(--ease), color var(--mid) var(--ease); }
-body { margin: 0; overscroll-behavior: none; background: var(--bg); color: var(--text); font: 16px/1.45 "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+body { margin: 0; overscroll-behavior: none; background: var(--bg); color: var(--text); font: 15px/1.5 "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 h1, h2, h3 { line-height: 1.25; margin: 0; letter-spacing: -.01em; }
 h2 { font-size: 1.5rem; font-weight: 700; }
 h3 { font-size: 1.05rem; font-weight: 650; }
@@ -149,8 +163,8 @@ input, select, textarea { display: block; width: 100%; margin-top: 4px; padding:
 input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .btn { display: inline-block; min-height: 44px; padding: 9px 15px; background: var(--card); border: 1px solid var(--field-line); border-radius: var(--radius-sm); cursor: pointer; font-weight: 600; transition: background-color var(--fast) var(--ease), transform var(--fast) var(--ease), filter var(--fast) var(--ease); touch-action: manipulation; }
 .btn:hover { background: var(--accent-soft); }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.btn.primary:hover { filter: brightness(1.12); background: var(--accent); }
+.btn.primary { background: var(--btn-bg); border-color: var(--btn-bg); color: var(--on-accent); }
+.btn.primary:hover { filter: brightness(1.08); background: var(--btn-bg); }
 .btn.danger { color: var(--bad); border-color: var(--line); }
 .btn.danger:hover { background: var(--bad-bg); }
 .btn.link { background: none; border: 0; color: var(--accent); text-decoration: underline; padding: 6px 2px; font-weight: 500; }
@@ -881,8 +895,8 @@ tbody tr:last-child td { border-bottom: 0; }
 .edit-table input, .edit-table select { margin-top: 0; }
 
 /* Dialogs */
-dialog { border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; width: calc(100% - 32px); max-width: 460px; color: var(--text); background: var(--card); box-shadow: 0 12px 40px rgba(15, 25, 45, .3); }
-dialog::backdrop { background: rgba(15, 25, 45, .55); }
+dialog { border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; width: calc(100% - 32px); max-width: 460px; color: var(--text); background: var(--card); box-shadow: var(--pop-shadow); border: 0; }
+dialog::backdrop { background: rgba(15, 15, 15, .45); }
 dialog h3 { margin-bottom: 12px; }
 /* Add or edit entry on a computer: fields side by side, so the whole form fits without scrolling.
    A subscription's own details go in a second column on the right. */
@@ -1005,6 +1019,43 @@ dialog[open]::backdrop { animation: fade-in var(--mid) var(--ease); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
 }
+
+/* ---------- Quiet frame: light top bar, sidebar on computer, light bottom bar on phone ---------- */
+.gate { background: var(--bg); }
+.topbar { background: var(--bg); color: var(--text); border-bottom: 1px solid var(--line); }
+.brand { font-size: .95rem; font-weight: 600; }
+.brand svg { width: 22px; height: 22px; }
+.tab { color: var(--muted); font-weight: 500; font-size: .875rem; padding: 6px 10px; border-radius: var(--radius-sm); }
+.tab svg { stroke-width: 1.6; width: 17px; height: 17px; }
+.tab:hover { color: var(--text); background: var(--hover); }
+.tab[aria-current="page"] { background: var(--hover); color: var(--text); font-weight: 600; }
+.tab:focus-visible { outline-color: var(--accent); }
+.btn { border-color: var(--field-line); }
+.btn:hover { background: var(--hover); }
+.card, .hero { box-shadow: none; }
+.group { border-top: 1px solid var(--line); }
+@media (min-width: 1000px) and (max-width: 1599px) {
+  .subs-hero .sub-hero-stats { grid-template-columns: repeat(2, auto); gap: 4px 22px; }
+  .subs-hero .hero-stats dd { font-size: 1rem; }
+}
+.toast { background: #2F2F2F; border-radius: var(--radius-sm); box-shadow: var(--pop-shadow); }
+@media (min-width: 1000px) {
+  body:has(#screen-app:not([hidden])) { padding-left: 240px; }
+  .topbar { position: fixed; top: 0; bottom: 0; left: 0; width: 240px; background: var(--side); border-bottom: 0; border-right: 1px solid var(--line); overflow-y: auto; }
+  .topbar-in, body[data-page] .topbar-in { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 6px; max-width: none; min-height: 0; padding: 14px 8px; }
+  .brand { padding: 4px 10px 10px; }
+  .tabs { flex-direction: column; gap: 1px; }
+  .tab { min-height: 30px; padding: 4px 10px; gap: 9px; width: 100%; }
+}
+@media (max-width: 760px) {
+  .topbar-in { min-height: 48px; }
+  .tabs { background: var(--bg); border-top: 1px solid var(--line); padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); }
+  .tab { font-size: .6875rem; font-weight: 500; padding: 6px 2px; }
+  .tab svg { width: 22px; height: 22px; }
+  .tab:hover { background: none; }
+  .tab[aria-current="page"] { background: none; color: var(--text); font-weight: 650; }
+  .tab[aria-current="page"] svg { stroke-width: 2.1; }
+}
 </style>
 </head>
 <body>
@@ -1068,7 +1119,7 @@ dialog[open]::backdrop { animation: fade-in var(--mid) var(--ease); }
   <header class="topbar">
     <div class="topbar-in">
       <div class="brand">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#fff"/><path fill="#1F3864" d="M6 18v-5h3v5zm4.5 0V9h3v9zM15 18V6h3v12z"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#1F3864"/><path fill="#fff" d="M6 18v-5h3v5zm4.5 0V9h3v9zM15 18V6h3v12z"/></svg>
         Budget Planner
       </div>
       <nav class="tabs" aria-label="Pages">
@@ -1265,7 +1316,7 @@ dialog[open]::backdrop { animation: fade-in var(--mid) var(--ease); }
 <script>
 'use strict';
 
-const APP_VERSION = '2.12.1';
+const APP_VERSION = '2.13.0';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
