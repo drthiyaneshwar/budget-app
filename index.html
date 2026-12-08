@@ -776,6 +776,14 @@ input[readonly] { background: var(--card-raised); }
   .due-soon .sub-name { font-size: .9rem; }
   .due-soon .sub-meta { font-size: .78rem; }
 }
+.sub-row.cat-row { flex-wrap: nowrap; }
+.cat-row .sub-main { flex: 1 1 auto; flex-basis: auto; }
+.cat-row .btn { min-height: 28px; padding: 2px 9px; font-size: .78rem; margin-left: 0; }
+.cat-head-r { display: inline-flex; align-items: center; gap: 10px; }
+.plus-btn { min-height: 30px; min-width: 30px; padding: 0 10px; font-size: 1.15rem; line-height: 1; font-weight: 700; }
+.cat-unused { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 16px 12px; border-top: 1px solid var(--line); }
+.chip-btn { border: 1px dashed var(--line); background: none; color: var(--muted); border-radius: 999px; padding: 2px 10px; font: inherit; font-size: .78rem; cursor: pointer; }
+.chip-btn:hover { color: inherit; border-style: solid; }
 .aside-acc { padding: 12px 16px 16px; border-top: 1px solid var(--line); }
 .aside-acc label { max-width: 520px; }
 .aside-tag { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 999px; background: var(--aside-bg); color: var(--aside); font-size: .7rem; font-weight: 600; vertical-align: 1px; white-space: nowrap; }
@@ -1058,8 +1066,7 @@ dialog h3 { margin-bottom: 12px; }
     </div>
     <div id="e-sub-wrap" class="sub-fields" hidden>
       <label>Category <span class="optional">(optional)</span>
-        <input id="e-cat" list="sub-cats" autocomplete="off" placeholder="For example Music, Video, Storage">
-        <datalist id="sub-cats"></datalist>
+        <select id="e-cat"></select>
       </label>
       <label>Paid by <span class="optional">(optional)</span>
         <span class="hint">The card or UPI autopay it debits from, so you know where to cancel it.</span>
@@ -1113,6 +1120,19 @@ dialog h3 { margin-bottom: 12px; }
     </div>
     <p class="error" id="entry-error" role="alert"></p>
     <div class="dlg-foot">
+      <button type="button" class="btn" data-close>Cancel</button>
+      <button class="btn primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-cat" aria-labelledby="cat-title">
+  <form id="cat-form" novalidate>
+    <h3 id="cat-title">Add category</h3>
+    <label>Name <input id="cat-name" required autocomplete="off" placeholder="For example AI tools"></label>
+    <p class="error" id="cat-error" role="alert"></p>
+    <div class="dlg-foot">
+      <button type="button" class="btn danger" id="cat-delete" hidden style="margin-right:auto">Delete</button>
       <button type="button" class="btn" data-close>Cancel</button>
       <button class="btn primary">Save</button>
     </div>
@@ -1191,7 +1211,7 @@ dialog h3 { margin-bottom: 12px; }
 <script>
 'use strict';
 
-const APP_VERSION = '2.10.1';
+const APP_VERSION = '2.11.0';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -1556,6 +1576,7 @@ function mergeData(base, local, remote) {
     sections: mergeList(base && base.sections, local.sections, remote.sections),
     entries: mergeList(base && base.entries, local.entries, remote.entries),
     incomeSources: mergeList(base && base.incomeSources, local.incomeSources, remote.incomeSources),
+    subCats: mergeList(base && base.subCats, local.subCats, remote.subCats),
     paySources: mergeList(base && base.paySources, local.paySources, remote.paySources),
     moon: (local.moon || remote.moon) ? {
       ...(remote.moon || {}), ...(local.moon || {}),
@@ -3964,6 +3985,79 @@ function whenText(e) {
   return months.map(m => MONTHS[m - 1].slice(0, 3)).join(', ') + (day ? ` on the ${ordinal(day)}` : '');
 }
 
+/* ---------- Subscription categories: a saved list, ready-made to start with ---------- */
+
+const DEFAULT_CATS = ['Music', 'Video', 'Storage', 'Tools', 'AI tools', 'News and reading', 'Learning', 'Work', 'Games', 'Fitness', 'Shopping', 'Other'];
+
+// The list, made once from the ready-made ones plus any category already typed on an entry
+function subCats() {
+  if (!Array.isArray(S.data.subCats)) {
+    const used = S.data.entries.map(e => e.category).filter(Boolean);
+    const names = [...DEFAULT_CATS];
+    used.forEach(n => { if (!names.some(x => x.toLowerCase() === n.toLowerCase())) names.push(n); });
+    S.data.subCats = names.map(name => ({ id: newId('cat'), name }));
+    changed();
+  }
+  return S.data.subCats;
+}
+
+function fillCatSelect(selected) {
+  const list = subCats();
+  const extra = selected && !list.some(c => c.name === selected) ? [`<option value="${esc(selected)}">${esc(selected)}</option>`] : [];
+  $('e-cat').innerHTML = ['<option value="">Not set</option>', ...list.map(c => `<option value="${esc(c.name)}">${esc(c.name)}</option>`), ...extra,
+    '<option value="__new">+ Add a new category…</option>'].join('');
+  $('e-cat').value = selected || '';
+  $('e-cat').dataset.prev = $('e-cat').value;
+}
+
+function openCatDialog(cat, fromEntry) {
+  S.editingCat = cat ? cat.id : null;
+  S.catFromEntry = Boolean(fromEntry);
+  $('cat-title').textContent = cat ? 'Edit category' : 'Add category';
+  $('cat-name').value = cat ? cat.name : '';
+  $('cat-error').textContent = '';
+  $('cat-delete').hidden = !cat;
+  $('dlg-cat').showModal();
+}
+
+function handleCatSubmit(event) {
+  event.preventDefault();
+  const name = $('cat-name').value.trim();
+  if (!name) { $('cat-error').textContent = 'Enter a name.'; return; }
+  const list = subCats();
+  if (list.some(c => c.id !== S.editingCat && c.name.toLowerCase() === name.toLowerCase())) { $('cat-error').textContent = 'This category is already saved.'; return; }
+  let cat = S.editingCat && list.find(c => c.id === S.editingCat);
+  if (cat) {
+    // Renaming changes it on every subscription that uses it
+    S.data.entries.forEach(e => { if (e.category === cat.name) e.category = name; });
+    cat.name = name;
+  } else { cat = { id: newId('cat'), name }; list.push(cat); }
+  $('dlg-cat').close();
+  if (S.catFromEntry) fillCatSelect(name);
+  else render();
+  changed();
+}
+
+async function deleteCat() {
+  const list = subCats();
+  const cat = list.find(c => c.id === S.editingCat);
+  if (!cat) return;
+  const used = S.data.entries.filter(e => e.category === cat.name).length;
+  if (!await ask(`Delete "${cat.name}"?${used ? ` ${used} subscription${used === 1 ? '' : 's'} will have no category.` : ''}`, 'Delete', true)) return;
+  S.data.subCats = list.filter(c => c.id !== cat.id);
+  S.data.entries.forEach(e => { if (e.category === cat.name) e.category = null; });
+  $('dlg-cat').close();
+  render();
+  changed();
+}
+
+function handleCatChange() {
+  const select = $('e-cat');
+  if (select.value !== '__new') { select.dataset.prev = select.value; return; }
+  select.value = select.dataset.prev || '';
+  openCatDialog(null, true);
+}
+
 /* ---------- Payment sources: the master list of cards, UPI autopays and auto-debits ---------- */
 
 const SOURCE_KINDS = ['Credit card', 'Debit card', 'UPI autopay', 'Bank auto-debit', 'Wallet', 'Other'];
@@ -4186,14 +4280,23 @@ function renderSubs() {
       ${yearly.length ? `<ul class="sub-list">${yearlyRows}</ul>
       <div class="sub-total"><span>Total</span><span><strong>${inr(yearlyTotal)} a year</strong> <span class="muted">· ${inr(yearlyTotal / 12)} a month</span></span></div>` : '<p class="empty">No yearly subscriptions.</p>'}
     </div>
-    ${catRows.length > 1 || (catRows.length === 1 && catRows[0][0] !== 'No category') ? `<div class="card">
-      <div class="card-head"><h3>By category</h3><span class="subtotals">${catRows.length}</span></div>
-      <ul class="sub-list">${catRows.map(([c, m]) => `<li class="sub-row">
-        <span class="sub-main"><span class="sub-name">${esc(c)}</span>
+    <div class="card">
+      <div class="card-head"><h3>By category</h3><span class="cat-head-r"><span class="subtotals">${catRows.filter(([c]) => c !== 'No category').length}</span><button class="btn plus-btn" data-action="add-cat" aria-label="Add a category" title="Add a category">+</button></span></div>
+      <ul class="sub-list">${catRows.map(([c, m]) => {
+        const saved = subCats().find(x => x.name === c);
+        const count = live.filter(e => (e.category || 'No category') === c).length;
+        return `<li class="sub-row cat-row">
+        <span class="sub-main"><span class="sub-name">${esc(c)} <span class="muted small">· ${count}</span></span>
           <span class="cat-bar"><span style="width:${total ? (m / total * 100).toFixed(1) : 0}%"></span></span></span>
         <span class="sub-amt"><strong>${inr(m)}</strong><span>${inr(m * 12)} a year</span></span>
-      </li>`).join('')}</ul>
-    </div>` : ''}
+        ${saved ? `<button class="btn" data-action="edit-cat" data-id="${esc(saved.id)}" aria-label="Edit ${esc(c)}">Edit</button>` : ''}
+      </li>`;
+      }).join('')}</ul>
+      ${(() => {
+        const unused = subCats().filter(x => !cats.has(x.name));
+        return unused.length ? `<div class="cat-unused"><span class="muted small">Not used yet:</span> ${unused.map(x => `<button class="chip-btn" data-action="edit-cat" data-id="${esc(x.id)}">${esc(x.name)}</button>`).join('')}</div>` : '';
+      })()}
+    </div>
     ${stopped.length ? `<div class="card">
       <div class="card-head"><h3>Cancelled, auto-renew off</h3><span class="subtotals">${stopped.length}</span></div>
       <ul class="sub-list">${stopped.map(e => `<li class="sub-row is-off">
@@ -4358,15 +4461,13 @@ function openEntryDialog(entry, sectionId) {
   $('e-trial').value = entry && entry.trialEnd ? entry.trialEnd : '';
   $('e-renew').value = entry && entry.autoRenew === false ? (entry.keepSaving ? 'manual' : 'off') : 'on';
   $('e-unused').checked = Boolean(entry && entry.unused);
-  $('e-cat').value = entry && entry.category ? entry.category : '';
+  fillCatSelect(entry && entry.category ? entry.category : '');
   if (entry) paySources();
   fillSourceSelect(entry ? entry.paySource : '');
   $('e-shared').checked = Boolean(entry && entry.shareFull);
   $('e-share-full').value = entry && entry.shareFull ? entry.shareFull : '';
   $('e-share-people').value = entry && entry.sharePeople ? entry.sharePeople : '';
   // Suggestions: generic categories plus what was used before; payment methods used before
-  const usedCats = S.data.entries.map(x => x.category).filter(Boolean);
-  $('sub-cats').innerHTML = [...new Set([...usedCats, 'Music', 'Video', 'Storage', 'Tools', 'News and reading', 'Games', 'Fitness', 'Learning', 'Other'])].map(c => `<option value="${esc(c)}">`).join('');
   $('e-end').value = entry && entry.accessEnd ? entry.accessEnd : '';
   S.newSub = false;
   updateSubFields();
@@ -4432,7 +4533,7 @@ function handleEntrySubmit(event) {
   if (shared && !(shareFull > 0 && Number.isInteger(sharePeople) && sharePeople >= 2)) { $('entry-error').textContent = 'For a shared plan, enter the full price and the number of people sharing (2 or more).'; return; }
   const on = sub && $('e-renew').value !== 'off';
   const values = {
-    category: sub ? $('e-cat').value.trim() || null : null,
+    category: sub && $('e-cat').value && $('e-cat').value !== '__new' ? $('e-cat').value : null,
     paySource: sub && $('e-paidby').value && $('e-paidby').value !== '__new' ? $('e-paidby').value : null,
     paidBy: null,
     shareFull: shared ? shareFull : null,
@@ -4950,6 +5051,8 @@ const actions = {
     const row = document.querySelector(`[data-id="due-${m.month}"]`);
     if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
   },
+  'add-cat'() { openCatDialog(null, false); },
+  'edit-cat'(id) { openCatDialog(subCats().find(c => c.id === id), false); },
   'add-source'() { openSourceDialog(null, false); },
   'edit-source'(id) { openSourceDialog(paySources().find(x => x.id === id), false); },
   async 'delete-source'(id) {
@@ -5196,6 +5299,9 @@ function start() {
   $('e-share-people').addEventListener('input', updateShareAmount);
   $('heading-form').addEventListener('submit', handleHeadingSubmit);
   $('source-form').addEventListener('submit', handleSourceSubmit);
+  $('cat-form').addEventListener('submit', handleCatSubmit);
+  $('cat-delete').addEventListener('click', deleteCat);
+  $('e-cat').addEventListener('change', handleCatChange);
   $('src-delete').addEventListener('click', () => actions['delete-source'](S.editingSource));
   $('e-paidby').addEventListener('change', handlePaidByChange);
   $('remember-form').addEventListener('submit', handleRememberSubmit);

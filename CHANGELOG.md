@@ -87,3 +87,8 @@ A fresh start: this is the first published version. It includes:
 ## 2.10.1
 
 - The On / Saving / Cancelled table has a **Total** row: how many in each, and their cost a month (monthly plans plus the monthly share of yearly ones).
+
+## 2.11.0
+
+- Subscription categories are a saved list, ready-made to start with (Music, Video, Storage, Tools, AI tools and more). **+** on the By category box adds one; Edit renames or deletes it, and renaming updates every subscription using it.
+- Category in the subscription form is now a dropdown of the saved list, with "+ Add a new category" to add one on the spot.
