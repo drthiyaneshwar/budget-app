@@ -1056,6 +1056,109 @@ dialog[open]::backdrop { animation: fade-in var(--mid) var(--ease); }
   .tab[aria-current="page"] { background: none; color: var(--text); font-weight: 650; }
   .tab[aria-current="page"] svg { stroke-width: 2.1; }
 }
+
+/* ---------- Smooth moves between pages ---------- */
+@keyframes page-push { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes page-pop { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+main.page-push { animation: page-push 260ms var(--ease) both; }
+main.page-pop { animation: page-pop 260ms var(--ease) both; }
+@keyframes pop-out { to { opacity: 0; transform: translateY(6px) scale(.98); } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes sheet-down { to { transform: translateY(100%); } }
+@keyframes slide-in-right { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes slide-out-right { to { transform: translateX(100%); } }
+dialog.closing { animation: pop-out 200ms ease-in forwards; }
+dialog.closing::backdrop { animation: fade-out 200ms ease-in forwards; }
+.dlg-bar { display: none; }
+@media (max-width: 760px) {
+  dialog.closing { animation: sheet-down 210ms ease-in forwards; }
+  /* Add and Edit forms: a full page that slides in from the right, like an iPhone app */
+  dialog.full { inset: 0; margin: 0; width: 100%; height: 100%; max-height: none; border-radius: 0; border: 0; padding: 0 16px calc(24px + env(safe-area-inset-bottom)); background: var(--bg); box-shadow: none; }
+  dialog.full::before { display: none; }
+  dialog.full[open] { animation: slide-in-right 300ms var(--ease); }
+  dialog.full.closing { animation: slide-out-right 220ms ease-in forwards; }
+  dialog.full::backdrop { background: rgba(15, 15, 15, .25); }
+  dialog.full h3 { font-size: 1.75rem; font-weight: 700; margin: 6px 0 18px; }
+  .dlg-bar { position: sticky; top: 0; z-index: 2; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin: 0 -16px 4px; padding: calc(6px + env(safe-area-inset-top)) 8px 6px; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .dlg-back { justify-self: start; display: inline-flex; align-items: center; gap: 2px; min-height: 40px; padding: 0 8px 0 2px; background: none; border: 0; color: var(--accent); font-size: 1rem; cursor: pointer; }
+  .dlg-back svg { width: 22px; height: 22px; }
+  .dlg-bar-title { font-weight: 600; font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 52vw; }
+  .dlg-bar-save { justify-self: end; min-height: 40px; padding: 0 10px; background: none; border: 0; color: var(--accent); font-weight: 700; font-size: 1rem; cursor: pointer; }
+  dialog.full .dlg-foot [data-close] { display: none; }
+}
+
+/* ---------- Notion-style pages ---------- */
+/* Page titles: an icon, a big title and a grey line under it */
+.page-head { align-items: flex-end; margin-bottom: 24px; }
+.page-head h2 { font-size: 2.5rem; font-weight: 700; letter-spacing: -.025em; line-height: 1.15; }
+body[data-page="home"] .page-head h2::before { content: "💰"; }
+body[data-page="earnings"] .page-head h2::before { content: "🌙"; }
+body[data-page="entries"] .page-head h2::before { content: "📋"; }
+body[data-page="subs"] .page-head h2::before { content: "🔁"; }
+body[data-page="settings"] .page-head h2::before { content: "⚙️"; }
+.page-head h2::before { display: block; font-size: 2.6rem; line-height: 1.2; margin-bottom: 6px; letter-spacing: 0; }
+.page-sub { font-size: .95rem; margin-top: 4px; }
+.crumb { display: none; align-items: center; gap: 6px; margin: -8px 0 18px; color: var(--muted); font-size: .875rem; }
+.crumb button { background: none; border: 0; padding: 2px 6px; margin: 0 -6px; border-radius: 4px; color: inherit; font: inherit; cursor: pointer; }
+.crumb button:hover { background: var(--hover); color: var(--text); }
+.crumb strong { color: var(--text); font-weight: 500; }
+@media (min-width: 1000px) {
+  .crumb { display: flex; }
+  main, .foot { padding-left: 64px; padding-right: 64px; }
+  /* Pages made to fit one screen keep a small header: icon beside the title */
+  main[data-page="home"], main[data-page="subs"], main[data-page="earnings"], body[data-page="home"] .foot, body[data-page="subs"] .foot, body[data-page="earnings"] .foot { padding-left: 24px; padding-right: 24px; }
+  body[data-page="home"] .page-head h2::before, body[data-page="subs"] .page-head h2::before, body[data-page="earnings"] .page-head h2::before { display: inline; font-size: 1em; margin: 0 10px 0 0; }
+  main[data-page="home"] .crumb, main[data-page="subs"] .crumb, main[data-page="earnings"] .crumb { margin: -4px 0 6px; }
+  main[data-page="subs"] .page-head h2 { font-size: 1.6rem; }
+  main[data-page="subs"] .page-head { margin-bottom: 12px; }
+}
+@media (max-width: 760px) {
+  .page-head h2 { font-size: 2rem; }
+  .page-head h2::before { font-size: 2rem; }
+}
+/* Boxes become plain sections: no frame, a heading with a faint line under it */
+.card { border: 0; background: none; border-radius: 0; overflow: visible; margin-bottom: 32px; }
+.card-head h3 { font-size: 1.15rem; font-weight: 600; }
+@media (hover: hover) { .pay-row:hover, .h-row:hover, .summary-toggle:hover { background: var(--hover); } }
+/* Highlighted boxes become soft grey callouts */
+.hero { background: var(--card-raised); border: 0; border-radius: var(--radius); }
+.group { border: 0; border-radius: var(--radius); overflow: hidden; }
+/* Lists look like a table: small grey column names, faint lines, a soft hover */
+th { background: none; font-size: .75rem; font-weight: 500; text-transform: uppercase; letter-spacing: .04em; padding-top: 8px; padding-bottom: 8px; }
+td { padding-top: 9px; padding-bottom: 9px; }
+th:first-child, td:first-child { padding-left: 4px; }
+th:last-child, td:last-child { padding-right: 4px; }
+tbody tr { transition: background-color var(--fast) var(--ease); }
+@media (hover: hover) { tbody tr:hover { background: var(--hover); } }
+.state-grid th { text-transform: none; letter-spacing: 0; padding-top: 3px; padding-bottom: 3px; }
+.state-grid thead th { font-size: .72rem; }
+.freq-tag, .acc-tag { display: inline-block; padding: 0 7px; border-radius: 4px; font-size: .8rem; font-weight: 500; line-height: 1.6; white-space: nowrap; }
+.freq-tag { background: #D3E5EF; color: #183347; }
+.freq-tag.yearly { background: #FADEC9; color: #49290E; }
+.freq-tag.quarterly { background: #E8DEEE; color: #412454; }
+.freq-tag.once { background: #FDECC8; color: #402C1B; }
+.acc-tag { background: rgba(227, 226, 224, .6); color: #32302C; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .freq-tag { background: #28456C; color: #D3E5EF; } :root:not([data-theme="light"]) .freq-tag.yearly { background: #5C3B23; color: #FADEC9; } :root:not([data-theme="light"]) .freq-tag.quarterly { background: #492F64; color: #E8DEEE; } :root:not([data-theme="light"]) .freq-tag.once { background: #564328; color: #FDECC8; } :root:not([data-theme="light"]) .acc-tag { background: #373737; color: rgba(255, 255, 255, .81); } }
+:root[data-theme="dark"] .freq-tag { background: #28456C; color: #D3E5EF; } :root[data-theme="dark"] .freq-tag.yearly { background: #5C3B23; color: #FADEC9; } :root[data-theme="dark"] .freq-tag.quarterly { background: #492F64; color: #E8DEEE; } :root[data-theme="dark"] .freq-tag.once { background: #564328; color: #FDECC8; } :root[data-theme="dark"] .acc-tag { background: #373737; color: rgba(255, 255, 255, .81); }
+/* Quiet buttons: a soft grey fill, no frame; the main button is solid blue */
+.btn { border-color: transparent; background: var(--hover); font-weight: 500; border-radius: var(--radius-sm); }
+.btn:hover { background: rgba(55, 53, 47, .1); }
+.btn.primary { font-weight: 600; }
+.btn.danger { border-color: transparent; }
+.btn.link { background: none; text-decoration: none; }
+.btn.link:hover { background: var(--hover); }
+@media (min-width: 761px) {
+  .btn { min-height: 34px; padding: 6px 12px; font-size: .9rem; }
+}
+@media (max-width: 760px) { .btn { min-height: 40px; } }
+/* Fields: a soft grey fill, outlined only on hover and focus */
+input:not([type="checkbox"]):not([type="radio"]), select, textarea { background: var(--card-raised); border-color: transparent; border-radius: var(--radius-sm); transition: border-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease), background-color var(--fast) var(--ease); }
+input:not([type="checkbox"]):not([type="radio"]):hover, select:hover, textarea:hover { border-color: var(--field-line); }
+input:not([type="checkbox"]):not([type="radio"]):focus, select:focus, textarea:focus { background: var(--field); border-color: var(--accent); box-shadow: 0 0 0 3px rgba(35, 131, 226, .25); outline: none; }
+input[readonly] { background: var(--card-raised); }
+label { font-weight: 500; color: var(--text); }
+dialog { padding: 24px; border-radius: var(--radius); }
+.chev { stroke-width: 1.6; }
 </style>
 </head>
 <body>
@@ -1501,6 +1604,57 @@ function toast(message, bad = false) {
   el.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { el.hidden = true; }, bad ? 6000 : 2500);
+}
+
+/* Dialogs close with a short animation: slide back out on phone, fade on computer.
+   Forms (Add or Edit) open as full pages on phone, with a Back and a Save button on top. */
+const FULL_PAGE_DIALOGS = ['dlg-entry', 'dlg-cat', 'dlg-source', 'dlg-heading', 'dlg-remember'];
+const nativeClose = HTMLDialogElement.prototype.close;
+const nativeShowModal = HTMLDialogElement.prototype.showModal;
+HTMLDialogElement.prototype.close = function (value) {
+  if (!this.open) return;
+  if (this._closing) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { nativeClose.call(this, value); return; }
+  this._closing = setTimeout(() => {
+    this._closing = null;
+    this.classList.remove('closing');
+    nativeClose.call(this, value);
+  }, 210);
+  this.classList.add('closing');
+};
+HTMLDialogElement.prototype.showModal = function () {
+  if (this._closing) { // opened again while still closing: keep it open
+    clearTimeout(this._closing);
+    this._closing = null;
+    this.classList.remove('closing');
+    return;
+  }
+  const bar = this.querySelector('.dlg-bar-title');
+  const title = this.querySelector('h3');
+  if (bar && title) bar.textContent = title.textContent;
+  const save = this.querySelector('.dlg-bar-save');
+  const primary = this.querySelector('.dlg-foot .btn.primary');
+  if (save && primary) save.textContent = primary.textContent;
+  nativeShowModal.call(this);
+  this.scrollTop = 0;
+};
+function setupFullPageDialogs() {
+  for (const id of FULL_PAGE_DIALOGS) {
+    const dialog = $(id);
+    if (!dialog) continue;
+    dialog.classList.add('full');
+    const form = dialog.querySelector('form') || dialog;
+    const bar = document.createElement('div');
+    bar.className = 'dlg-bar';
+    bar.innerHTML = '<button type="button" class="dlg-back" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back</button><span class="dlg-bar-title"></span>'
+      + (dialog.querySelector('form .dlg-foot .btn.primary') ? '<button class="dlg-bar-save">Save</button>' : '<span></span>');
+    bar.querySelector('.dlg-back').addEventListener('click', () => dialog.close());
+    form.prepend(bar);
+  }
+  // Escape closes with the same animation
+  document.addEventListener('cancel', event => {
+    if (event.target instanceof HTMLDialogElement && event.target.id !== 'dlg-newpass') { event.preventDefault(); event.target.close(); }
+  }, true);
 }
 
 function ask(message, okLabel = 'OK', danger = false) {
@@ -2077,16 +2231,21 @@ function enterApp() {
 
 /* ---------- Rendering ---------- */
 
+// Pages one level down from a tab: going to them slides in from the right, going back from the left
+const SUB_PAGES = ['heading', 'settings-section', 'start-month', 'calculator', 'earn-days', 'earn-month', 'earn-section'];
 function go(page) {
+  const from = S.page;
   S.page = page;
   if (page === 'home') S.homeAnim = true;
   if (page === 'earnings') S.moonAnim = true;
   render();
   window.scrollTo(0, 0);
   const main = $('page');
-  main.classList.remove('page-enter');
+  const depth = name => SUB_PAGES.includes(name) ? 1 : 0;
+  const move = !from ? 'page-enter' : depth(page) > depth(from) ? 'page-push' : depth(page) < depth(from) ? 'page-pop' : 'page-enter';
+  main.classList.remove('page-enter', 'page-push', 'page-pop');
   void main.offsetWidth; // restart the animation
-  main.classList.add('page-enter');
+  main.classList.add(move);
   main.querySelectorAll('.hero-value').forEach(countUp);
 }
 
@@ -2161,7 +2320,27 @@ function render() {
   const gain = S.mhGain;
   ({ home: renderHome, earnings: renderEarnings, 'earn-section': renderEarnings, 'earn-days': renderEarnDays, 'earn-month': renderEarnMonth, entries: renderEntries, heading: renderHeading, subs: renderSubs, settings: renderSettings, 'settings-section': renderSettings, 'start-month': renderStartMonth, calculator: renderCalculator })[S.page]();
   if (S.mhGain === gain) S.mhGain = 0;
+  addCrumb();
   updateFooter();
+}
+
+// "Budget / Entries / Heading" path above the title, on computer
+const TAB_NAMES = { home: 'Home', earnings: 'Moonlights', entries: 'Entries', subs: 'Subscriptions', settings: 'Settings' };
+const PARENT_TAB = { heading: 'entries', 'settings-section': 'settings', 'start-month': 'settings', calculator: 'settings', 'earn-days': 'earnings', 'earn-month': 'earnings', 'earn-section': 'earnings' };
+function addCrumb() {
+  const main = $('page');
+  const title = main.querySelector('.page-head h2');
+  if (!title) return;
+  const parent = PARENT_TAB[S.page];
+  const name = title.firstElementChild && title.classList.contains('sec-title') ? title.firstElementChild.textContent : title.textContent;
+  const crumb = document.createElement('nav');
+  crumb.className = 'crumb';
+  crumb.setAttribute('aria-label', 'You are here');
+  const parts = ['<span>Budget</span><span>/</span>'];
+  if (parent) parts.push(`<button type="button" data-action="go-page" data-id="${parent}">${TAB_NAMES[parent]}</button><span>/</span>`);
+  parts.push(`<strong>${esc(name.trim())}</strong>`);
+  crumb.innerHTML = parts.join('');
+  main.prepend(crumb);
 }
 
 function updateFooter() {
@@ -4553,8 +4732,8 @@ function renderHeading() {
   const rows = [...entries].sort((a, b) => renewRank(a) - renewRank(b)).map(e => `<tr${isStopped(e) ? ' class="is-off"' : ''}>
       <td class="title">${esc(e.item)}${e.setAside ? '<span class="aside-tag">Set aside</span>' : ''}${isSub(e) ? (isStopped(e) ? '<span class="off-tag">Cancelled</span>' : isManual(e) ? '<span class="manual-tag">Pay it yourself</span>' : '<span class="sub-tag">Subscription</span>') : ''}</td>
       <td class="num" data-label="Amount">${inr(e.amount)}</td>
-      <td data-label="How often"><span>${esc(e.frequency)}${whenText(e) ? `<span class="muted small"> · ${esc(whenText(e))}</span>` : ''}${['Yearly', 'Quarterly'].includes(e.frequency) ? `<span class="per-month">${inr(monthlyEquivalent(e))} a month</span>` : ''}</span></td>
-      <td data-label="Account">${esc(accountName(e.account))}</td>
+      <td data-label="How often"><span><span class="freq-tag ${{ Yearly: 'yearly', Quarterly: 'quarterly', 'One time': 'once' }[e.frequency] || ''}">${esc(e.frequency)}</span>${whenText(e) ? `<span class="muted small"> · ${esc(whenText(e))}</span>` : ''}${['Yearly', 'Quarterly'].includes(e.frequency) ? `<span class="per-month">${inr(monthlyEquivalent(e))} a month</span>` : ''}</span></td>
+      <td data-label="Account"><span class="acc-tag">${esc(accountName(e.account))}</span></td>
       <td class="notes">${esc(e.notes)}</td>
       <td class="actions">
         <button class="btn" data-action="edit-entry" data-id="${esc(e.id)}" aria-label="Edit ${esc(e.item)}">Edit</button>
@@ -5329,6 +5508,7 @@ const actions = {
     changed();
   },
   'close-heading'() { go('entries'); },
+  'go-page'(id) { go(id); },
   'close-calculator'() { go('settings'); },
   'open-start-month'() { go('start-month'); },
   'open-settings-section'(id) { S.settingsSection = id; go('settings-section'); },
@@ -5453,6 +5633,7 @@ function start() {
   $('e-paidby').addEventListener('change', handlePaidByChange);
   $('remember-form').addEventListener('submit', handleRememberSubmit);
   $('confirm-ok').addEventListener('click', () => $('dlg-confirm').close('ok'));
+  setupFullPageDialogs();
   document.querySelectorAll('[data-close]').forEach(button => {
     button.addEventListener('click', () => button.closest('dialog').close());
   });

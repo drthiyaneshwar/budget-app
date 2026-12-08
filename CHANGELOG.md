@@ -115,3 +115,9 @@ A fresh start: this is the first published version. It includes:
 - Computer: pages are now in a light sidebar on the left instead of the navy top bar.
 - Phone: the bottom tab bar is white with grey icons, and the current page is shown in dark.
 - Smaller, sharper corners, no card shadows, 15px text, and a blue main button.
+- Page titles are big, with an icon, and on computer a small path above them (Budget / Entries / heading).
+- Boxes are now plain sections with a heading and a faint line. Totals sit in soft grey panels.
+- Lists look like tables: small grey column names, faint lines, a soft hover, and How often and Account shown as coloured tags.
+- Quieter buttons with a soft grey fill, and fields that outline in blue only when you type in them.
+- Phone: Add and Edit now open as a full page that slides in from the right, with Back and Save at the top, and slides out when closed. Pop-ups also close smoothly.
+- Going into a heading or a Settings section slides in from the right, and going back slides from the left.
