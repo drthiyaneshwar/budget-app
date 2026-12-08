@@ -1,7 +1,7 @@
 // Serves the app network-first and falls back to the cache when offline.
 // Only same-origin requests are handled, so GitHub API calls are never cached.
-const CACHE_NAME = 'budget-planner-v2.11.0';
-const APP_FILES = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
+const CACHE_NAME = 'budget-planner-v2.12.0';
+const APP_FILES = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'inter.woff2'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_FILES)).then(() => self.skipWaiting()));

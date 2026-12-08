@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; connect-src https://api.github.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src https://api.github.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#1F3864">
 <title>Budget Planner</title>
@@ -11,8 +11,15 @@
 <script>
 try { const t = localStorage.getItem('budgetTheme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}
 </script>
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="preload" href="inter.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Budget">
 <style>
+/* Inter (SIL Open Font License, see INTER-LICENSE.txt), kept with the app so no outside site is contacted */
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("inter.woff2") format("woff2"); }
 :root {
   color-scheme: light dark;
   --navy: #1F3864;
@@ -46,7 +53,10 @@ try { const t = localStorage.getItem('budgetTheme'); if (t === 'light' || t === 
   --seg-left: #D08A1D;
   --shadow: 0 1px 2px rgba(23, 32, 46, .05), 0 4px 16px rgba(23, 32, 46, .05);
   --radius: 14px;
-  --radius-sm: 9px;
+  --radius-sm: 10px;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --fast: 160ms;
+  --mid: 240ms;
 }
 /* Dark colours: follow the device unless a theme is chosen in Settings */
 @media (prefers-color-scheme: dark) {
@@ -78,7 +88,7 @@ try { const t = localStorage.getItem('budgetTheme'); if (t === 'light' || t === 
     --aside-bg: #272040;
     --seg-aside: #8F76F0;
     --seg-left: #C4872A;
-    --shadow: 0 1px 2px rgba(0, 0, 0, .3);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 6px 18px rgba(0, 0, 0, .18);
   }
 }
 :root[data-theme="dark"] {
@@ -110,13 +120,14 @@ try { const t = localStorage.getItem('budgetTheme'); if (t === 'light' || t === 
   --aside-bg: #272040;
   --seg-aside: #8F76F0;
   --seg-left: #C4872A;
-  --shadow: 0 1px 2px rgba(0, 0, 0, .3);
+  --shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 6px 18px rgba(0, 0, 0, .18);
 }
 :root[data-theme="light"] { color-scheme: light; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+html, body { transition: background-color var(--mid) var(--ease), color var(--mid) var(--ease); }
+body { margin: 0; overscroll-behavior: none; background: var(--bg); color: var(--text); font: 16px/1.45 "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 h1, h2, h3 { line-height: 1.25; margin: 0; letter-spacing: -.01em; }
 h2 { font-size: 1.5rem; font-weight: 700; }
 h3 { font-size: 1.05rem; font-weight: 650; }
@@ -136,7 +147,7 @@ label { display: block; font-size: .875rem; font-weight: 600; margin-bottom: 12p
 label .hint { display: block; font-weight: 400; color: var(--muted); }
 input, select, textarea { display: block; width: 100%; margin-top: 4px; padding: 9px 11px; min-height: 44px; background: var(--field); border: 1px solid var(--field-line); border-radius: var(--radius-sm); font-weight: 400; }
 input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.btn { display: inline-block; min-height: 44px; padding: 9px 15px; background: var(--card); border: 1px solid var(--field-line); border-radius: var(--radius-sm); cursor: pointer; font-weight: 600; transition: background-color .15s; }
+.btn { display: inline-block; min-height: 44px; padding: 9px 15px; background: var(--card); border: 1px solid var(--field-line); border-radius: var(--radius-sm); cursor: pointer; font-weight: 600; transition: background-color var(--fast) var(--ease), transform var(--fast) var(--ease), filter var(--fast) var(--ease); touch-action: manipulation; }
 .btn:hover { background: var(--accent-soft); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .btn.primary:hover { filter: brightness(1.12); background: var(--accent); }
@@ -951,6 +962,45 @@ dialog h3 { margin-bottom: 12px; }
   .stack td.actions { text-align: left; padding-top: 6px; }
   .edit-table td[data-label] input, .edit-table td[data-label] select { flex: 1; min-width: 0; }
 }
+
+/* ---------- Feel: pressed states, motion, bottom sheets, skeletons ---------- */
+body { font-feature-settings: "cv11", "ss01"; -webkit-font-smoothing: antialiased; }
+.topbar { padding-top: env(safe-area-inset-top); }
+.topbar-in, main, .foot { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+button, [data-action], a, label, select { touch-action: manipulation; }
+.btn:active:not(:disabled), .tab:active, .pay-row:active, .h-row:active, .chip-btn:active { transform: scale(.97); }
+.btn.primary:active:not(:disabled) { filter: brightness(.92); }
+.tab { transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease), transform var(--fast) var(--ease); }
+.card, .hero { transition: box-shadow var(--mid) var(--ease), background-color var(--mid) var(--ease); }
+/* Inputs stay at 16px on phones so iPhone does not zoom in when a field is tapped */
+@media (pointer: coarse) { input, select, textarea { font-size: 16px !important; } }
+/* A page fades and rises in when you move to it */
+@keyframes page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+main.page-enter { animation: page-in var(--mid) var(--ease) both; }
+/* Dialogs: a small pop on computer, a sheet that slides up from the bottom on phones */
+@keyframes pop-in { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+dialog[open] { animation: pop-in var(--mid) var(--ease); }
+dialog[open]::backdrop { animation: fade-in var(--mid) var(--ease); }
+@media (max-width: 760px) {
+  dialog { margin: auto 0 0; width: 100%; max-width: none !important; max-height: 88vh; max-height: 88dvh; overflow-y: auto; border-radius: 20px 20px 0 0; border-bottom: 0; padding-bottom: calc(22px + env(safe-area-inset-bottom)); overscroll-behavior: contain; }
+  dialog::before { content: ""; display: block; width: 40px; height: 5px; margin: -10px auto 14px; border-radius: 999px; background: var(--line); }
+  dialog[open] { animation: sheet-up 280ms var(--ease); }
+}
+.toast { animation: pop-in var(--mid) var(--ease); }
+/* Loading skeleton shown while the budget opens */
+.skel { position: relative; overflow: hidden; background: var(--line); border-radius: var(--radius-sm); }
+.skel::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .45), transparent); animation: shimmer 1.2s infinite; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .skel::after { background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .06), transparent); } }
+:root[data-theme="dark"] .skel::after { background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .06), transparent); }
+@keyframes shimmer { to { transform: translateX(100%); } }
+.skel-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; margin-bottom: 14px; }
+.skel-line { height: 14px; margin-bottom: 10px; }
+.skel-big { height: 38px; width: 55%; margin: 6px 0 16px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+}
 </style>
 </head>
 <body>
@@ -1211,7 +1261,7 @@ dialog h3 { margin-bottom: 12px; }
 <script>
 'use strict';
 
-const APP_VERSION = '2.11.0';
+const APP_VERSION = '2.12.0';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -1907,6 +1957,7 @@ async function handleUnlock(event) {
     }
     S.key = key;
     S.remembered = Boolean(await getRememberedKey());
+    showLoading();
     await loadBudget();
     $('u-pass').value = '';
     enterApp();
@@ -1914,6 +1965,7 @@ async function handleUnlock(event) {
   } catch (problem) {
     S.key = null;
     S.token = null;
+    show('screen-unlock');
     error.textContent = problem instanceof TypeError ? 'Could not reach GitHub. Check your connection.' : problem.message;
   } finally {
     button.disabled = false;
@@ -1937,12 +1989,14 @@ async function autoUnlock() {
     }
     S.key = key;
     S.remembered = true;
+    showLoading();
     await loadBudget();
     enterApp();
     syncNow();
   } catch (problem) {
     S.key = null;
     S.token = null;
+    show('screen-unlock');
     $('unlock-error').textContent = problem instanceof TypeError ? 'Could not reach GitHub. Check your connection.' : problem.message;
   } finally {
     button.disabled = false;
@@ -1974,6 +2028,44 @@ function go(page) {
   if (page === 'earnings') S.moonAnim = true;
   render();
   window.scrollTo(0, 0);
+  const main = $('page');
+  main.classList.remove('page-enter');
+  void main.offsetWidth; // restart the animation
+  main.classList.add('page-enter');
+  main.querySelectorAll('.hero-value').forEach(countUp);
+}
+
+// Big numbers count up quickly to their value when a page opens.
+function countUp(el) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode()) && !/\d/.test(node.data));
+  const match = node && node.data.match(/^(\D*)([\d,]+(?:\.\d+)?)([\s\S]*)$/);
+  if (!match) return;
+  const target = parseFloat(match[2].replace(/,/g, ''));
+  if (!target) return;
+  const places = (match[2].split('.')[1] || '').length;
+  const format = n => match[1] + n.toLocaleString('en-IN', { minimumFractionDigits: places, maximumFractionDigits: places }) + match[3];
+  const start = performance.now();
+  const step = now => {
+    if (!node.isConnected) return;
+    const t = Math.min(1, (now - start) / 450);
+    node.data = format(target * (1 - Math.pow(1 - t, 3)));
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+// Grey placeholder cards shown while the budget is being opened.
+function showLoading() {
+  show('screen-app');
+  const card = lines => `<div class="skel-card">${lines}</div>`;
+  $('page').innerHTML = `<div aria-busy="true" aria-label="Opening your budget">
+    ${card('<div class="skel skel-line" style="width:30%"></div><div class="skel skel-big"></div><div class="skel skel-line" style="width:80%"></div>')}
+    ${card('<div class="skel skel-line" style="width:40%"></div><div class="skel skel-line"></div><div class="skel skel-line"></div><div class="skel skel-line" style="width:70%"></div>')}
+    ${card('<div class="skel skel-line" style="width:35%"></div><div class="skel skel-line"></div><div class="skel skel-line" style="width:60%"></div>')}
+  </div>`;
 }
 
 // When income sources are listed, the monthly income is their total after any TDS,

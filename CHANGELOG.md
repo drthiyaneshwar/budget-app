@@ -92,3 +92,13 @@ A fresh start: this is the first published version. It includes:
 
 - Subscription categories are a saved list, ready-made to start with (Music, Video, Storage, Tools, AI tools and more). **+** on the By category box adds one; Edit renames or deletes it, and renaming updates every subscription using it.
 - Category in the subscription form is now a dropdown of the saved list, with "+ Add a new category" to add one on the spot.
+
+## 2.12.0
+
+- Feels more like a phone app: a proper 180px iPhone home-screen icon, full-screen launch, and the top bar and pages keep clear of the notch and home bar.
+- New font (Inter, kept inside the app so no outside site is contacted), slightly rounder corners and softer shadows in dark mode.
+- No grey flash when tapping and no rubber-band bounce. Buttons press in when tapped.
+- Text boxes stay at 16px on phones, so iPhone no longer zooms in when you tap one.
+- Pages fade in when you switch, big numbers count up, and dialogs slide up from the bottom as sheets on phones.
+- Grey loading cards are shown while your budget opens, instead of a waiting button.
+- Motion is turned off when the device asks for reduced motion.
