@@ -102,3 +102,9 @@ A fresh start: this is the first published version. It includes:
 - Pages fade in when you switch, big numbers count up, and dialogs slide up from the bottom as sheets on phones.
 - Grey loading cards are shown while your budget opens, instead of a waiting button.
 - Motion is turned off when the device asks for reduced motion.
+
+## 2.12.1
+
+- Long-pressing a button or tab no longer selects its text.
+- Android home-screen icon now fits round and squircle shapes.
+- All numbers use even-width digits, so amounts line up in columns.

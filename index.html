@@ -968,6 +968,10 @@ body { font-feature-settings: "cv11", "ss01"; -webkit-font-smoothing: antialiase
 .topbar { padding-top: env(safe-area-inset-top); }
 .topbar-in, main, .foot { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
 button, [data-action], a, label, select { touch-action: manipulation; }
+/* Long-pressing a button or tab does not select its text */
+button, .btn, .tab, .chip, .chip-btn, .pay-row, .h-row, .renew-switch, [data-action]:not(input):not(textarea) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* Digits all the same width, so amounts line up and do not jump when they change */
+body { font-variant-numeric: tabular-nums; }
 .btn:active:not(:disabled), .tab:active, .pay-row:active, .h-row:active, .chip-btn:active { transform: scale(.97); }
 .btn.primary:active:not(:disabled) { filter: brightness(.92); }
 .tab { transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease), transform var(--fast) var(--ease); }
@@ -1261,7 +1265,7 @@ dialog[open]::backdrop { animation: fade-in var(--mid) var(--ease); }
 <script>
 'use strict';
 
-const APP_VERSION = '2.12.0';
+const APP_VERSION = '2.12.1';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
