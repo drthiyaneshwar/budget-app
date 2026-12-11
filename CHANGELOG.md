@@ -126,3 +126,11 @@ A fresh start: this is the first published version. It includes:
 
 - Phone swipe gestures, like iPhone apps: drag from the left edge to go back. This closes an Add or Edit page, or returns from a heading, a Settings section or a Moonlights page. The page follows your finger and springs back if you let go early.
 - Drag a small pop-up (such as a delete question) down to close it.
+
+## 2.15.0
+
+- Paid by, Auto-debit (on, keep saving, or cancelled), "You can use it until", "Thinking of cancelling", "Haven't used it in a while" and "Free trial ends" now work for every entry, not only app subscriptions. A one-time payment shows Paid by only.
+- A cancelled entry stops counting in the totals, and one marked "keep saving" still counts, whatever kind of entry it is.
+- A heading's list shows these as tags, with "Paid by" under the account.
+- Payment sources on the Subscriptions page now list every entry paid from each source.
+- Category, Shared plan and Yearly plan price stay for app subscriptions only.
