@@ -134,3 +134,7 @@ A fresh start: this is the first published version. It includes:
 - A heading's list shows these as tags, with "Paid by" under the account.
 - Payment sources on the Subscriptions page now list every entry paid from each source.
 - Category, Shared plan and Yearly plan price stay for app subscriptions only.
+
+## 2.15.1
+
+- Today's target: beside the expected income of the month the work is paid in, the Moonlights part of it is shown in brackets.

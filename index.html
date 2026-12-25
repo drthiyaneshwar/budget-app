@@ -762,6 +762,7 @@ input[readonly] { background: var(--card-raised); }
 .sub-row > .btn { margin-left: auto; }
 .sub-fields-on { display: grid; gap: 14px; }
 .sub-fields-on[hidden] { display: none; }
+.pip-extra { display: block; text-align: right; color: var(--muted); font-weight: 500; font-size: .8em; white-space: nowrap; }
 .paid-by { display: block; margin-top: 2px; }
 .e-more { display: grid; gap: 14px; align-content: start; }
 @media (max-width: 520px) { .sub-row { flex-wrap: wrap; } .sub-row .sub-main { flex-basis: calc(100% - 130px); } }
@@ -1427,7 +1428,7 @@ dialog { padding: 24px; border-radius: var(--radius); }
 <script>
 'use strict';
 
-const APP_VERSION = '2.15.0';
+const APP_VERSION = '2.15.1';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -2988,7 +2989,7 @@ function renderTodayBox(win, root, prevKey) {
   const payKey = readType ? addMonths(monthKey(workDate()), Number(readType.delay) || 0) : '';
   const payShort = payKey ? new Intl.DateTimeFormat('en-IN', { month: 'short' }).format(new Date(payKey + '-01T00:00:00')) : '';
   const value = `<div class="pip-value-row"><div class="mh-value"><span class="pip-net">${inr(prev.net)}</span>${goal ? ` <span class="muted">of ${inr(target)}</span>` : ''}</div>${payKey
-    ? `<div class="pip-pay" title="Expected income in ${esc(monthLabel(payKey))}: monthly income plus extra work paid then">${esc(payShort)} = <strong>${inr((Number(S.data.settings.income) || 0) + earningsPaidIn(payKey))}</strong></div>` : ''}</div>`;
+    ? `<div class="pip-pay" title="Expected income in ${esc(monthLabel(payKey))}: monthly income plus extra work paid then">${esc(payShort)} = <strong>${inr((Number(S.data.settings.income) || 0) + earningsPaidIn(payKey))}</strong> <span class="pip-extra" title="Moonlights money paid in ${esc(monthLabel(payKey))}">(${inr(earningsPaidIn(payKey))} Moonlights)</span></div>` : ''}</div>`;
   const foot = `<span class="pip-version">v${esc(APP_VERSION)}</span>
       ${MINI ? '<a class="mini-full" href="./" target="_blank" rel="noopener">Open full app ↗</a>' : ''}
       ${readType ? `<form class="mh-add pip-add" novalidate><input type="number" inputmode="numeric" min="1" step="1" placeholder="${esc(readType.name)} reads" aria-label="${esc(readType.name)} reads done now"><button class="btn primary">Add</button><button type="button" class="coin-btn" title="Add 1 ${esc(readType.name)} read" aria-label="Add 1 ${esc(readType.name)} read, ${inr(afterTds(Number(readType.rate), readType.tds))}">${inr(afterTds(Number(readType.rate), readType.tds))}</button></form>` : ''}
