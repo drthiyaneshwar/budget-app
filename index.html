@@ -1402,6 +1402,16 @@ dialog { padding: 24px; border-radius: var(--radius); }
   </form>
 </dialog>
 
+<dialog id="dlg-move" aria-labelledby="move-title">
+  <h3 id="move-title">Move entry</h3>
+  <p class="muted small" id="move-text"></p>
+  <label>Move to heading <select id="move-to"></select></label>
+  <div class="dlg-foot">
+    <button type="button" class="btn" data-close>Cancel</button>
+    <button type="button" class="btn primary" id="move-ok">Move</button>
+  </div>
+</dialog>
+
 <dialog id="dlg-confirm" aria-labelledby="confirm-text">
   <p id="confirm-text"></p>
   <div class="dlg-foot">
@@ -1438,7 +1448,7 @@ dialog { padding: 24px; border-radius: var(--radius); }
 <script>
 'use strict';
 
-const APP_VERSION = '2.15.3';
+const APP_VERSION = '2.16.0';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -4827,6 +4837,7 @@ function renderHeading() {
       <td class="notes">${esc(e.notes)}</td>
       <td class="actions">
         <button class="btn" data-action="edit-entry" data-id="${esc(e.id)}" aria-label="Edit ${esc(e.item)}">Edit</button>
+        ${S.data.sections.length > 1 ? `<button class="btn" data-action="move-entry" data-id="${esc(e.id)}" aria-label="Move ${esc(e.item)} to another heading">Move</button>` : ''}
         <button class="btn danger" data-action="delete-entry" data-id="${esc(e.id)}" aria-label="Delete ${esc(e.item)}">Delete</button>
       </td>
     </tr>`).join('');
@@ -5526,6 +5537,28 @@ const actions = {
   'tick-sent'(id) { toggleDone(monthKey(new Date()), 'sent', id); },
   'tick-paid'(value) { const [key, id] = value.split('|'); toggleDone(key, 'paid', id); },
   'edit-entry'(id) { openEntryDialog(S.data.entries.find(e => e.id === id)); },
+  'move-entry'(id) {
+    const entry = S.data.entries.find(e => e.id === id);
+    if (!entry) return;
+    const others = S.data.sections.filter(sec => sec.id !== entry.section);
+    if (!others.length) { toast('Add another heading first.', true); return; }
+    const from = S.data.sections.find(sec => sec.id === entry.section);
+    $('move-title').textContent = `Move "${entry.item}"`;
+    $('move-text').textContent = from ? `Now under ${from.name}.` : '';
+    // Expense headings first, then savings, so the list reads the same as the Entries page
+    const group = (label, list) => list.length ? `<optgroup label="${label}">${list.map(sec => `<option value="${esc(sec.id)}">${esc(sec.name)}</option>`).join('')}</optgroup>` : '';
+    $('move-to').innerHTML = group('Expenses', others.filter(sec => sec.kind !== 'savings')) + group('Savings and investments', others.filter(sec => sec.kind === 'savings'));
+    $('move-ok').onclick = () => {
+      const to = S.data.sections.find(sec => sec.id === $('move-to').value);
+      if (!to) return;
+      entry.section = to.id;
+      $('dlg-move').close();
+      render();
+      changed();
+      toast(`Moved "${entry.item}" to ${to.name}.`);
+    };
+    $('dlg-move').showModal();
+  },
   async 'delete-entry'(id) {
     const entry = S.data.entries.find(e => e.id === id);
     if (!await ask(`Delete "${entry.item}"?`, 'Delete', true)) return;
