@@ -1476,7 +1476,7 @@ dialog { padding: 24px; border-radius: var(--radius); }
 <script>
 'use strict';
 
-const APP_VERSION = '2.18.0';
+const APP_VERSION = '2.18.1';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -4960,6 +4960,7 @@ function setupRowDrag() {
     const ids = itemsOf(list).map(r => r.dataset.id);
     if (ids.join() === before) return;
     if (list.dataset.kind === 'headings') S.data.settings.headingOrder = ids;
+    else if (list.dataset.kind === 'accounts') S.data.accounts.sort((p, q) => ids.indexOf(p.id) - ids.indexOf(q.id));
     else ids.forEach((id, i) => { const e = S.data.entries.find(x => x.id === id); if (e) e.order = i; });
     changed();
     if (navigator.vibrate) navigator.vibrate(8);
@@ -5152,14 +5153,15 @@ function accountsCard() {
       <td class="num" data-label="Per month">${inr(transfers.get(a.id))}${a.id === asideAccount() ? '<span class="aside-tag">Set aside</span>' : ''}</td>
       <td data-label="Balance today"><input aria-label="Balance today in ${esc(a.name)}" data-field="balance" type="number" inputmode="decimal" step="any" placeholder="Optional" value="${esc(a.balance ?? '')}">${a.balanceDate ? `<span class="hint">Updated ${esc(new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' }).format(new Date(a.balanceDate)))}</span>` : ''}</td>
       <td class="actions"><button class="btn danger icon-btn icon-del" data-action="delete-account" data-id="${esc(a.id)}" aria-label="Delete ${esc(a.name)}" title="Delete"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><path d="M3.5 5.5h13M8 5.5V4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M5.2 5.5l.7 10.1A1.5 1.5 0 0 0 7.4 17h5.2a1.5 1.5 0 0 0 1.5-1.4l.7-10.1M8.3 8.5v5.5M11.7 8.5v5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></td>
+      ${S.data.accounts.length > 1 ? `<td class="drag-cell"><button type="button" class="drag-handle" aria-label="Drag to move ${esc(a.name)} up or down" title="Drag to reorder"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 6h12M4 10h12M4 14h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></td>` : ''}
     </tr>`).join('');
   const count = S.data.accounts.length;
   return `<div class="card">
       <div id="settings-accounts">
         <div class="btn-row sec-actions"><button class="btn primary" data-action="add-account">Add account</button></div>
-        ${rows ? `<table class="stack edit-table" data-list="accounts">
-          <thead><tr><th>Name</th><th>Role</th><th>Type</th><th class="num">Per month</th><th>Balance today (₹)</th><th><span hidden>Actions</span></th></tr></thead>
-          <tbody>${rows}</tbody>
+        ${rows ? `<table class="stack edit-table${S.data.accounts.length > 1 ? ' has-drag' : ''}" data-list="accounts">
+          <thead><tr><th>Name</th><th>Role</th><th>Type</th><th class="num">Per month</th><th>Balance today (₹)</th><th><span hidden>Actions</span></th>${S.data.accounts.length > 1 ? '<th><span hidden>Reorder</span></th>' : ''}</tr></thead>
+          <tbody class="drag-list" data-kind="accounts">${rows}</tbody>
         </table>` : '<p class="empty">No accounts yet.</p>'}
         ${rows ? `<div class="aside-acc">
           <label style="margin:0">Set-aside account

@@ -171,3 +171,7 @@ A fresh start: this is the first published version. It includes:
 ## 2.18.0
 
 - Entries: each heading card has a ≡ handle in its top-right corner. Drag it to put the headings in your own order.
+
+## 2.18.1
+
+- Accounts: drag the ≡ handle to put accounts in your own order.
