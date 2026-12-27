@@ -203,3 +203,7 @@ A fresh start: this is the first published version. It includes:
 ## 2.20.0
 
 - Coming up: each bill has a ✕. Tap it to leave that bill out of that month only; it turns red and every total for the month (the bar, Will pay, Money needed, transfer and money from savings) updates at once. Tap again, or Include all, to bring it back.
+
+## 2.20.1
+
+- Moonlights: the Badges row is removed.
