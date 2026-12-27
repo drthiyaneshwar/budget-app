@@ -1448,7 +1448,7 @@ dialog { padding: 24px; border-radius: var(--radius); }
 <script>
 'use strict';
 
-const APP_VERSION = '2.16.0';
+const APP_VERSION = '2.16.1';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -4675,7 +4675,7 @@ function renderSubs() {
       <div class="hero-value">${inr(total)} <span class="muted" style="font-size:1rem;font-weight:600">a month</span></div>
       <div class="muted small subs-sum">= ${inr(monthlyTotal)} monthly plans + ${inr(yearlyTotal / 12)} monthly share of yearly plans</div></div>
       <dl class="hero-stats sub-hero-stats">
-        <div><dt>Monthly plans</dt><dd>${inr(monthlyTotal)} <span class="muted small">a month</span></dd></div>
+        <div><dt>Monthly plans</dt><dd>${inr(monthlyTotal)} <span class="muted small">a month</span></dd><dd class="muted small subs-dd-sub">${inr(monthlyTotal * 12)} a year</dd></div>
         <div><dt>Yearly plans</dt><dd>${inr(yearlyTotal / 12)} <span class="muted small">a month</span></dd><dd class="muted small subs-dd-sub">${inr(yearlyTotal)} a year</dd></div>
         <div><dt>In a year</dt><dd>${inr(total * 12)}</dd></div>
         ${income ? `<div><dt>Share of income</dt><dd>${(total / income * 100).toFixed(1)}%</dd></div>` : ''}

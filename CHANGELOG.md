@@ -150,3 +150,7 @@ A fresh start: this is the first published version. It includes:
 ## 2.16.0
 
 - Headings: each entry has a Move button to put it under another heading in two taps. The Heading choice in Edit entry still works too.
+
+## 2.16.1
+
+- Subscriptions: Monthly plans also shows its cost a year, like Yearly plans.
