@@ -159,3 +159,7 @@ A fresh start: this is the first published version. It includes:
 
 - Headings: drag the ≡ handle at the right of an entry to move it up or down. Your order is kept on every device.
 - Delete buttons in lists are now a red bin icon.
+
+## 2.17.1
+
+- Edit and Move are now icons too (pencil and folder), next to the bin.
