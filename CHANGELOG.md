@@ -142,3 +142,7 @@ A fresh start: this is the first published version. It includes:
 ## 2.15.2
 
 - Subscriptions: the renewals box now shows only yearly and quarterly plans renewing in the next 30 days (and free trials ending). Monthly plans are already in the Monthly box.
+
+## 2.15.3
+
+- Subscriptions: the On / Saving / Cancelled table is now three plain lines (Auto-debit on, Off still saving, Cancelled), each with how many apps and the cost a month.

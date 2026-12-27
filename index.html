@@ -1162,6 +1162,16 @@ input[readonly] { background: var(--card-raised); }
 label { font-weight: 500; color: var(--text); }
 dialog { padding: 24px; border-radius: var(--radius); }
 .chev { stroke-width: 1.6; }
+
+/* Subscriptions summary: three plain lines instead of a table */
+.state-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 6px; font-size: .85rem; min-width: 250px; }
+.state-list li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 2px 10px; }
+.state-list .sl-label { display: flex; flex-direction: column; line-height: 1.2; }
+.state-list .sl-label span { color: var(--muted); font-size: .75rem; }
+.state-list .sl-amt { text-align: right; white-space: nowrap; color: var(--muted); font-size: .78rem; font-variant-numeric: tabular-nums; }
+.state-list .sl-amt strong { color: var(--text); font-size: .95rem; }
+.state-list .sl-off .sl-amt strong { color: var(--good); }
+.state-list .sl-none { opacity: .55; }
 </style>
 </head>
 <body>
@@ -1428,7 +1438,7 @@ dialog { padding: 24px; border-radius: var(--radius); }
 <script>
 'use strict';
 
-const APP_VERSION = '2.15.2';
+const APP_VERSION = '2.15.3';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -4558,22 +4568,22 @@ function sourcesCardHtml(live) {
 
 // Small 3 x 2 table: on / off but saving / cancelled, for monthly and yearly plans (count and amount)
 function stateGridHtml(all) {
-  const cell = (list, yearlyRow) => {
-    const amt = list.reduce((t, e) => t + (yearlyRow && e.frequency === 'Quarterly' ? 4 : 1) * (Number(e.amount) || 0), 0);
-    return list.length ? `<strong>${list.length}</strong><span>${inr(amt)}${yearlyRow ? '/yr' : '/mo'}</span>` : '<strong class="muted">0</strong>';
+  // Three plain lines, all in money a month: active, off but still saved for, and cancelled
+  const perMonth = e => (Number(e.amount) || 0) / (e.frequency === 'Monthly' ? 1 : e.frequency === 'Quarterly' ? 3 : 12);
+  const kinds = list => {
+    const m = list.filter(e => e.frequency === 'Monthly').length, y = list.length - m;
+    return m && y ? ` · ${m} monthly, ${y} yearly` : '';
   };
-  const states = [['on', e => !isRenewOff(e)], ['keep', isManual], ['off', isStopped]];
-  const row = (label, list, yearlyRow) => `<tr><th scope="row">${label}</th>${states.map(([cls, test]) => `<td class="sg-${cls}">${cell(list.filter(test), yearlyRow)}</td>`).join('')}</tr>`;
-  return `<table class="state-grid" aria-label="Subscriptions by auto-renew state">
-      <thead><tr><th></th><th scope="col"><i class="sg-dot on"></i>On</th><th scope="col"><i class="sg-dot keep"></i>Saving</th><th scope="col"><i class="sg-dot off"></i>Cancelled</th></tr></thead>
-      <tbody>${row('Monthly', all.filter(e => e.frequency === 'Monthly'), false)}${row('Yearly', all.filter(e => e.frequency !== 'Monthly'), true)}</tbody>
-      <tfoot><tr><th scope="row">Total</th>${states.map(([cls, test]) => {
-        // Both rows together, a month: monthly plans plus the monthly share of yearly ones
-        const list = all.filter(test);
-        const perMonth = list.reduce((t, e) => t + (e.frequency === 'Monthly' ? Number(e.amount) || 0 : e.frequency === 'Quarterly' ? (Number(e.amount) || 0) / 3 : (Number(e.amount) || 0) / 12), 0);
-        return `<td class="sg-${cls}">${list.length ? `<strong>${list.length}</strong><span>${inr(perMonth)}/mo</span>` : '<strong class="muted">0</strong>'}</td>`;
-      }).join('')}</tr></tfoot>
-    </table>`;
+  const line = (cls, label, list, money) => `<li class="sl-${cls}${list.length ? '' : ' sl-none'}">
+      <i class="sg-dot ${cls}"></i>
+      <span class="sl-label"><strong>${label}</strong><span>${list.length ? `${list.length} ${list.length === 1 ? 'app' : 'apps'}${kinds(list)}` : 'None'}</span></span>
+      <span class="sl-amt">${list.length ? money(list.reduce((t, e) => t + perMonth(e), 0)) : ''}</span>
+    </li>`;
+  return `<ul class="state-grid state-list" aria-label="Subscriptions by auto-debit state">
+      ${line('on', 'Auto-debit on', all.filter(e => !isRenewOff(e)), v => `<strong>${inr(v)}</strong> a month`)}
+      ${line('keep', 'Off, still saving', all.filter(isManual), v => `<strong>${inr(v)}</strong> a month`)}
+      ${line('off', 'Cancelled', all.filter(isStopped), v => `<strong>${inr(v)}</strong> a month saved`)}
+    </ul>`;
 }
 
 function renderSubs() {
