@@ -199,3 +199,7 @@ A fresh start: this is the first published version. It includes:
 ## 2.19.4
 
 - Money needed this month: under the total, in green, the part actually paid out this month (monthly expenses, savings and investments, one-time and bills due). The rest is only put away for later.
+
+## 2.20.0
+
+- Coming up: each bill has a ✕. Tap it to leave that bill out of that month only; it turns red and every total for the month (the bar, Will pay, Money needed, transfer and money from savings) updates at once. Tap again, or Include all, to bring it back.

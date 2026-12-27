@@ -1216,6 +1216,22 @@ dialog { padding: 24px; border-radius: var(--radius); }
 .logo-web { margin-top: 14px; } .logo-web summary { cursor: pointer; color: var(--accent); font-size: .875rem; }
 .logo-preview { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; }
 .logo-preview .acc-logo { width: 44px; height: 44px; }
+
+/* Exclude a bill from one month (✕ in Coming up) */
+.due-bills li { align-items: center; }
+.skip-btn { flex: none; width: 26px; height: 26px; margin-left: 6px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: transparent; color: var(--muted); font-size: 12px; line-height: 1; cursor: pointer; }
+@media (hover: hover) { .skip-btn:hover { border-color: var(--bad); color: var(--bad); } }
+.skip-btn[aria-pressed="true"] { background: var(--bad); border-color: var(--bad); color: #fff; }
+.due-bills li.is-skipped .due-item, .due-bills li.is-skipped .num { text-decoration: line-through; opacity: .5; }
+.due-bills li.is-skipped .tick { opacity: .3; }
+.need-skip span:last-child, .need-skip span:first-child { color: var(--bad); }
+.due-skip-note { margin: 6px 0 0; }
+/* When the Coming up card is narrow, put Money needed under the bills instead of beside them */
+.due-list { container-type: inline-size; }
+@container (max-width: 600px) { .due-list > .due-month, .home-col .due-list > .due-month { grid-template-columns: minmax(0, 1fr); } }
+.due-bills .due-item { flex: 1 1 auto; min-width: 0; }
+.due-bills .num { flex: none; white-space: nowrap; }
+.need-skip span:last-child { white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -1516,7 +1532,7 @@ dialog { padding: 24px; border-radius: var(--radius); }
 <script>
 'use strict';
 
-const APP_VERSION = '2.19.4';
+const APP_VERSION = '2.20.0';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -2556,7 +2572,9 @@ function isDone(key, kind, id) {
 function toggleDone(key, kind, id) {
   const done = S.data.done = { ...(S.data.done || {}) };
   const month = done[key] = { sent: [], paid: [], ...(done[key] || {}) };
-  month[kind] = month[kind].includes(id) ? month[kind].filter(x => x !== id) : [...month[kind], id];
+  const list = month[kind] || [];
+  month[kind] = list.includes(id) ? list.filter(x => x !== id) : [...list, id];
+  if (kind === 'skip' && month[kind].includes(id)) month.paid = (month.paid || []).filter(x => x !== id); // excluded is not paid
   const oldest = monthKey(new Date(new Date().getFullYear(), new Date().getMonth() - 3, 1));
   for (const old of Object.keys(done)) if (old < oldest) delete done[old];
   render();
@@ -4062,13 +4080,15 @@ function billsHtml() {
       <p class="empty">Add a due month to your yearly and quarterly entries to see when each one is paid. Edit an entry on the Entries page to add it.</p></div>`;
   }
   // Each month: bills that will be paid, then set-aside costs that may happen
-  const sumOf = list => list.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+  const sumOf = (list, key) => list.reduce((sum, e) => sum + (key && isDone(key, 'skip', e.id) ? 0 : Number(e.amount) || 0), 0);
   const billList = (list, key) => `<ul class="due-bills">${[...list].sort((a, b) => (dayOf(a) || 32) - (dayOf(b) || 32)).map(e => {
-    const paid = isDone(key, 'paid', e.id);
-    return `<li class="${paid ? 'is-paid' : ''}">
-        <button type="button" class="tick" data-action="tick-paid" data-id="${esc(key)}|${esc(e.id)}" aria-pressed="${paid}" aria-label="${paid ? 'Paid' : 'Mark as paid'}: ${esc(e.item)}">${TICK}</button>
+    const skip = isDone(key, 'skip', e.id);
+    const paid = !skip && isDone(key, 'paid', e.id);
+    return `<li class="${paid ? 'is-paid' : ''}${skip ? ' is-skipped' : ''}">
+        <button type="button" class="tick" data-action="tick-paid" data-id="${esc(key)}|${esc(e.id)}" aria-pressed="${paid}" aria-label="${paid ? 'Paid' : 'Mark as paid'}: ${esc(e.item)}"${skip ? ' disabled' : ''}>${TICK}</button>
         <span class="due-item">${esc(e.item)}${isOnce(e) ? ' <span class="once-tag">One time</span>' : ''} <span class="muted">${dayOf(e) ? `on the ${ordinal(dayOf(e))} ` : ''}from ${esc(accountName(e.account))}</span></span>
         <span class="num">${inr(Number(e.amount) || 0)}</span>
+        <button type="button" class="skip-btn" data-action="tick-skip" data-id="${esc(key)}|${esc(e.id)}" aria-pressed="${skip}" aria-label="${skip ? 'Include again' : 'Exclude this month'}: ${esc(e.item)}" title="${skip ? 'Excluded this month. Tap to include again.' : 'Exclude from this month'}">✕</button>
       </li>`;
   }).join('')}</ul>`;
 
@@ -4081,7 +4101,7 @@ function billsHtml() {
   const undated = live.filter(e => (e.frequency === 'Yearly' || e.frequency === 'Quarterly') && !dueMonths(e).length);
   const neededHtml = (due, m) => {
     const n = monthNeed(m);
-    return { total: n.needed, fromSaved: n.fromSaved, once: n.once, html: `<div class="need">
+    return { total: n.needed, fromSaved: n.fromSaved, once: n.once, skippedCount: n.skipped.length, html: `<div class="need">
         <div class="need-title">Money needed this month</div>
         <div class="need-line"><span>Monthly expenses</span><span>${inr(n.regular)}</span></div>
         <div class="need-line need-invest"><span>Savings and investments</span><span>${inr(n.invest)}</span></div>
@@ -4089,6 +4109,7 @@ function billsHtml() {
         ${n.dueFull ? `<div class="need-line"><span>Yearly and quarterly bills due this month, in full</span><span>${inr(n.dueFull)}</span></div>` : ''}
         ${n.laterShares ? `<div class="need-line"><span>Saving for bills due later, monthly share</span><span>${inr(n.laterShares)}</span></div>` : ''}
         ${n.aside ? `<div class="need-line"><span>Set aside, monthly share</span><span>${inr(n.aside)}</span></div>` : ''}
+        ${n.skipped.length ? `<div class="need-line need-skip"><span>Excluded this month (${n.skipped.length})</span><span>− ${inr(n.skippedTotal)}</span></div>` : ''}
         <div class="need-total"><span>Total needed</span><strong>${inr(n.needed)}</strong></div>
         ${n.laterShares + n.aside >= 1 ? `<div class="need-out" title="Monthly expenses, savings and investments, one-time and bills due this month. The rest is only put away in your own accounts for later."><span>(${inr(n.regular + n.invest + n.once + n.dueFull)} paid out this month)</span></div>` : ''}
         ${n.fromSaved >= 1 ? `<div class="need-from"><span>From this month's transfer</span><span>${inr(n.transfer)}</span></div>
@@ -4123,12 +4144,13 @@ function billsHtml() {
         <div class="due-main">
           <button class="due-toggle due-toggle-open" data-action="toggle-group" data-id="${id}" aria-expanded="true">
             <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
-            <span class="due-toggle-month">${label}</span><strong>${due.length ? inr(sumOf(due)) : ''}</strong>
+            <span class="due-toggle-month">${label}</span><strong>${due.length ? inr(sumOf(due, m.key)) : ''}</strong>
           </button>
-          ${bills.length && aside.length ? `<div class="due-sub-head"><span>Will pay</span><strong>${inr(sumOf(bills))}</strong></div>` : ''}
+          ${bills.length && aside.length ? `<div class="due-sub-head"><span>Will pay</span><strong>${inr(sumOf(bills, m.key))}</strong></div>` : ''}
           ${bills.length ? billList(bills, m.key) : (aside.length ? '' : '<p class="muted small" style="margin:0">Nothing due this month.</p>')}
+          ${needed.skippedCount ? `<p class="muted small due-skip-note">${needed.skippedCount === 1 ? '1 bill is' : `${needed.skippedCount} bills are`} excluded from this month. <button type="button" class="btn link small" data-action="include-all" data-id="${esc(m.key)}">Include all</button></p>` : ''}
           ${aside.length ? `<div class="due-aside">
-            <div class="due-aside-head"><span>Set aside, if needed</span><strong>${inr(sumOf(aside))}</strong></div>
+            <div class="due-aside-head"><span>Set aside, if needed</span><strong>${inr(sumOf(aside, m.key))}</strong></div>
             ${billList(aside, m.key)}
           </div>` : ''}
         </div>
@@ -4283,7 +4305,10 @@ function sharesSaved(e, m) {
 //   transfer = needed - fromSaved   (what goes from salary)
 //   fromSaved = bills due (full) - their monthly shares   (saved in earlier months)
 function monthNeed(m) {
-  const live = inEntriesOrder(S.data.entries.filter(e => counts(e) && S.data.accounts.some(a => a.id === e.account)));
+  // Bills you excluded for this month (✕ in Coming up) are left out of this month only
+  const all = inEntriesOrder(S.data.entries.filter(e => counts(e) && S.data.accounts.some(a => a.id === e.account)));
+  const skipped = all.filter(e => isDone(m.key, 'skip', e.id));
+  const live = all.filter(e => !skipped.includes(e));
   const isSaving = e => (S.data.sections.find(section => section.id === e.section) || {}).kind === 'savings';
   const recurring = e => !e.setAside && (e.frequency === 'Yearly' || e.frequency === 'Quarterly');
   const isDue = e => hasDue(e) && isDueIn(e, m);
@@ -4298,7 +4323,8 @@ function monthNeed(m) {
   const aside = sum(e => e.setAside, e => monthAmountIn(e, m));
   const transfer = sum(() => true, e => monthAmountIn(e, m));
   const fromSaved = dueFull - dueShare;
-  return { regular, invest, once, dueFull, dueShare, laterShares, aside, transfer, fromSaved, needed: transfer + fromSaved };
+  const skippedTotal = skipped.reduce((total, e) => total + amount(e), 0);
+  return { regular, invest, once, dueFull, dueShare, laterShares, aside, transfer, fromSaved, needed: transfer + fromSaved, skipped, skippedTotal };
 }
 
 // Start of month: for a chosen month, what each account needs on the 1st to cover that month,
@@ -5776,6 +5802,14 @@ const actions = {
   },
   'tick-sent'(id) { toggleDone(monthKey(new Date()), 'sent', id); },
   'tick-paid'(value) { const [key, id] = value.split('|'); toggleDone(key, 'paid', id); },
+  'tick-skip'(value) { const [key, id] = value.split('|'); toggleDone(key, 'skip', id); },
+  'include-all'(key) {
+    const month = S.data.done && S.data.done[key];
+    if (!month || !(month.skip || []).length) return;
+    S.data.done = { ...S.data.done, [key]: { ...month, skip: [] } };
+    render();
+    changed();
+  },
   'edit-entry'(id) { openEntryDialog(S.data.entries.find(e => e.id === id)); },
   'move-entry'(id) {
     const entry = S.data.entries.find(e => e.id === id);
