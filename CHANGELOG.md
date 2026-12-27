@@ -179,3 +179,7 @@ A fresh start: this is the first published version. It includes:
 ## 2.18.2
 
 - The heading lists in Move and in Edit entry follow the order of the heading cards on screen.
+
+## 2.19.0
+
+- Accounts: add a logo picture to each bank in Settings, Accounts. It shows beside the account name on Home, in headings and on the start page. Banks without one show their first letter in a colour.
