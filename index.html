@@ -1212,6 +1212,7 @@ dialog { padding: 24px; border-radius: var(--radius); }
 .logo-plus { position: absolute; right: -6px; bottom: -6px; width: 16px; height: 16px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 11px; line-height: 16px; text-align: center; font-weight: 700; }
 .logo-find { display: flex; gap: 8px; margin-top: 6px; }
 .logo-find input { flex: 1; min-width: 0; }
+.logo-web { margin-top: 14px; } .logo-web summary { cursor: pointer; color: var(--accent); font-size: .875rem; }
 .logo-preview { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; }
 .logo-preview .acc-logo { width: 44px; height: 44px; }
 </style>
@@ -1446,12 +1447,16 @@ dialog { padding: 24px; border-radius: var(--radius); }
 
 <dialog id="dlg-logo" aria-labelledby="logo-title">
   <h3 id="logo-title">Logo</h3>
-  <label>Bank website <span class="hint">Type the bank's website, for example bankname.com, and tap Find logo.</span>
-    <span class="logo-find"><input id="logo-site" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="bankname.com"><button type="button" class="btn" id="logo-find">Find logo</button></span>
-  </label>
+  <p class="muted small" style="margin:0 0 10px">Pick a picture of the bank's logo (PNG, JPG or SVG). Square symbols look best. Empty edges are trimmed for you.</p>
+  <button type="button" class="btn primary" id="logo-upload">Choose a picture</button>
   <div class="logo-preview" id="logo-preview" hidden><span id="logo-preview-img"></span><span class="muted small" id="logo-preview-text"></span></div>
   <p class="error" id="logo-error" role="alert"></p>
-  <p class="small" style="margin:4px 0 0"><button type="button" class="btn link small" id="logo-upload">Or choose a picture from this device</button></p>
+  <details class="logo-web">
+    <summary>Or find it from the bank's website</summary>
+    <label style="margin-top:8px">Bank website <span class="hint">For example bankname.com. Only this website is sent to Google's public site-icon service.</span>
+      <span class="logo-find"><input id="logo-site" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="bankname.com"><button type="button" class="btn" id="logo-find">Find logo</button></span>
+    </label>
+  </details>
   <div class="dlg-foot">
     <button type="button" class="btn danger" id="logo-remove" style="margin-right:auto" hidden>Remove logo</button>
     <button type="button" class="btn" data-close>Cancel</button>
@@ -1510,7 +1515,7 @@ dialog { padding: 24px; border-radius: var(--radius); }
 <script>
 'use strict';
 
-const APP_VERSION = '2.19.1';
+const APP_VERSION = '2.19.2';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -5201,11 +5206,31 @@ function logoFromFile(file) { // a picked file or a downloaded picture
     reader.onload = () => {
       const img = new Image();
       img.onload = () => {
-        const n = 96, c = document.createElement('canvas'); c.width = c.height = n;
+        // Draw it once at a working size, cut away white or see-through edges, then fit it in a small square
+        const iw = img.naturalWidth || img.width || 256, ih = img.naturalHeight || img.height || 256;
+        const k0 = Math.min(1, 512 / Math.max(iw, ih));
+        const W = Math.max(1, Math.round(iw * k0)), Hh = Math.max(1, Math.round(ih * k0));
+        const t = document.createElement('canvas'); t.width = W; t.height = Hh;
+        const tg = t.getContext('2d', { willReadFrequently: true });
+        tg.drawImage(img, 0, 0, W, Hh);
+        let x0 = W, y0 = Hh, x1 = -1, y1 = -1;
+        try {
+          const px = tg.getImageData(0, 0, W, Hh).data;
+          for (let y = 0; y < Hh; y++) for (let x = 0; x < W; x++) {
+            const i = (y * W + x) * 4;
+            if (px[i + 3] > 24 && !(px[i] > 238 && px[i + 1] > 238 && px[i + 2] > 238)) {
+              if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+            }
+          }
+        } catch { /* cannot read it; keep the whole picture */ }
+        if (x1 < x0) { x0 = 0; y0 = 0; x1 = W - 1; y1 = Hh - 1; }
+        const cw = x1 - x0 + 1, ch = y1 - y0 + 1;
+        const n = 96, pad = 4, c = document.createElement('canvas'); c.width = c.height = n;
         const g = c.getContext('2d');
-        const k = Math.min(n / img.width, n / img.height);
-        const w = img.width * k, h = img.height * k;
-        g.drawImage(img, (n - w) / 2, (n - h) / 2, w, h);
+        const k = Math.min((n - pad * 2) / cw, (n - pad * 2) / ch);
+        const w = cw * k, h = ch * k;
+        g.imageSmoothingQuality = 'high';
+        g.drawImage(t, x0, y0, cw, ch, (n - w) / 2, (n - h) / 2, w, h);
         resolve(c.toDataURL('image/png'));
       };
       img.onerror = fail;
@@ -5824,7 +5849,7 @@ const actions = {
       input.click();
     };
     $('dlg-logo').showModal();
-    if (!a.site) $('logo-site').focus();
+    document.querySelector('#dlg-logo .logo-web').open = Boolean(a.site);
   },
   'remove-logo'(id) {
     const a = S.data.accounts.find(x => x.id === id);

@@ -187,4 +187,7 @@ A fresh start: this is the first published version. It includes:
 ## 2.19.1
 
 - Accounts: Find logo. Type the bank website and the app fetches the logo the site uses (through Google's public site-icon service; only the website is sent). You can still choose your own picture.
-- Accounts: drag the ≡ handle to put accounts in your own order.
+
+## 2.19.2
+
+- Logos: Choose a picture comes first, SVG pictures work, and white or empty edges around a picture are trimmed so the logo fills its spot.
