@@ -138,3 +138,7 @@ A fresh start: this is the first published version. It includes:
 ## 2.15.1
 
 - Today's target: beside the expected income of the month the work is paid in, the Moonlights part of it is shown in brackets.
+
+## 2.15.2
+
+- Subscriptions: the renewals box now shows only yearly and quarterly plans renewing in the next 30 days (and free trials ending). Monthly plans are already in the Monthly box.

@@ -1428,7 +1428,7 @@ dialog { padding: 24px; border-radius: var(--radius); }
 <script>
 'use strict';
 
-const APP_VERSION = '2.15.1';
+const APP_VERSION = '2.15.2';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -4590,7 +4590,8 @@ function renderSubs() {
   const income = Number(S.data.settings.income) || 0;
   const review = live.filter(e => e.review || e.unused);
   const reviewMonthly = review.reduce((t, e) => t + monthlyEquivalent(e), 0);
-  const soon = upcomingPayments(live, 30);
+  // Monthly plans already have their own box, so this one shows only yearly and quarterly renewals (and trials ending)
+  const soon = upcomingPayments(live, 30).filter(x => x.trial || x.e.frequency !== 'Monthly');
   const editBtn = e => `<button class="btn" data-action="edit-entry" data-id="${esc(e.id)}" aria-label="Edit ${esc(e.item)}">Edit</button>`;
   // Three steps, one tap each: green on (auto-debits) → yellow off but still saved for → grey cancelled → green
   const renewState = e => (isStopped(e) ? ['off', 'Cancelled, not counted', 'turn auto-renew back on'] : isManual(e) ? ['keep', 'Auto-renew off, still saving', 'mark as cancelled'] : ['on', 'Auto-renew on', 'turn off but keep saving']);
@@ -4663,9 +4664,8 @@ function renderSubs() {
     </div>
     <div class="subs-grid"><div class="subs-col">
     <div class="card">
-      <div class="card-head"><h3>Renews in the next 30 days</h3><span class="subtotals">${soon.filter(x => !x.trial).length ? inr(soon.filter(x => !x.trial).reduce((t, x) => t + (Number(x.e.amount) || 0), 0)) : ''}</span></div>
-      ${soon.length ? `<ul class="sub-list">${soon.map(x => soonRowHtml(x, true)).join('')}</ul>` : '<p class="empty">Nothing renews in the next 30 days.</p>'}
-      ${monthly.some(e => !dayOf(e)) ? `<p class="muted small" style="margin:0;padding:0 16px 12px">Add a day of the month to ${monthly.filter(e => !dayOf(e)).map(e => esc(e.item)).join(', ')} to see ${monthly.filter(e => !dayOf(e)).length === 1 ? 'it' : 'them'} here.</p>` : ''}
+      <div class="card-head"><h3>Yearly renewals, next 30 days</h3><span class="subtotals">${soon.filter(x => !x.trial).length ? inr(soon.filter(x => !x.trial).reduce((t, x) => t + (Number(x.e.amount) || 0), 0)) : ''}</span></div>
+      ${soon.length ? `<ul class="sub-list">${soon.map(x => soonRowHtml(x, true)).join('')}</ul>` : '<p class="empty">No yearly or quarterly renewals in the next 30 days. Monthly ones are in the Monthly box.</p>'}
     </div>
     ${review.length ? `<div class="card">
       <div class="card-head"><h3>Could cancel</h3><span class="subtotals">${review.length}</span></div>
