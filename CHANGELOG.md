@@ -183,3 +183,8 @@ A fresh start: this is the first published version. It includes:
 ## 2.19.0
 
 - Accounts: add a logo picture to each bank in Settings, Accounts. It shows beside the account name on Home, in headings and on the start page. Banks without one show their first letter in a colour.
+
+## 2.19.1
+
+- Accounts: Find logo. Type the bank website and the app fetches the logo the site uses (through Google's public site-icon service; only the website is sent). You can still choose your own picture.
+- Accounts: drag the ≡ handle to put accounts in your own order.

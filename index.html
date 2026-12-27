@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src https://api.github.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: https://www.google.com https://t1.gstatic.com; font-src 'self'; connect-src https://api.github.com https://www.google.com https://t1.gstatic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#191919" media="(prefers-color-scheme: dark)">
@@ -1210,6 +1210,10 @@ dialog { padding: 24px; border-radius: var(--radius); }
 .logo-btn { position: relative; display: inline-flex; padding: 3px; border: 1px dashed var(--line); border-radius: 8px; background: var(--raised, transparent); cursor: pointer; }
 .logo-btn .acc-logo { width: 30px; height: 30px; }
 .logo-plus { position: absolute; right: -6px; bottom: -6px; width: 16px; height: 16px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 11px; line-height: 16px; text-align: center; font-weight: 700; }
+.logo-find { display: flex; gap: 8px; margin-top: 6px; }
+.logo-find input { flex: 1; min-width: 0; }
+.logo-preview { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; }
+.logo-preview .acc-logo { width: 44px; height: 44px; }
 </style>
 </head>
 <body>
@@ -1440,6 +1444,21 @@ dialog { padding: 24px; border-radius: var(--radius); }
   </form>
 </dialog>
 
+<dialog id="dlg-logo" aria-labelledby="logo-title">
+  <h3 id="logo-title">Logo</h3>
+  <label>Bank website <span class="hint">Type the bank's website, for example bankname.com, and tap Find logo.</span>
+    <span class="logo-find"><input id="logo-site" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="bankname.com"><button type="button" class="btn" id="logo-find">Find logo</button></span>
+  </label>
+  <div class="logo-preview" id="logo-preview" hidden><span id="logo-preview-img"></span><span class="muted small" id="logo-preview-text"></span></div>
+  <p class="error" id="logo-error" role="alert"></p>
+  <p class="small" style="margin:4px 0 0"><button type="button" class="btn link small" id="logo-upload">Or choose a picture from this device</button></p>
+  <div class="dlg-foot">
+    <button type="button" class="btn danger" id="logo-remove" style="margin-right:auto" hidden>Remove logo</button>
+    <button type="button" class="btn" data-close>Cancel</button>
+    <button type="button" class="btn primary" id="logo-save" disabled>Save</button>
+  </div>
+</dialog>
+
 <dialog id="dlg-move" aria-labelledby="move-title">
   <h3 id="move-title">Move entry</h3>
   <p class="muted small" id="move-text"></p>
@@ -1491,7 +1510,7 @@ dialog { padding: 24px; border-radius: var(--radius); }
 <script>
 'use strict';
 
-const APP_VERSION = '2.19.0';
+const APP_VERSION = '2.19.1';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -3749,7 +3768,7 @@ function renderHome() {
       <div class="pay-line">
       <button type="button" class="tick pay-tick" data-action="tick-sent" data-id="${esc(id)}" aria-pressed="${sent}" aria-label="${sent ? 'Sent' : 'Mark as sent'}: ${esc(row.account.name)}">${TICK}</button>
       <button class="pay-row" data-action="toggle-account" data-id="${esc(id)}" aria-expanded="${isOpen}" aria-controls="pay-${esc(id)}">
-        ${row.account.logo ? `<span class="avatar avatar-logo" aria-hidden="true">${accountMark(row.account, 38)}</span>` : `<span class="avatar" style="background:${typeColor[row.account.type] || 'var(--muted)'}" aria-hidden="true">${esc(initial)}</span>`}
+        ${row.account.logo || row.account.logoUrl ? `<span class="avatar avatar-logo" aria-hidden="true">${accountMark(row.account, 38)}</span>` : `<span class="avatar" style="background:${typeColor[row.account.type] || 'var(--muted)'}" aria-hidden="true">${esc(initial)}</span>`}
         <span class="pay-text"><span class="pay-name">${esc(row.account.name)}</span>${row.account.role ? `<span class="pay-role">${esc(row.account.role)}</span>` : ''}</span>
         <span class="pay-amount">${money(row.total)}</span>
         <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
@@ -5164,6 +5183,7 @@ const ACC_COLORS = ['#2383E2', '#0F7B6C', '#D9730D', '#9065B0', '#C14C8A', '#448
 function accountMark(a, size = 18) {
   if (!a) return '';
   if (a.logo && /^data:image\/(png|jpeg|webp);base64,/.test(a.logo)) return `<img class="acc-logo" src="${a.logo}" width="${size}" height="${size}" alt="">`;
+  if (a.logoUrl && a.logoUrl.startsWith('https://www.google.com/s2/favicons?')) return `<img class="acc-logo" src="${esc(a.logoUrl)}" width="${size}" height="${size}" alt="" referrerpolicy="no-referrer">`;
   const name = String(a.name || '?').trim();
   // Same colours as the Home list: by account type, else one picked from the name
   const typeColor = { Spending: 'var(--seg-expense)', Savings: 'var(--seg-saving)', Sinking: 'var(--seg-left)' }[a.type];
@@ -5172,10 +5192,10 @@ function accountMark(a, size = 18) {
 }
 
 // Shrink a picked picture to a small square (fits inside, keeps its shape) so it stays tiny in the budget
-function logoFromFile(file) {
+function logoFromFile(file) { // a picked file or a downloaded picture
   return new Promise((resolve, reject) => {
     const fail = () => reject(new Error('That file is not a picture.'));
-    if (!/^image\//.test(file.type || '')) { fail(); return; }
+    if (file.type && !/^image\//.test(file.type)) { fail(); return; }
     const reader = new FileReader();
     reader.onerror = fail;
     reader.onload = () => {
@@ -5195,12 +5215,24 @@ function logoFromFile(file) {
   });
 }
 
+// The logo a bank's website shows, through Google's public site-icon service. Only the website you type is sent.
+const cleanSite = text => String(text || '').trim().toLowerCase().replace(/^[a-z]+:\/\//, '').replace(/^www\./, '').split(/[/?#\s]/)[0];
+const logoServiceUrl = site => `https://www.google.com/s2/favicons?domain=${encodeURIComponent(site)}&sz=128`;
+async function fetchSiteLogo(site) {
+  if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(site)) throw new Error('Type a website like bankname.com.');
+  let res;
+  try { res = await fetch(logoServiceUrl(site), { credentials: 'omit', referrerPolicy: 'no-referrer' }); }
+  catch { return { url: logoServiceUrl(site) }; } // the service blocked a copy; show it from there instead
+  if (!res.ok) throw new Error('No logo found for that website. Check the spelling, or choose a picture instead.');
+  return { data: await logoFromFile(await res.blob()) };
+}
+
 function accountsCard() {
   const transfers = new Map(summarize(S.data).accounts.map(row => [row.account.id, row.total]));
   const rows = S.data.accounts.map(a => `<tr data-id="${esc(a.id)}">
       <td data-label="Logo" class="logo-cell"><span class="logo-pick">
-        <button type="button" class="logo-btn" data-action="pick-logo" data-id="${esc(a.id)}" aria-label="${a.logo ? 'Change' : 'Add'} logo for ${esc(a.name)}" title="${a.logo ? 'Change logo' : 'Add logo'}">${accountMark(a, 30)}<span class="logo-plus" aria-hidden="true">${a.logo ? '✎' : '+'}</span></button>
-        ${a.logo ? `<button type="button" class="logo-remove" data-action="remove-logo" data-id="${esc(a.id)}" aria-label="Remove logo for ${esc(a.name)}" title="Remove logo">×</button>` : ''}
+        <button type="button" class="logo-btn" data-action="pick-logo" data-id="${esc(a.id)}" aria-label="${a.logo || a.logoUrl ? 'Change' : 'Add'} logo for ${esc(a.name)}" title="${a.logo || a.logoUrl ? 'Change logo' : 'Add logo'}">${accountMark(a, 30)}<span class="logo-plus" aria-hidden="true">${a.logo || a.logoUrl ? '✎' : '+'}</span></button>
+        ${a.logo || a.logoUrl ? `<button type="button" class="logo-remove" data-action="remove-logo" data-id="${esc(a.id)}" aria-label="Remove logo for ${esc(a.name)}" title="Remove logo">×</button>` : ''}
       </span></td>
       <td data-label="Name"><input aria-label="Account name" data-field="name" value="${esc(a.name)}"></td>
       <td data-label="Role"><input aria-label="Role" data-field="role" value="${esc(a.role)}"></td>
@@ -5749,22 +5781,55 @@ const actions = {
   'pick-logo'(id) {
     const a = S.data.accounts.find(x => x.id === id);
     if (!a) return;
-    const input = document.createElement('input');
-    input.type = 'file'; input.accept = 'image/*'; input.hidden = true;
-    document.body.appendChild(input); // some phones only open the picker for a file box on the page
-    input.onchange = async () => {
-      const file = input.files && input.files[0];
-      input.remove();
-      if (!file) return;
-      try { a.logo = await logoFromFile(file); render(); changed(); toast(`Logo added for ${a.name}.`); }
-      catch (err) { toast(err.message, true); }
+    let found = null;
+    const show = (html, text) => { $('logo-preview').hidden = !html; $('logo-preview-img').innerHTML = html || ''; $('logo-preview-text').textContent = text || ''; };
+    $('logo-title').textContent = `Logo for ${a.name}`;
+    $('logo-site').value = a.site || '';
+    $('logo-error').textContent = '';
+    $('logo-save').disabled = true;
+    $('logo-remove').hidden = !(a.logo || a.logoUrl);
+    show(a.logo || a.logoUrl ? accountMark(a, 44) : '', a.logo || a.logoUrl ? 'Current logo' : '');
+    const find = async () => {
+      const site = cleanSite($('logo-site').value);
+      $('logo-error').textContent = '';
+      $('logo-find').disabled = true; $('logo-find').textContent = 'Finding…';
+      try {
+        found = { ...await fetchSiteLogo(site), site };
+        show(accountMark({ logo: found.data, logoUrl: found.url, name: a.name }, 44), `Logo from ${site}`);
+        $('logo-save').disabled = false;
+      } catch (err) { found = null; $('logo-save').disabled = true; $('logo-error').textContent = err.message; }
+      $('logo-find').disabled = false; $('logo-find').textContent = 'Find logo';
     };
-    input.click();
+    $('logo-find').onclick = find;
+    $('logo-site').onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); find(); } };
+    $('logo-site').oninput = () => { $('logo-error').textContent = ''; };
+    $('logo-save').onclick = () => {
+      if (!found) return;
+      a.site = found.site;
+      if (found.data) { a.logo = found.data; delete a.logoUrl; } else { a.logoUrl = found.url; delete a.logo; }
+      $('dlg-logo').close(); render(); changed(); toast(`Logo added for ${a.name}.`);
+    };
+    $('logo-remove').onclick = () => { delete a.logo; delete a.logoUrl; $('dlg-logo').close(); render(); changed(); };
+    $('logo-upload').onclick = () => {
+      const input = document.createElement('input');
+      input.type = 'file'; input.accept = 'image/*'; input.hidden = true;
+      document.body.appendChild(input); // some phones only open the picker for a file box on the page
+      input.onchange = async () => {
+        const file = input.files && input.files[0];
+        input.remove();
+        if (!file) return;
+        try { found = { data: await logoFromFile(file), site: cleanSite($('logo-site').value) || a.site || '' }; show(accountMark({ logo: found.data, name: a.name }, 44), 'Your picture'); $('logo-save').disabled = false; $('logo-error').textContent = ''; }
+        catch (err) { $('logo-error').textContent = err.message; }
+      };
+      input.click();
+    };
+    $('dlg-logo').showModal();
+    if (!a.site) $('logo-site').focus();
   },
   'remove-logo'(id) {
     const a = S.data.accounts.find(x => x.id === id);
     if (!a) return;
-    delete a.logo; render(); changed();
+    delete a.logo; delete a.logoUrl; render(); changed();
   },
   'add-account'() {
     S.data.accounts.push({ id: newId('acc'), name: 'New account', role: '', type: 'Spending' });
