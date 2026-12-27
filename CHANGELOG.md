@@ -191,3 +191,7 @@ A fresh start: this is the first published version. It includes:
 ## 2.19.2
 
 - Logos: Choose a picture comes first, SVG pictures work, and white or empty edges around a picture are trimmed so the logo fills its spot.
+
+## 2.19.3
+
+- Headings and entries now appear in the same order everywhere (Home breakdowns, summary by heading, start of month, search, payment sources and exports): the order of the heading cards in Entries, and the order of entries inside each heading.

@@ -1515,7 +1515,7 @@ dialog { padding: 24px; border-radius: var(--radius); }
 <script>
 'use strict';
 
-const APP_VERSION = '2.19.2';
+const APP_VERSION = '2.19.3';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -3707,11 +3707,11 @@ function headingTree(entries, key) {
     if (!groups.has(entry.section)) groups.set(entry.section, []);
     groups.get(entry.section).push(entry);
   }
-  const order = S.data.sections.map(section => section.id).filter(id => groups.has(id));
+  const order = orderedSections().map(section => section.id).filter(id => groups.has(id));
   for (const id of groups.keys()) if (!order.includes(id)) order.push(id);
   return `<ul class="h-tree">${order.map(sectionId => {
     const section = S.data.sections.find(item => item.id === sectionId);
-    const list = groups.get(sectionId);
+    const list = orderInHeading(groups.get(sectionId));
     const id = `${key}:${sectionId}`;
     const isOpen = S.open.has(id);
     const monthly = list.reduce((total, e) => total + monthlyEquivalent(e), 0);
@@ -3792,7 +3792,7 @@ function renderHome() {
   // summarize() and Total to transfer are unchanged.
   const accountIds = new Set(S.data.accounts.map(a => a.id));
   const kindOf = id => (S.data.sections.find(section => section.id === id) || {}).kind;
-  const counted = S.data.entries.filter(e => accountIds.has(e.account) && counts(e));
+  const counted = inEntriesOrder(S.data.entries.filter(e => accountIds.has(e.account) && counts(e)));
   const asideEntries = counted.filter(e => e.setAside);
   const expenseEntries = counted.filter(e => !e.setAside && kindOf(e.section) !== 'savings');
   const savingEntries = counted.filter(e => !e.setAside && kindOf(e.section) === 'savings');
@@ -3844,7 +3844,7 @@ function renderHome() {
     </div>` : '';
 
   // Per-heading rows for the summary table, from a list of entries
-  const rowsFor = list => S.data.sections.map(section => {
+  const rowsFor = list => orderedSections().map(section => {
     const items = list.filter(e => e.section === section.id);
     const monthly = monthlyOf(items);
     return { section, count: items.length, monthly, yearly: monthly * 12 };
@@ -4054,7 +4054,7 @@ function yearStripHtml(year, pick) {
 
 // Home: bills coming up in the next 3 months, and whether each account will have enough
 function billsHtml() {
-  const dated = S.data.entries.filter(e => hasDue(e) && counts(e) && S.data.accounts.some(a => a.id === e.account));
+  const dated = inEntriesOrder(S.data.entries.filter(e => hasDue(e) && counts(e) && S.data.accounts.some(a => a.id === e.account)));
   const accountName = id => (S.data.accounts.find(a => a.id === id) || {}).name || '';
   if (!dated.length) {
     return `<div class="card"><div class="card-head"><h3>Coming up</h3></div>
@@ -4076,7 +4076,7 @@ function billsHtml() {
      share, including in its due month, because it is saved up and paid from what is saved;
      a one-time expense in its month; set-aside entries at their monthly share. Bills due that
      month are listed and noted as paid from savings, but not added again. */
-  const live = S.data.entries.filter(e => counts(e) && S.data.accounts.some(a => a.id === e.account));
+  const live = inEntriesOrder(S.data.entries.filter(e => counts(e) && S.data.accounts.some(a => a.id === e.account)));
   const undated = live.filter(e => (e.frequency === 'Yearly' || e.frequency === 'Quarterly') && !dueMonths(e).length);
   const neededHtml = (due, m) => {
     const n = monthNeed(m);
@@ -4281,7 +4281,7 @@ function sharesSaved(e, m) {
 //   transfer = needed - fromSaved   (what goes from salary)
 //   fromSaved = bills due (full) - their monthly shares   (saved in earlier months)
 function monthNeed(m) {
-  const live = S.data.entries.filter(e => counts(e) && S.data.accounts.some(a => a.id === e.account));
+  const live = inEntriesOrder(S.data.entries.filter(e => counts(e) && S.data.accounts.some(a => a.id === e.account)));
   const isSaving = e => (S.data.sections.find(section => section.id === e.section) || {}).kind === 'savings';
   const recurring = e => !e.setAside && (e.frequency === 'Yearly' || e.frequency === 'Quarterly');
   const isDue = e => hasDue(e) && isDueIn(e, m);
@@ -4308,7 +4308,7 @@ function renderStartMonth() {
   const kindOf = id => (S.data.sections.find(section => section.id === id) || {}).kind;
   const short = key => MONTHS[key - 1].slice(0, 3);
   const rows = S.data.accounts.map(account => {
-    const entries = S.data.entries.filter(e => e.account === account.id && counts(e));
+    const entries = inEntriesOrder(S.data.entries.filter(e => e.account === account.id && counts(e)));
     const sumOf = list => list.reduce((total, e) => total + (Number(e.amount) || 0), 0);
     const monthly = entries.filter(e => e.frequency === 'Monthly');
     const spend = [
@@ -4622,7 +4622,7 @@ function handlePaidByChange() {
 function sourcesCardHtml(live) {
   const list = paySources();
   const rows = list.map(src => {
-    const subs = S.data.entries.filter(e => e.paySource === src.id); // every entry paid from it, not only subscriptions
+    const subs = inEntriesOrder(S.data.entries.filter(e => e.paySource === src.id)); // every entry paid from it, not only subscriptions
     const on = subs.filter(counts);
     const month = on.reduce((t, e) => t + monthlyEquivalent(e), 0);
     return `<li class="sub-row src-row">
@@ -4821,7 +4821,7 @@ addEventListener('resize', () => { if (S.page === 'subs') fitSubs(); });
 
 // Entries: every dated payment in the next 30 days, soonest first
 function entriesSoonHtml() {
-  const live = S.data.entries.filter(e => counts(e) && S.data.accounts.some(a => a.id === e.account) && (dayOf(e) || hasDue(e) || e.trialEnd));
+  const live = inEntriesOrder(S.data.entries.filter(e => counts(e) && S.data.accounts.some(a => a.id === e.account) && (dayOf(e) || hasDue(e) || e.trialEnd)));
   const soon = upcomingPayments(live, 30);
   if (!soon.length) return '';
   const open = S.open.has('entries-soon');
@@ -4840,6 +4840,26 @@ function orderedSections() {
   const order = Array.isArray(S.data.settings.headingOrder) ? S.data.settings.headingOrder : [];
   const rank = id => { const i = order.indexOf(id); return i < 0 ? order.length : i; };
   return S.data.sections.map((sec, i) => [sec, i]).sort((a, b) => rank(a[0].id) - rank(b[0].id) || a[1] - b[1]).map(([sec]) => sec);
+}
+
+// Entries inside one heading in the order shown on that heading's page:
+// your dragged order once you have one, otherwise active first, then paused, then cancelled
+function orderInHeading(list) {
+  return list.some(e => Number.isFinite(e.order))
+    ? [...list].sort((a, b) => (Number.isFinite(a.order) ? a.order : 1e9) - (Number.isFinite(b.order) ? b.order : 1e9))
+    : [...list].sort((a, b) => renewRank(a) - renewRank(b));
+}
+
+// Any list of entries in the Entries tab's order: headings as arranged, then each heading's own order
+function inEntriesOrder(list) {
+  const out = [];
+  const seen = new Set();
+  for (const section of orderedSections()) {
+    const items = list.filter(e => e.section === section.id);
+    items.forEach(e => seen.add(e));
+    out.push(...orderInHeading(items));
+  }
+  return out.concat(list.filter(e => !seen.has(e)));
 }
 
 function renderEntries() {
@@ -4874,7 +4894,7 @@ function showSearch() {
   $('entry-headings').hidden = Boolean(query);
   if (!query) { $('entry-results').innerHTML = ''; return; }
   const name = (list, id) => (list.find(x => x.id === id) || {}).name || '';
-  const found = S.data.entries.filter(e => [e.item, e.notes, name(S.data.sections, e.section), name(S.data.accounts, e.account)]
+  const found = inEntriesOrder(S.data.entries).filter(e => [e.item, e.notes, name(S.data.sections, e.section), name(S.data.accounts, e.account)]
     .some(text => String(text || '').toLowerCase().includes(query)));
   $('entry-results').innerHTML = `<div class="card">
       <div class="card-head"><h3>${found.length === 1 ? '1 entry found' : `${found.length} entries found`}</h3></div>
@@ -4898,9 +4918,7 @@ function renderHeading() {
   const entries = S.data.entries.filter(e => e.section === section.id);
   const monthly = entries.reduce((total, e) => total + monthlyEquivalent(e), 0);
   // Your own order once you have dragged rows; before that, active first, then paused, then cancelled
-  const ordered = entries.some(e => Number.isFinite(e.order))
-    ? [...entries].sort((a, b) => (Number.isFinite(a.order) ? a.order : 1e9) - (Number.isFinite(b.order) ? b.order : 1e9))
-    : [...entries].sort((a, b) => renewRank(a) - renewRank(b));
+  const ordered = orderInHeading(entries);
   const canDrag = entries.length > 1;
   const rows = ordered.map(e => `<tr data-id="${esc(e.id)}"${isStopped(e) ? ' class="is-off"' : ''}>
       <td class="title">${esc(e.item)}${e.setAside ? '<span class="aside-tag">Set aside</span>' : ''}${isSub(e) && !isRenewOff(e) ? '<span class="sub-tag">Subscription</span>' : ''}${isStopped(e) ? '<span class="off-tag">Cancelled</span>' : isManual(e) ? '<span class="manual-tag">Pay it yourself</span>' : ''}${e.review ? '<span class="review-tag">Thinking of cancelling</span>' : ''}${e.unused ? '<span class="review-tag">Not used lately</span>' : ''}${e.trialEnd && counts(e) && new Date(e.trialEnd + 'T00:00:00') >= startOfDay(new Date()) ? `<span class="trial-tag">Trial until ${esc(fmtDay(new Date(e.trialEnd + 'T00:00:00')))}</span>` : ''}</td>
@@ -5495,7 +5513,7 @@ function exportTables(what) {
   const accountOf = id => S.data.accounts.find(account => account.id === id);
   const groupOf = e => (e.setAside ? 'Set aside' : (sectionOf(e.section) || {}).kind === 'savings' ? 'Savings and investments' : 'Expenses');
   const round = n => Math.round(n * 100) / 100;
-  const counted = S.data.entries.filter(e => accountOf(e.account) && counts(e));
+  const counted = inEntriesOrder(S.data.entries.filter(e => accountOf(e.account) && counts(e)));
   const monthlyFor = group => round(counted.filter(e => groupOf(e) === group).reduce((t, e) => t + monthlyEquivalent(e), 0));
   const tables = {
     overview: () => ({
@@ -5514,7 +5532,7 @@ function exportTables(what) {
     entries: () => ({
       title: 'Entries',
       columns: ['Heading', 'Group', 'Item', 'Amount', 'How often', 'Due month', 'Per month', 'Per year', 'Account', 'Notes'],
-      rows: S.data.entries.map(e => [
+      rows: inEntriesOrder(S.data.entries).map(e => [
         (sectionOf(e.section) || {}).name || 'No heading', groupOf(e), e.item, Number(e.amount) || 0, e.frequency,
         dueText(e), round(monthlyEquivalent(e)), round(monthlyEquivalent(e) * 12), (accountOf(e.account) || {}).name || 'Deleted account', e.notes || ''
       ])
@@ -5522,7 +5540,7 @@ function exportTables(what) {
     headings: () => {
       const rows = [];
       for (const group of ['Expenses', 'Savings and investments', 'Set aside']) {
-        for (const section of S.data.sections) {
+        for (const section of orderedSections()) {
           const items = counted.filter(e => e.section === section.id && groupOf(e) === group);
           if (!items.length) continue;
           const monthly = items.reduce((t, e) => t + monthlyEquivalent(e), 0);
