@@ -167,3 +167,7 @@ A fresh start: this is the first published version. It includes:
 ## 2.17.2
 
 - Move entry: choose "+ Create new heading…" to make a new heading and move the entry into it in one step.
+
+## 2.18.0
+
+- Entries: each heading card has a ≡ handle in its top-right corner. Drag it to put the headings in your own order.

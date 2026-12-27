@@ -1188,6 +1188,13 @@ dialog { padding: 24px; border-radius: var(--radius); }
 .btn.icon-btn { width: 38px; min-width: 38px; height: 38px; min-height: 38px; padding: 0; vertical-align: top; display: inline-flex; align-items: center; justify-content: center; }
 .btn.icon-del { color: var(--bad, #E03E3E); }
 @media (hover: hover) { .btn.icon-del:hover { background: rgba(224, 62, 62, .1); } }
+
+/* Heading cards: a drag handle in the top-right corner */
+.h-cell { position: relative; display: flex; }
+.h-cell > .h-block { flex: 1; width: 100%; padding-right: 44px; }
+.h-cell > .h-drag { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; }
+.drag-grid > .dragging { z-index: 5; }
+.drag-grid > .dragging > .h-block { box-shadow: var(--pop-shadow, 0 8px 24px rgba(0,0,0,.18)); }
 </style>
 </head>
 <body>
@@ -1469,7 +1476,7 @@ dialog { padding: 24px; border-radius: var(--radius); }
 <script>
 'use strict';
 
-const APP_VERSION = '2.17.2';
+const APP_VERSION = '2.18.0';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -4797,17 +4804,18 @@ function orderedSections() {
 }
 
 function renderEntries() {
+  const many = S.data.sections.length > 1;
   const blocks = orderedSections().map(section => {
     const entries = S.data.entries.filter(e => e.section === section.id);
     const monthly = entries.reduce((total, e) => total + monthlyEquivalent(e), 0);
-    return `<button class="h-block" data-action="open-heading" data-id="${esc(section.id)}">
+    return `<div class="h-cell" data-id="${esc(section.id)}"><button class="h-block" data-action="open-heading" data-id="${esc(section.id)}">
         <span class="sec-title h-block-title"><span>${esc(section.name)}</span><span class="h-count">${entries.length}</span></span>
         ${kindTag(section)}
         <span class="h-block-value">${inr(monthly)}<span> a month</span></span>
         <span class="h-block-year">${inr(monthly * 12)} a year</span>
-      </button>`;
+      </button>${many ? `<button type="button" class="drag-handle h-drag" aria-label="Drag to move ${esc(section.name)}" title="Drag to reorder"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 6h12M4 10h12M4 14h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>` : ''}</div>`;
   }).join('');
-  const cards = blocks ? `<div class="h-grid">${blocks}</div>` : '';
+  const cards = blocks ? `<div class="h-grid drag-list drag-grid" data-kind="headings">${blocks}</div>` : '';
   $('page').innerHTML = `
     <div class="page-head"><h2>Entries</h2><button class="btn primary" data-action="add-section">Add heading</button></div>
     ${!S.data.accounts.length ? '<div class="notice">Add an account in Settings, under Accounts, before adding entries.</div>' : ''}
@@ -4889,33 +4897,48 @@ function renderHeading() {
     </div>`;
 }
 
-/* Drag the ≡ handle to move a row up or down; works with mouse and touch */
+/* Drag the ≡ handle to move a row (or a heading card) to a new place; works with mouse and touch */
 function setupRowDrag() {
   let drag = null;
-  const rowsOf = list => [...list.children];
+  const itemsOf = list => [...list.children];
+  const itemOf = (el, list) => { while (el && el.parentElement !== list) el = el.parentElement; return el; };
   document.addEventListener('pointerdown', event => {
     const handle = event.target.closest('.drag-handle');
     if (!handle || event.button > 0) return;
-    const row = handle.closest('tr'), list = row && row.parentElement;
-    if (!list || !list.classList.contains('drag-list')) return;
+    const list = handle.closest('.drag-list');
+    const item = list && itemOf(handle, list);
+    if (!item) return;
     event.preventDefault();
+    event.stopPropagation();
     handle.setPointerCapture(event.pointerId);
-    const before = rowsOf(list).map(r => r.dataset.id).join();
-    drag = { handle, row, list, before, grab: event.clientY - row.getBoundingClientRect().top, y: event.clientY };
-    row.classList.add('dragging');
+    const box = item.getBoundingClientRect();
+    drag = { item, list, grid: list.classList.contains('drag-grid'), before: itemsOf(list).map(r => r.dataset.id).join(),
+      gx: event.clientX - box.left, gy: event.clientY - box.top, x: event.clientX, y: event.clientY };
+    item.classList.add('dragging');
     list.classList.add('is-dragging');
   });
   const place = () => {
-    const { row, list, y, grab } = drag;
-    row.style.transform = '';
-    const others = rowsOf(list).filter(r => r !== row);
-    const next = others.find(r => { const b = r.getBoundingClientRect(); return y < b.top + b.height / 2; });
-    if (next) { if (row.nextElementSibling !== next) list.insertBefore(row, next); }
-    else if (list.lastElementChild !== row) list.appendChild(row);
-    row.style.transform = `translateY(${y - grab - row.getBoundingClientRect().top}px)`;
+    const { item, list, x, y, gx, gy, grid } = drag;
+    item.style.transform = '';
+    const others = itemsOf(list).filter(r => r !== item);
+    if (grid) {
+      // Cards: drop on the card under the finger
+      const target = others.find(r => { const b = r.getBoundingClientRect(); return x >= b.left && x <= b.right && y >= b.top && y <= b.bottom; });
+      if (target) {
+        const all = itemsOf(list);
+        if (all.indexOf(target) > all.indexOf(item)) list.insertBefore(item, target.nextElementSibling); else list.insertBefore(item, target);
+      }
+    } else {
+      const next = others.find(r => { const b = r.getBoundingClientRect(); return y < b.top + b.height / 2; });
+      if (next) { if (item.nextElementSibling !== next) list.insertBefore(item, next); }
+      else if (list.lastElementChild !== item) list.appendChild(item);
+    }
+    const box = item.getBoundingClientRect();
+    item.style.transform = `translate(${grid ? x - gx - box.left : 0}px, ${y - gy - box.top}px)`;
   };
   document.addEventListener('pointermove', event => {
-    if (!drag || event.pointerId === undefined) return;
+    if (!drag) return;
+    drag.x = event.clientX;
     drag.y = event.clientY;
     // Scroll the page when dragging near the top or bottom edge
     const edge = 70;
@@ -4925,14 +4948,19 @@ function setupRowDrag() {
   });
   const finish = () => {
     if (!drag) return;
-    const { row, list, before } = drag;
+    const { item, list, before } = drag;
     drag = null;
-    row.style.transform = '';
-    row.classList.remove('dragging');
+    item.style.transform = '';
+    item.classList.remove('dragging');
     list.classList.remove('is-dragging');
-    const ids = rowsOf(list).map(r => r.dataset.id);
+    // A click fires after the drop; keep it from opening the card
+    const stop = e => { e.stopPropagation(); e.preventDefault(); };
+    document.addEventListener('click', stop, { capture: true, once: true });
+    setTimeout(() => document.removeEventListener('click', stop, { capture: true }), 50);
+    const ids = itemsOf(list).map(r => r.dataset.id);
     if (ids.join() === before) return;
-    ids.forEach((id, i) => { const e = S.data.entries.find(x => x.id === id); if (e) e.order = i; });
+    if (list.dataset.kind === 'headings') S.data.settings.headingOrder = ids;
+    else ids.forEach((id, i) => { const e = S.data.entries.find(x => x.id === id); if (e) e.order = i; });
     changed();
     if (navigator.vibrate) navigator.vibrate(8);
   };
