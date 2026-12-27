@@ -195,3 +195,7 @@ A fresh start: this is the first published version. It includes:
 ## 2.19.3
 
 - Headings and entries now appear in the same order everywhere (Home breakdowns, summary by heading, start of month, search, payment sources and exports): the order of the heading cards in Entries, and the order of entries inside each heading.
+
+## 2.19.4
+
+- Money needed this month: under the total, in green, the part actually paid out this month (monthly expenses, savings and investments, one-time and bills due). The rest is only put away for later.

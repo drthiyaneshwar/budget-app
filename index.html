@@ -315,6 +315,7 @@ main { max-width: 1040px; margin: 0 auto; padding: 24px 16px; }
 .need-line, .need-total, .need-aside { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; }
 .need-line { color: var(--muted); }
 .need-from { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; color: var(--aside); font-weight: 600; }
+.need-out { text-align: right; color: var(--good); font-size: .8rem; font-weight: 600; margin: -2px 0 6px; font-variant-numeric: tabular-nums; }
 .need-total { margin-top: 4px; padding-top: 6px; border-top: 1px solid var(--line); font-size: .9375rem; }
 .need-aside { color: var(--aside); font-weight: 600; }
 .need-line.need-invest { color: var(--sav); font-weight: 600; }
@@ -1515,7 +1516,7 @@ dialog { padding: 24px; border-radius: var(--radius); }
 <script>
 'use strict';
 
-const APP_VERSION = '2.19.3';
+const APP_VERSION = '2.19.4';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -4089,6 +4090,7 @@ function billsHtml() {
         ${n.laterShares ? `<div class="need-line"><span>Saving for bills due later, monthly share</span><span>${inr(n.laterShares)}</span></div>` : ''}
         ${n.aside ? `<div class="need-line"><span>Set aside, monthly share</span><span>${inr(n.aside)}</span></div>` : ''}
         <div class="need-total"><span>Total needed</span><strong>${inr(n.needed)}</strong></div>
+        ${n.laterShares + n.aside >= 1 ? `<div class="need-out" title="Monthly expenses, savings and investments, one-time and bills due this month. The rest is only put away in your own accounts for later."><span>(${inr(n.regular + n.invest + n.once + n.dueFull)} paid out this month)</span></div>` : ''}
         ${n.fromSaved >= 1 ? `<div class="need-from"><span>From this month's transfer</span><span>${inr(n.transfer)}</span></div>
         <div class="need-from"><span>From money saved earlier for the bills due</span><span>${inr(n.fromSaved)}</span></div>` : ''}
       </div>` };
