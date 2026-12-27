@@ -154,3 +154,8 @@ A fresh start: this is the first published version. It includes:
 ## 2.16.1
 
 - Subscriptions: Monthly plans also shows its cost a year, like Yearly plans.
+
+## 2.17.0
+
+- Headings: drag the ≡ handle at the right of an entry to move it up or down. Your order is kept on every device.
+- Delete buttons in lists are now a red bin icon.

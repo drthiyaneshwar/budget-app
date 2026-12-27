@@ -1172,6 +1172,21 @@ dialog { padding: 24px; border-radius: var(--radius); }
 .state-list .sl-amt strong { color: var(--text); font-size: .95rem; }
 .state-list .sl-off .sl-amt strong { color: var(--good); }
 .state-list .sl-none { opacity: .55; }
+
+/* Drag handle (≡) to reorder rows */
+.drag-cell { width: 1%; padding-left: 0 !important; text-align: right; }
+.drag-handle { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; }
+.drag-handle:active { cursor: grabbing; }
+@media (hover: hover) { .drag-handle:hover { background: var(--hover); color: var(--text); } }
+.drag-list tr.dragging { position: relative; z-index: 5; background: var(--bg); box-shadow: var(--pop-shadow, 0 6px 20px rgba(0,0,0,.15)); border-radius: 8px; }
+.drag-list.is-dragging { -webkit-user-select: none; user-select: none; }
+.drag-list.is-dragging tr:not(.dragging) { transition: none; }
+@media (max-width: 760px) {
+  .stack.has-drag tr { position: relative; padding-right: 52px; }
+  .stack td.drag-cell { position: absolute; top: 8px; right: 8px; width: auto; padding: 0; }
+}
+.btn.icon-del { width: 38px; min-width: 38px; height: 38px; min-height: 38px; padding: 0; vertical-align: top; color: var(--bad, #E03E3E); display: inline-flex; align-items: center; justify-content: center; }
+@media (hover: hover) { .btn.icon-del:hover { background: rgba(224, 62, 62, .1); } }
 </style>
 </head>
 <body>
@@ -1448,7 +1463,7 @@ dialog { padding: 24px; border-radius: var(--radius); }
 <script>
 'use strict';
 
-const APP_VERSION = '2.16.1';
+const APP_VERSION = '2.17.0';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -3465,7 +3480,7 @@ function renderEarnings() {
           <span class="earn-day"><span>${esc(logLabel(day))}</span><span class="muted small">${esc(typeName(day.type))} · ${Number(day.reads) === 1 ? '1 read' : `${Number(day.reads) || 0} reads`}</span></span>
           <span class="earn-amt"><strong class="num">${inr(netOf(day))}</strong>${Number(day.tds) ? `<span class="muted small">${inr(Number(day.amount) || 0)} less ${Number(day.tds)}% TDS</span>` : ''}</span>
           <span class="earn-btns"><button type="button" class="btn" data-action="edit-day" data-id="${esc(day.id)}" aria-label="Edit ${esc(logLabel(day))}">Edit</button>
-          <button type="button" class="btn danger" data-action="delete-day" data-id="${esc(day.id)}" aria-label="Delete ${esc(logLabel(day))}">Delete</button></span>
+          <button type="button" class="btn danger icon-del" data-action="delete-day" data-id="${esc(day.id)}" aria-label="Delete ${esc(logLabel(day))}" title="Delete"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><path d="M3.5 5.5h13M8 5.5V4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M5.2 5.5l.7 10.1A1.5 1.5 0 0 0 7.4 17h5.2a1.5 1.5 0 0 0 1.5-1.4l.7-10.1M8.3 8.5v5.5M11.7 8.5v5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span>
         </li>`).join('')}</ul>` : '<p class="empty">Work you add appears here.</p>',
     types: () => `<div id="earn-types">
       <div class="btn-row sec-actions"><button type="button" class="btn" data-action="add-work-type">Add type</button></div>
@@ -3477,7 +3492,7 @@ function renderEarnings() {
           <td data-label="Pay per read (₹)">${t.fixed ? `<input aria-label="Pay per read" data-wt="rate" type="number" inputmode="decimal" min="0" step="any" value="${esc(t.rate ?? '')}">` : '<span class="muted small">Asked when adding</span>'}</td>
           <td data-label="Paid after (months)"><input aria-label="Paid after months" data-wt="delay" type="number" inputmode="numeric" min="0" max="12" step="1" value="${esc(t.delay ?? 1)}"></td>
           <td data-label="TDS deducted (%)"><input aria-label="TDS deducted percent" data-wt="tds" type="number" inputmode="decimal" min="0" max="100" step="any" placeholder="0" value="${esc(t.tds || '')}"></td>
-          <td class="actions"><button type="button" class="btn danger" data-action="delete-work-type" data-id="${esc(t.id)}" aria-label="Delete ${esc(t.name)}">Delete</button></td>
+          <td class="actions"><button type="button" class="btn danger icon-del" data-action="delete-work-type" data-id="${esc(t.id)}" aria-label="Delete ${esc(t.name)}" title="Delete"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><path d="M3.5 5.5h13M8 5.5V4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M5.2 5.5l.7 10.1A1.5 1.5 0 0 0 7.4 17h5.2a1.5 1.5 0 0 0 1.5-1.4l.7-10.1M8.3 8.5v5.5M11.7 8.5v5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></td>
         </tr>`).join('')}</tbody>
       </table>` : '<p class="empty">Add a work type to start, for example one paid a fixed amount per read, or one where you enter the pay each time.</p>'}
       <p class="small muted" style="margin:0;padding:10px 16px 14px">TDS is taken off the bill before it is paid, so expected income shows the amount after TDS. Changing a rate, delay or TDS affects new work only; work already logged keeps its amount, pay month and TDS.</p>
@@ -4829,7 +4844,12 @@ function renderHeading() {
   };
   const entries = S.data.entries.filter(e => e.section === section.id);
   const monthly = entries.reduce((total, e) => total + monthlyEquivalent(e), 0);
-  const rows = [...entries].sort((a, b) => renewRank(a) - renewRank(b)).map(e => `<tr${isStopped(e) ? ' class="is-off"' : ''}>
+  // Your own order once you have dragged rows; before that, active first, then paused, then cancelled
+  const ordered = entries.some(e => Number.isFinite(e.order))
+    ? [...entries].sort((a, b) => (Number.isFinite(a.order) ? a.order : 1e9) - (Number.isFinite(b.order) ? b.order : 1e9))
+    : [...entries].sort((a, b) => renewRank(a) - renewRank(b));
+  const canDrag = entries.length > 1;
+  const rows = ordered.map(e => `<tr data-id="${esc(e.id)}"${isStopped(e) ? ' class="is-off"' : ''}>
       <td class="title">${esc(e.item)}${e.setAside ? '<span class="aside-tag">Set aside</span>' : ''}${isSub(e) && !isRenewOff(e) ? '<span class="sub-tag">Subscription</span>' : ''}${isStopped(e) ? '<span class="off-tag">Cancelled</span>' : isManual(e) ? '<span class="manual-tag">Pay it yourself</span>' : ''}${e.review ? '<span class="review-tag">Thinking of cancelling</span>' : ''}${e.unused ? '<span class="review-tag">Not used lately</span>' : ''}${e.trialEnd && counts(e) && new Date(e.trialEnd + 'T00:00:00') >= startOfDay(new Date()) ? `<span class="trial-tag">Trial until ${esc(fmtDay(new Date(e.trialEnd + 'T00:00:00')))}</span>` : ''}</td>
       <td class="num" data-label="Amount">${inr(e.amount)}</td>
       <td data-label="How often"><span><span class="freq-tag ${{ Yearly: 'yearly', Quarterly: 'quarterly', 'One time': 'once' }[e.frequency] || ''}">${esc(e.frequency)}</span>${whenText(e) ? `<span class="muted small"> · ${esc(whenText(e))}</span>` : ''}${['Yearly', 'Quarterly'].includes(e.frequency) ? `<span class="per-month">${inr(monthlyEquivalent(e))} a month</span>` : ''}</span></td>
@@ -4838,8 +4858,9 @@ function renderHeading() {
       <td class="actions">
         <button class="btn" data-action="edit-entry" data-id="${esc(e.id)}" aria-label="Edit ${esc(e.item)}">Edit</button>
         ${S.data.sections.length > 1 ? `<button class="btn" data-action="move-entry" data-id="${esc(e.id)}" aria-label="Move ${esc(e.item)} to another heading">Move</button>` : ''}
-        <button class="btn danger" data-action="delete-entry" data-id="${esc(e.id)}" aria-label="Delete ${esc(e.item)}">Delete</button>
+        <button class="btn danger icon-del" data-action="delete-entry" data-id="${esc(e.id)}" aria-label="Delete ${esc(e.item)}" title="Delete"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><path d="M3.5 5.5h13M8 5.5V4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M5.2 5.5l.7 10.1A1.5 1.5 0 0 0 7.4 17h5.2a1.5 1.5 0 0 0 1.5-1.4l.7-10.1M8.3 8.5v5.5M11.7 8.5v5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </td>
+      ${canDrag ? `<td class="drag-cell"><button type="button" class="drag-handle" aria-label="Drag to move ${esc(e.item)} up or down" title="Drag to reorder"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 6h12M4 10h12M4 14h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></td>` : ''}
     </tr>`).join('');
   $('page').innerHTML = `
     <button type="button" class="btn link back-link" data-action="close-heading">‹ Back to Entries</button>
@@ -4855,11 +4876,62 @@ function renderHeading() {
       <button class="btn danger" data-action="delete-section" data-id="${esc(section.id)}">Delete heading</button>
     </div>
     <div class="card">
-      ${entries.length ? `<table class="stack">
-        <thead><tr><th>Item</th><th class="num">Amount</th><th>How often</th><th>Account</th><th>Notes</th><th><span hidden>Actions</span></th></tr></thead>
-        <tbody>${rows}</tbody>
+      ${entries.length ? `<table class="stack${canDrag ? ' has-drag' : ''}">
+        <thead><tr><th>Item</th><th class="num">Amount</th><th>How often</th><th>Account</th><th>Notes</th><th><span hidden>Actions</span></th>${canDrag ? '<th><span hidden>Reorder</span></th>' : ''}</tr></thead>
+        <tbody class="drag-list">${rows}</tbody>
       </table>` : '<p class="empty">No entries under this heading yet. Use Add entry.</p>'}
     </div>`;
+}
+
+/* Drag the ≡ handle to move a row up or down; works with mouse and touch */
+function setupRowDrag() {
+  let drag = null;
+  const rowsOf = list => [...list.children];
+  document.addEventListener('pointerdown', event => {
+    const handle = event.target.closest('.drag-handle');
+    if (!handle || event.button > 0) return;
+    const row = handle.closest('tr'), list = row && row.parentElement;
+    if (!list || !list.classList.contains('drag-list')) return;
+    event.preventDefault();
+    handle.setPointerCapture(event.pointerId);
+    const before = rowsOf(list).map(r => r.dataset.id).join();
+    drag = { handle, row, list, before, grab: event.clientY - row.getBoundingClientRect().top, y: event.clientY };
+    row.classList.add('dragging');
+    list.classList.add('is-dragging');
+  });
+  const place = () => {
+    const { row, list, y, grab } = drag;
+    row.style.transform = '';
+    const others = rowsOf(list).filter(r => r !== row);
+    const next = others.find(r => { const b = r.getBoundingClientRect(); return y < b.top + b.height / 2; });
+    if (next) { if (row.nextElementSibling !== next) list.insertBefore(row, next); }
+    else if (list.lastElementChild !== row) list.appendChild(row);
+    row.style.transform = `translateY(${y - grab - row.getBoundingClientRect().top}px)`;
+  };
+  document.addEventListener('pointermove', event => {
+    if (!drag || event.pointerId === undefined) return;
+    drag.y = event.clientY;
+    // Scroll the page when dragging near the top or bottom edge
+    const edge = 70;
+    if (event.clientY < edge) window.scrollBy(0, -12);
+    else if (event.clientY > innerHeight - edge) window.scrollBy(0, 12);
+    place();
+  });
+  const finish = () => {
+    if (!drag) return;
+    const { row, list, before } = drag;
+    drag = null;
+    row.style.transform = '';
+    row.classList.remove('dragging');
+    list.classList.remove('is-dragging');
+    const ids = rowsOf(list).map(r => r.dataset.id);
+    if (ids.join() === before) return;
+    ids.forEach((id, i) => { const e = S.data.entries.find(x => x.id === id); if (e) e.order = i; });
+    changed();
+    if (navigator.vibrate) navigator.vibrate(8);
+  };
+  document.addEventListener('pointerup', finish);
+  document.addEventListener('pointercancel', finish);
 }
 
 function openEntryDialog(entry, sectionId) {
@@ -5045,7 +5117,7 @@ function accountsCard() {
       <td data-label="Type"><select aria-label="Type" data-field="type">${options(ACCOUNT_TYPES, a.type)}</select></td>
       <td class="num" data-label="Per month">${inr(transfers.get(a.id))}${a.id === asideAccount() ? '<span class="aside-tag">Set aside</span>' : ''}</td>
       <td data-label="Balance today"><input aria-label="Balance today in ${esc(a.name)}" data-field="balance" type="number" inputmode="decimal" step="any" placeholder="Optional" value="${esc(a.balance ?? '')}">${a.balanceDate ? `<span class="hint">Updated ${esc(new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' }).format(new Date(a.balanceDate)))}</span>` : ''}</td>
-      <td class="actions"><button class="btn danger" data-action="delete-account" data-id="${esc(a.id)}" aria-label="Delete ${esc(a.name)}">Delete</button></td>
+      <td class="actions"><button class="btn danger icon-del" data-action="delete-account" data-id="${esc(a.id)}" aria-label="Delete ${esc(a.name)}" title="Delete"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><path d="M3.5 5.5h13M8 5.5V4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M5.2 5.5l.7 10.1A1.5 1.5 0 0 0 7.4 17h5.2a1.5 1.5 0 0 0 1.5-1.4l.7-10.1M8.3 8.5v5.5M11.7 8.5v5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></td>
     </tr>`).join('');
   const count = S.data.accounts.length;
   return `<div class="card">
@@ -5081,7 +5153,7 @@ function incomeSourcesHtml() {
         <td><input aria-label="Income source name" data-field="name" value="${esc(source.name)}" placeholder="For example, salary"></td>
         <td><input aria-label="Amount a month for ${esc(source.name)}" data-field="amount" type="number" inputmode="decimal" min="0" step="any" value="${esc(source.amount)}"></td>
         <td class="tds-cell"><input aria-label="TDS percent for ${esc(source.name)}" data-field="tds" type="number" inputmode="decimal" min="0" max="100" step="any" placeholder="%" value="${esc(source.tds || '')}"></td>
-        <td class="actions"><button type="button" class="btn danger" data-action="delete-income" data-id="${esc(source.id)}" aria-label="Delete ${esc(source.name)}">Delete</button></td>
+        <td class="actions"><button type="button" class="btn danger icon-del" data-action="delete-income" data-id="${esc(source.id)}" aria-label="Delete ${esc(source.name)}" title="Delete"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><path d="M3.5 5.5h13M8 5.5V4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M5.2 5.5l.7 10.1A1.5 1.5 0 0 0 7.4 17h5.2a1.5 1.5 0 0 0 1.5-1.4l.7-10.1M8.3 8.5v5.5M11.7 8.5v5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></td>
       </tr>`).join('')}</tbody>
     </table>
     <div class="income-total" id="income-total">${incomeTotalHtml()}</div>
@@ -5760,6 +5832,7 @@ function start() {
   $('confirm-ok').addEventListener('click', () => $('dlg-confirm').close('ok'));
   setupFullPageDialogs();
   setupSwipes();
+  setupRowDrag();
   document.querySelectorAll('[data-close]').forEach(button => {
     button.addEventListener('click', () => button.closest('dialog').close());
   });
