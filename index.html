@@ -1476,7 +1476,7 @@ dialog { padding: 24px; border-radius: var(--radius); }
 <script>
 'use strict';
 
-const APP_VERSION = '2.18.1';
+const APP_VERSION = '2.18.2';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -4984,7 +4984,7 @@ function openEntryDialog(entry, sectionId) {
   $('e-due-date').innerHTML = ['<option value="">Choose the month</option>', ...dateOptions.map(([key, label]) => `<option value="${key}">${label}</option>`)].join('');
   $('e-due-date').value = entry && entry.dueDate ? entry.dueDate : '';
   updateDueField();
-  $('e-section').innerHTML = options(S.data.sections, entry ? entry.section : sectionId);
+  $('e-section').innerHTML = options(orderedSections(), entry ? entry.section : sectionId);
   $('e-account').innerHTML = options(S.data.accounts, entry ? entry.account : undefined);
   $('e-notes').value = entry ? entry.notes : '';
   $('e-aside').checked = Boolean(entry && entry.setAside);
@@ -5648,13 +5648,12 @@ const actions = {
   'move-entry'(id) {
     const entry = S.data.entries.find(e => e.id === id);
     if (!entry) return;
-    const others = S.data.sections.filter(sec => sec.id !== entry.section);
+    const others = orderedSections().filter(sec => sec.id !== entry.section);
     const from = S.data.sections.find(sec => sec.id === entry.section);
     $('move-title').textContent = `Move "${entry.item}"`;
     $('move-text').textContent = from ? `Now under ${from.name}.` : '';
-    // Expense headings first, then savings, so the list reads the same as the Entries page
-    const group = (label, list) => list.length ? `<optgroup label="${label}">${list.map(sec => `<option value="${esc(sec.id)}">${esc(sec.name)}</option>`).join('')}</optgroup>` : '';
-    $('move-to').innerHTML = group('Expenses', others.filter(sec => sec.kind !== 'savings')) + group('Savings and investments', others.filter(sec => sec.kind === 'savings')) + '<option value="__new">+ Create new heading…</option>';
+    // Same order as the heading cards on screen (left to right, top to bottom)
+    $('move-to').innerHTML = others.map(sec => `<option value="${esc(sec.id)}">${esc(sec.name)}</option>`).join('') + '<option value="__new">+ Create new heading…</option>';
     const showNew = () => {
       const isNew = $('move-to').value === '__new';
       $('move-new').hidden = !isNew;

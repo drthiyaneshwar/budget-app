@@ -175,3 +175,7 @@ A fresh start: this is the first published version. It includes:
 ## 2.18.1
 
 - Accounts: drag the ≡ handle to put accounts in your own order.
+
+## 2.18.2
+
+- The heading lists in Move and in Edit entry follow the order of the heading cards on screen.
