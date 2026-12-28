@@ -215,3 +215,7 @@ A fresh start: this is the first published version. It includes:
 ## 2.22.0
 
 - Subscriptions: a "Subscribed from" choice right after the name (Android app, iPhone or iPad app, computer website, phone website, other), with a "Bought with a VPN on" tick. It shows on the row and in the ⓘ details, so you know where to cancel.
+
+## 2.22.1
+
+- Subscriptions: a "Lowest price, after comparing" tick. Ticked ones show a green "✓ Lowest" next to the name, and the date it was checked in ⓘ. If the price changes later, the date resets to the day you save it again.

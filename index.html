@@ -1250,6 +1250,7 @@ dialog { padding: 24px; border-radius: var(--radius); }
 .e-from[hidden] { display: none; }
 .e-from .check { margin: 0; }
 .from-tag { color: var(--muted); font-weight: 500; }
+.best-tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 4px; background: rgba(15, 123, 108, .12); color: var(--good); font-size: .72rem; font-weight: 600; line-height: 1.6; vertical-align: 2px; }
 </style>
 </head>
 <body>
@@ -1340,6 +1341,8 @@ dialog { padding: 24px; border-radius: var(--radius); }
         <select id="e-from"><option value="">Not set</option><option value="android">Android app</option><option value="ios">iPhone or iPad app</option><option value="pc-web">Computer website</option><option value="mobile-web">Phone website</option><option value="other">Other</option></select>
       </label>
       <label class="check"><input id="e-vpn" type="checkbox"><span>Bought with a VPN on</span></label>
+      <label class="check"><input id="e-best" type="checkbox"><span>Lowest price, after comparing
+        <span class="hint">Tick once you have checked other platforms and plans and this is the cheapest.</span></span></label>
     </div>
     <label>Amount (₹) <input id="e-amount" type="number" inputmode="decimal" min="0" step="any" required></label>
     <label>How often
@@ -1567,7 +1570,7 @@ dialog { padding: 24px; border-radius: var(--radius); }
 <script>
 'use strict';
 
-const APP_VERSION = '2.22.0';
+const APP_VERSION = '2.22.1';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -4780,7 +4783,7 @@ function renderSubs() {
   };
   const monthlyRows = monthly.map(e => `<li class="sub-row">
       <span class="sub-main">
-        <span class="sub-name">${esc(e.item)}${infoBtn(e)}</span>
+        <span class="sub-name">${esc(e.item)}${e.bestPrice ? '<span class="best-tag" title="Lowest price, after comparing">✓ Lowest</span>' : ''}${infoBtn(e)}</span>
         <span class="sub-meta" style="display:block">${whenText(e) ? `Renews ${esc(whenText(e))}` : 'Every month'}${fromText(e) ? ` · <span class="from-tag">${esc(fromText(e))}</span>` : ''}</span>
       </span>
       <span class="sub-amt"><strong>${inr(Number(e.amount) || 0)}</strong></span>
@@ -4788,7 +4791,7 @@ function renderSubs() {
     </li>`).join('');
   const yearlyRows = yearly.map(e => `<li class="sub-row">
       <span class="sub-main">
-        <span class="sub-name">${esc(e.item)}${infoBtn(e)}</span>
+        <span class="sub-name">${esc(e.item)}${e.bestPrice ? '<span class="best-tag" title="Lowest price, after comparing">✓ Lowest</span>' : ''}${infoBtn(e)}</span>
         <span class="sub-meta" style="display:block">${whenText(e) ? `Renews ${esc(whenText(e))}` : 'Renewal month not set'}${e.frequency === 'Quarterly' ? ' · every 3 months' : ''}${fromText(e) ? ` · <span class="from-tag">${esc(fromText(e))}</span>` : ''}</span>
       </span>
       <span class="sub-amt"><strong>${inr(Number(e.amount) || 0)}</strong></span>
@@ -4818,7 +4821,7 @@ function renderSubs() {
     </div>
     ${review.length ? `<div class="card">
       <div class="card-head"><h3>Could cancel</h3><span class="subtotals">${review.length}</span></div>
-      <ul class="sub-list">${review.map(e => `<li class="sub-row"><span class="sub-main"><span class="sub-name">${esc(e.item)}${infoBtn(e)}</span><span class="sub-meta" style="display:block">${[e.review ? 'Thinking of cancelling' : '', e.unused ? 'Not used lately' : ''].filter(Boolean).join(' · ')} · ${esc(e.frequency)}${whenText(e) ? ` · renews ${esc(whenText(e))}` : ''}</span>${sourceOf(e) ? `<span class="sub-meta" style="display:block">Cancel it where it is paid: ${esc(sourceOf(e).name)}${sourceOf(e).note ? `, ${esc(sourceOf(e).note)}` : ''}</span>` : ''}</span><span class="sub-amt"><strong>${inr(yearlyCost(e))}</strong><span>a year</span></span>${editBtn(e)}</li>`).join('')}</ul>
+      <ul class="sub-list">${review.map(e => `<li class="sub-row"><span class="sub-main"><span class="sub-name">${esc(e.item)}${e.bestPrice ? '<span class="best-tag" title="Lowest price, after comparing">✓ Lowest</span>' : ''}${infoBtn(e)}</span><span class="sub-meta" style="display:block">${[e.review ? 'Thinking of cancelling' : '', e.unused ? 'Not used lately' : ''].filter(Boolean).join(' · ')} · ${esc(e.frequency)}${whenText(e) ? ` · renews ${esc(whenText(e))}` : ''}</span>${sourceOf(e) ? `<span class="sub-meta" style="display:block">Cancel it where it is paid: ${esc(sourceOf(e).name)}${sourceOf(e).note ? `, ${esc(sourceOf(e).note)}` : ''}</span>` : ''}</span><span class="sub-amt"><strong>${inr(yearlyCost(e))}</strong><span>a year</span></span>${editBtn(e)}</li>`).join('')}</ul>
       <div class="save-box">Cancelling these would save ${inr(reviewMonthly)} a month, ${inr(reviewMonthly * 12)} a year</div>
     </div>` : ''}
     ${sourcesCardHtml(live)}
@@ -4856,7 +4859,7 @@ function renderSubs() {
       <div class="card-head"><h3>Cancelled, auto-renew off</h3><span class="subtotals">${stopped.length}</span></div>
       <ul class="sub-list">${stopped.map(e => `<li class="sub-row is-off">
         <span class="sub-main">
-          <span class="sub-name">${esc(e.item)}${infoBtn(e)}</span>
+          <span class="sub-name">${esc(e.item)}${e.bestPrice ? '<span class="best-tag" title="Lowest price, after comparing">✓ Lowest</span>' : ''}${infoBtn(e)}</span>
           <span class="sub-meta" style="display:block">${esc(endText(e))}</span>
         </span>
         <span class="sub-amt"><strong>${inr(Number(e.amount) || 0)}</strong></span>
@@ -5110,6 +5113,7 @@ function openEntryDialog(entry, sectionId) {
   $('e-sub').checked = entry ? Boolean(entry.sub) : Boolean(S.newSub);
   $('e-from').value = entry && entry.subFrom && SUB_FROM[entry.subFrom] ? entry.subFrom : '';
   $('e-vpn').checked = Boolean(entry && entry.subVpn);
+  $('e-best').checked = Boolean(entry && entry.bestPrice);
   $('e-review').checked = Boolean(entry && entry.review);
   $('e-plan').value = entry && Number(entry.yearlyPlan) ? entry.yearlyPlan : '';
   $('e-trial').value = entry && entry.trialEnd ? entry.trialEnd : '';
@@ -5189,6 +5193,9 @@ function handleEntrySubmit(event) {
   if (shared && !(shareFull > 0 && Number.isInteger(sharePeople) && sharePeople >= 2)) { $('entry-error').textContent = 'For a shared plan, enter the full price and the number of people sharing (2 or more).'; return; }
   const repeats = $('e-frequency').value !== 'One time';
   const on = repeats && $('e-renew').value !== 'off';
+  const before = S.editing && S.data.entries.find(e => e.id === S.editing);
+  // Keep the date it was first marked lowest, unless the price changed since (then it is checked again today)
+  const existingBest = before && before.bestPrice && before.bestPriceDate && Number(before.amount) === amount ? before.bestPriceDate : null;
   const values = {
     category: sub && $('e-cat').value && $('e-cat').value !== '__new' ? $('e-cat').value : null,
     paySource: $('e-paidby').value && $('e-paidby').value !== '__new' ? $('e-paidby').value : null,
@@ -5200,6 +5207,8 @@ function handleEntrySubmit(event) {
     sub,
     subFrom: sub && SUB_FROM[$('e-from').value] ? $('e-from').value : null,
     subVpn: sub && Boolean($('e-from').value) && $('e-vpn').checked,
+    bestPrice: sub && $('e-best').checked,
+    bestPriceDate: sub && $('e-best').checked ? (existingBest || dateKey(new Date())) : null,
     autoRenew: repeats ? $('e-renew').value === 'on' : null,
     keepSaving: repeats && $('e-renew').value === 'manual',
     accessEnd: repeats && $('e-renew').value !== 'on' && $('e-end').value ? $('e-end').value : null,
@@ -5857,6 +5866,7 @@ const actions = {
       e.category ? ['Category', e.category] : null,
       ['Account', nameOf(S.data.accounts, e.account)],
       fromText(e, true) ? ['Subscribed from', fromText(e, true)] : null,
+      e.bestPrice ? ['Lowest price', `Yes, after comparing${e.bestPriceDate ? ` (checked ${fmt(e.bestPriceDate)})` : ''}`] : null,
       src ? ['Paid by', `${src.name}${src.note ? ` · ${src.note}` : ''}`] : null,
       e.shareFull && e.sharePeople ? ['Shared', `By ${e.sharePeople} · full price ${inr(e.shareFull)}`] : null,
       (() => { const plan = Number(e.yearlyPlan); if (!plan || e.frequency !== 'Monthly') return null; const save = amount * 12 - plan; return ['Yearly plan', save > 0 ? `${inr(plan)} a year, saves ${inr(save)}` : `${inr(plan)} a year, costs ${inr(-save)} more`]; })(),
