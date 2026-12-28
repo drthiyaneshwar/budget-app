@@ -211,3 +211,7 @@ A fresh start: this is the first published version. It includes:
 ## 2.21.0
 
 - Subscriptions: cleaner rows (name, renewal, price, switch). Tap ⓘ for every detail: price a month and a year, heading, category, account, paid by, sharing, yearly plan, trial, price changes and notes. A small dot on ⓘ means there is something to look at.
+
+## 2.22.0
+
+- Subscriptions: a "Subscribed from" choice right after the name (Android app, iPhone or iPad app, computer website, phone website, other), with a "Bought with a VPN on" tick. It shows on the row and in the ⓘ details, so you know where to cancel.

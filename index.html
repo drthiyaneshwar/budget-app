@@ -1245,6 +1245,11 @@ dialog { padding: 24px; border-radius: var(--radius); }
 .info-list { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 0 0 4px; font-size: .9rem; }
 .info-list dt { color: var(--muted); }
 .info-list dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+
+.e-from { display: grid; gap: 6px; }
+.e-from[hidden] { display: none; }
+.e-from .check { margin: 0; }
+.from-tag { color: var(--muted); font-weight: 500; }
 </style>
 </head>
 <body>
@@ -1329,6 +1334,13 @@ dialog { padding: 24px; border-radius: var(--radius); }
     <h3 id="entry-title">Add entry</h3>
     <div class="entry-cols"><div class="entry-basic">
     <label>Item <input id="e-item" required></label>
+    <div id="e-from-wrap" class="e-from" hidden>
+      <label>Subscribed from <span class="optional">(optional)</span>
+        <span class="hint">Where you bought it. You cancel or change it there.</span>
+        <select id="e-from"><option value="">Not set</option><option value="android">Android app</option><option value="ios">iPhone or iPad app</option><option value="pc-web">Computer website</option><option value="mobile-web">Phone website</option><option value="other">Other</option></select>
+      </label>
+      <label class="check"><input id="e-vpn" type="checkbox"><span>Bought with a VPN on</span></label>
+    </div>
     <label>Amount (₹) <input id="e-amount" type="number" inputmode="decimal" min="0" step="any" required></label>
     <label>How often
       <select id="e-frequency"><option>Monthly</option><option>Quarterly</option><option>Yearly</option><option>One time</option></select>
@@ -1555,7 +1567,7 @@ dialog { padding: 24px; border-radius: var(--radius); }
 <script>
 'use strict';
 
-const APP_VERSION = '2.21.0';
+const APP_VERSION = '2.22.0';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -4703,6 +4715,10 @@ function stateGridHtml(all) {
     </ul>`;
 }
 
+const SUB_FROM = { android: 'Android', ios: 'iOS', 'pc-web': 'PC web', 'mobile-web': 'Mobile web', other: 'Other' };
+const SUB_FROM_LONG = { android: 'Android app', ios: 'iPhone or iPad app', 'pc-web': 'Computer website', 'mobile-web': 'Phone website', other: 'Other' };
+const fromText = (e, long) => (e.subFrom && SUB_FROM[e.subFrom] ? `${(long ? SUB_FROM_LONG : SUB_FROM)[e.subFrom]}${e.subVpn ? (long ? ', with a VPN' : ' · VPN') : ''}` : '');
+
 function endTextFor(e) {
   if (!e.accessEnd) return 'Cancelled, will not auto-debit';
   const d = new Date(e.accessEnd + 'T00:00:00');
@@ -4765,7 +4781,7 @@ function renderSubs() {
   const monthlyRows = monthly.map(e => `<li class="sub-row">
       <span class="sub-main">
         <span class="sub-name">${esc(e.item)}${infoBtn(e)}</span>
-        <span class="sub-meta" style="display:block">${whenText(e) ? `Renews ${esc(whenText(e))}` : 'Every month'}</span>
+        <span class="sub-meta" style="display:block">${whenText(e) ? `Renews ${esc(whenText(e))}` : 'Every month'}${fromText(e) ? ` · <span class="from-tag">${esc(fromText(e))}</span>` : ''}</span>
       </span>
       <span class="sub-amt"><strong>${inr(Number(e.amount) || 0)}</strong></span>
       ${renewBtn(e)}${editBtn(e)}
@@ -4773,7 +4789,7 @@ function renderSubs() {
   const yearlyRows = yearly.map(e => `<li class="sub-row">
       <span class="sub-main">
         <span class="sub-name">${esc(e.item)}${infoBtn(e)}</span>
-        <span class="sub-meta" style="display:block">${whenText(e) ? `Renews ${esc(whenText(e))}` : 'Renewal month not set'}${e.frequency === 'Quarterly' ? ' · every 3 months' : ''}</span>
+        <span class="sub-meta" style="display:block">${whenText(e) ? `Renews ${esc(whenText(e))}` : 'Renewal month not set'}${e.frequency === 'Quarterly' ? ' · every 3 months' : ''}${fromText(e) ? ` · <span class="from-tag">${esc(fromText(e))}</span>` : ''}</span>
       </span>
       <span class="sub-amt"><strong>${inr(Number(e.amount) || 0)}</strong></span>
       ${renewBtn(e)}${editBtn(e)}
@@ -5092,6 +5108,8 @@ function openEntryDialog(entry, sectionId) {
   $('e-aside').checked = Boolean(entry && entry.setAside);
   $('e-day').value = entry && dayOf(entry) ? dayOf(entry) : '';
   $('e-sub').checked = entry ? Boolean(entry.sub) : Boolean(S.newSub);
+  $('e-from').value = entry && entry.subFrom && SUB_FROM[entry.subFrom] ? entry.subFrom : '';
+  $('e-vpn').checked = Boolean(entry && entry.subVpn);
   $('e-review').checked = Boolean(entry && entry.review);
   $('e-plan').value = entry && Number(entry.yearlyPlan) ? entry.yearlyPlan : '';
   $('e-trial').value = entry && entry.trialEnd ? entry.trialEnd : '';
@@ -5132,6 +5150,7 @@ function updateSubFields() {
   const once = $('e-frequency').value === 'One time';
   $('e-sub').closest('label').hidden = once;
   $('e-sub-wrap').hidden = once || !$('e-sub').checked;
+  $('e-from-wrap').hidden = $('e-sub-wrap').hidden;
   $('dlg-entry').classList.toggle('is-sub', !$('e-sub-wrap').hidden);
   $('e-renew-block').hidden = once; // a one-time payment does not repeat, so nothing to auto-debit
   $('e-plan-wrap').hidden = $('e-frequency').value !== 'Monthly';
@@ -5179,6 +5198,8 @@ function handleEntrySubmit(event) {
     unused: on && $('e-unused').checked,
     day: dayRaw === '' ? null : day,
     sub,
+    subFrom: sub && SUB_FROM[$('e-from').value] ? $('e-from').value : null,
+    subVpn: sub && Boolean($('e-from').value) && $('e-vpn').checked,
     autoRenew: repeats ? $('e-renew').value === 'on' : null,
     keepSaving: repeats && $('e-renew').value === 'manual',
     accessEnd: repeats && $('e-renew').value !== 'on' && $('e-end').value ? $('e-end').value : null,
@@ -5835,6 +5856,7 @@ const actions = {
       ['Heading', nameOf(S.data.sections, e.section)],
       e.category ? ['Category', e.category] : null,
       ['Account', nameOf(S.data.accounts, e.account)],
+      fromText(e, true) ? ['Subscribed from', fromText(e, true)] : null,
       src ? ['Paid by', `${src.name}${src.note ? ` · ${src.note}` : ''}`] : null,
       e.shareFull && e.sharePeople ? ['Shared', `By ${e.sharePeople} · full price ${inr(e.shareFull)}`] : null,
       (() => { const plan = Number(e.yearlyPlan); if (!plan || e.frequency !== 'Monthly') return null; const save = amount * 12 - plan; return ['Yearly plan', save > 0 ? `${inr(plan)} a year, saves ${inr(save)}` : `${inr(plan)} a year, costs ${inr(-save)} more`]; })(),
