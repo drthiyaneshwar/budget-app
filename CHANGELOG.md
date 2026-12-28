@@ -207,3 +207,7 @@ A fresh start: this is the first published version. It includes:
 ## 2.20.1
 
 - Moonlights: the Badges row is removed.
+
+## 2.21.0
+
+- Subscriptions: cleaner rows (name, renewal, price, switch). Tap ⓘ for every detail: price a month and a year, heading, category, account, paid by, sharing, yearly plan, trial, price changes and notes. A small dot on ⓘ means there is something to look at.
