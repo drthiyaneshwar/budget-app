@@ -219,3 +219,7 @@ A fresh start: this is the first published version. It includes:
 ## 2.22.1
 
 - Subscriptions: a "Lowest price, after comparing" tick. Ticked ones show a green "✓ Lowest" next to the name, and the date it was checked in ⓘ. If the price changes later, the date resets to the day you save it again.
+
+## 2.23.0
+
+- New **Inbox** tab, under Home: what is up for renewal tomorrow (subscriptions, yearly and quarterly bills, and free trials ending). Tick one to clear it, or Clear all. The tab shows how many are waiting, anything not cleared stays through the day it renews, and cleared ones can be brought back.

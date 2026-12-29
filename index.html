@@ -1233,6 +1233,16 @@ dialog { padding: 24px; border-radius: var(--radius); }
 .due-bills .num { flex: none; white-space: nowrap; }
 .need-skip span:last-child { white-space: nowrap; }
 
+/* Inbox: renewals to clear, with a count on its tab */
+.tab-count { margin-left: auto; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--btn-bg); color: #fff; font-size: .6875rem; font-weight: 650; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) {
+  .tab { position: relative; }
+  .tab-count { position: absolute; top: 1px; left: calc(50% + 5px); margin: 0; }
+}
+.inbox-row.is-cleared .sub-name, .inbox-row.is-cleared .sub-amt strong { color: var(--muted); font-weight: 500; }
+.inbox-all { flex: none; white-space: nowrap; }
+.inbox-note { color: var(--muted); font-size: .85rem; }
+
 /* Subscriptions: clean rows, details behind ⓘ */
 .sub-row .renew-label { display: none; }
 .info-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; margin: -4px 0 -4px 4px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); vertical-align: middle; cursor: pointer; }
@@ -1319,6 +1329,7 @@ dialog { padding: 24px; border-radius: var(--radius); }
       </div>
       <nav class="tabs" aria-label="Pages">
         <button class="tab" data-page="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg><span>Home</span></button>
+        <button class="tab" data-page="inbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1.5 3h5L16 13h5"/></svg><span>Inbox</span><span class="tab-count" id="inbox-count" hidden></span></button>
         <button class="tab" data-page="earnings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></svg><span>Moonlights</span></button>
         <button class="tab" data-page="entries"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Entries</span></button>
         <button class="tab" data-page="subs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg><span class="tab-long">Subscriptions</span><span class="tab-short">Subs</span></button>
@@ -1570,7 +1581,7 @@ dialog { padding: 24px; border-radius: var(--radius); }
 <script>
 'use strict';
 
-const APP_VERSION = '2.22.1';
+const APP_VERSION = '2.23.0';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -2059,6 +2070,7 @@ function mergeData(base, local, remote) {
     incomeSources: mergeList(base && base.incomeSources, local.incomeSources, remote.incomeSources),
     subCats: mergeList(base && base.subCats, local.subCats, remote.subCats),
     paySources: mergeList(base && base.paySources, local.paySources, remote.paySources),
+    inboxCleared: mergeList(base && base.inboxCleared, local.inboxCleared, remote.inboxCleared),
     moon: (local.moon || remote.moon) ? {
       ...(remote.moon || {}), ...(local.moon || {}),
       types: mergeList(base && base.moon && base.moon.types, (local.moon || {}).types, (remote.moon || {}).types),
@@ -2532,6 +2544,7 @@ function render() {
   });
   $('page').dataset.page = S.page; // lets Home use the full width of large screens
   document.body.dataset.page = S.page;
+  updateInboxCount();
   if (S.pipWin) renderPip();
   if (MINI) {
     if (!$('mini-root')) $('page').innerHTML = '<div id="mini-root"></div>';
@@ -2540,14 +2553,14 @@ function render() {
     return;
   }
   const gain = S.mhGain;
-  ({ home: renderHome, earnings: renderEarnings, 'earn-section': renderEarnings, 'earn-days': renderEarnDays, 'earn-month': renderEarnMonth, entries: renderEntries, heading: renderHeading, subs: renderSubs, settings: renderSettings, 'settings-section': renderSettings, 'start-month': renderStartMonth, calculator: renderCalculator })[S.page]();
+  ({ home: renderHome, inbox: renderInbox, earnings: renderEarnings, 'earn-section': renderEarnings, 'earn-days': renderEarnDays, 'earn-month': renderEarnMonth, entries: renderEntries, heading: renderHeading, subs: renderSubs, settings: renderSettings, 'settings-section': renderSettings, 'start-month': renderStartMonth, calculator: renderCalculator })[S.page]();
   if (S.mhGain === gain) S.mhGain = 0;
   addCrumb();
   updateFooter();
 }
 
 // "Budget / Entries / Heading" path above the title, on computer
-const TAB_NAMES = { home: 'Home', earnings: 'Moonlights', entries: 'Entries', subs: 'Subscriptions', settings: 'Settings' };
+const TAB_NAMES = { home: 'Home', inbox: 'Inbox', earnings: 'Moonlights', entries: 'Entries', subs: 'Subscriptions', settings: 'Settings' };
 const PARENT_TAB = { heading: 'entries', 'settings-section': 'settings', 'start-month': 'settings', calculator: 'settings', 'earn-days': 'earnings', 'earn-month': 'earnings', 'earn-section': 'earnings' };
 function addCrumb() {
   const main = $('page');
@@ -4522,6 +4535,85 @@ function soonRowHtml({ e, date, exact, trial }, withAccount) {
     </li>`;
 }
 
+/* ---------- Inbox: what renews tomorrow, ticked to clear ----------
+   S.data.inboxCleared = [{ id: 'entry id|YYYY-MM-DD|p or t' }], p for a payment and t for a trial ending.
+   The date is part of the id, so clearing one renewal never hides the next one.
+   Anything not cleared stays through the day it renews. */
+const inboxId = x => `${x.e.id}|${dateKey(x.date)}|${x.trial ? 't' : 'p'}`;
+const inboxCleared = () => new Set((S.data.inboxCleared || []).map(x => x.id));
+
+// Subscriptions, yearly and quarterly bills, and free trials ending, today and tomorrow
+function inboxItems() {
+  return upcomingPayments(S.data.entries.filter(counts), 2)
+    .filter(x => x.exact && (x.trial || isSub(x.e) || x.e.frequency === 'Yearly' || x.e.frequency === 'Quarterly'));
+}
+
+function setInboxCleared(ids, cleared) {
+  const today = new Date();
+  const oldest = dateKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 7));
+  const kept = (S.data.inboxCleared || []).filter(x => !ids.includes(x.id) && x.id.split('|')[1] >= oldest);
+  S.data.inboxCleared = cleared ? [...kept, ...ids.map(id => ({ id }))] : kept;
+  render();
+  changed();
+}
+
+function updateInboxCount() {
+  const cleared = inboxCleared();
+  const n = inboxItems().filter(x => !cleared.has(inboxId(x))).length;
+  S.inboxDay = dateKey(new Date());
+  const badge = $('inbox-count');
+  badge.hidden = !n;
+  badge.innerHTML = n ? `${n}<span class="sr-only"> to clear</span>` : '';
+}
+
+function renderInbox() {
+  const cleared = inboxCleared();
+  const todayKey = dateKey(new Date());
+  const items = inboxItems();
+  const waiting = items.filter(x => !cleared.has(inboxId(x)));
+  const done = items.filter(x => cleared.has(inboxId(x)));
+  const now = waiting.filter(x => dateKey(x.date) === todayKey);
+  const tomorrow = waiting.filter(x => dateKey(x.date) !== todayKey);
+  const noDay = S.data.entries.filter(e => counts(e) && isSub(e) && (!dayOf(e) || (e.frequency !== 'Monthly' && !hasDue(e)))).length;
+  const row = (x, isCleared) => {
+    const { e, trial } = x;
+    const amount = inr(Number(e.amount) || 0);
+    const account = (S.data.accounts.find(a => a.id === e.account) || {}).name;
+    const detail = trial ? `Cancel before then if you do not want to pay ${amount}`
+      : isManual(e) ? 'No auto-debit, pay it yourself if you want it'
+      : [e.frequency, account ? `from ${esc(account)}` : ''].filter(Boolean).join(' · ');
+    return `<li class="sub-row inbox-row${isCleared ? ' is-cleared' : ''}">
+        <button type="button" class="tick" data-action="inbox-tick" data-id="${esc(inboxId(x))}" aria-pressed="${isCleared}" aria-label="${isCleared ? 'Bring back' : 'Clear'}: ${esc(e.item)}" title="${isCleared ? 'Bring back' : 'Clear'}">${TICK}</button>
+        <span class="sub-main"><span class="sub-name">${esc(e.item)}${trial ? '<span class="trial-tag">Free trial ends</span>' : ''}</span>
+          <span class="sub-meta" style="display:block">${detail}</span></span>
+        ${trial ? '' : `<span class="sub-amt"><strong>${amount}</strong></span>`}
+      </li>`;
+  };
+  const box = (title, list, empty) => {
+    const sum = list.filter(x => !x.trial).reduce((t, x) => t + (Number(x.e.amount) || 0), 0);
+    return `<div class="card">
+      <div class="card-head"><h3>${title}</h3>${sum ? `<span class="subtotals">${inr(sum)}</span>` : ''}</div>
+      ${list.length ? `<ul class="sub-list">${list.map(x => row(x, false)).join('')}</ul>` : `<p class="empty">${empty}</p>`}
+    </div>`;
+  };
+  const date = new Date();
+  const next = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
+  const open = S.open.has('inbox-cleared');
+  const clearedTomorrow = done.some(x => dateKey(x.date) !== todayKey);
+  $('page').innerHTML = `
+    <div class="page-head"><div><h2>Inbox</h2><div class="page-sub">What is up for renewal tomorrow. Tick to clear.</div></div>${waiting.length > 1 ? '<button class="btn inbox-all" data-action="inbox-clear-all">Clear all</button>' : ''}</div>
+    ${now.length ? box('Today, not cleared yet', now, '') : ''}
+    ${box(`Tomorrow, ${fmtDay(next)}`, tomorrow, clearedTomorrow ? 'All cleared for tomorrow.' : 'Nothing renews tomorrow.')}
+    ${done.length ? `<div class="card">
+      <button class="card-head summary-toggle" data-action="toggle-group" data-id="inbox-cleared" aria-expanded="${open}">
+        <span><span class="summary-title">Cleared</span><span class="subtotals" style="display:block">${done.length} · tick again to bring back</span></span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+      ${open ? `<ul class="sub-list">${done.map(x => row(x, true)).join('')}</ul>` : ''}
+    </div>` : ''}
+    ${noDay ? `<p class="inbox-note">${noDay} subscription${noDay === 1 ? ' has' : 's have'} no full renewal date, so ${noDay === 1 ? 'it' : 'they'} cannot show here. Edit ${noDay === 1 ? 'it' : 'them'} to add the date.</p>` : ''}`;
+}
+
 // When an entry is paid, in words: "on the 5th", "5 Jan", "Jan, Apr, Jul, Oct on the 5th"
 function whenText(e) {
   const day = dayOf(e);
@@ -5847,6 +5939,19 @@ const actions = {
     render();
     changed();
   },
+  'inbox-tick'(id) {
+    const wasCleared = inboxCleared().has(id);
+    const at = [...document.querySelectorAll('.inbox-row .tick')].findIndex(b => b.dataset.id === id);
+    setInboxCleared([id], !wasCleared);
+    // The row moves away, so put focus on the one that took its place
+    const ticks = document.querySelectorAll('.inbox-row .tick');
+    if (ticks.length) ticks[Math.min(at, ticks.length - 1)].focus();
+  },
+  'inbox-clear-all'() {
+    const cleared = inboxCleared();
+    setInboxCleared(inboxItems().map(inboxId).filter(id => !cleared.has(id)), true);
+    toast('Inbox cleared.');
+  },
   'tick-sent'(id) { toggleDone(monthKey(new Date()), 'sent', id); },
   'sub-info'(id) {
     const e = S.data.entries.find(x => x.id === id);
@@ -6208,6 +6313,11 @@ function start() {
     else refreshFromGitHub();
   });
   setInterval(() => {
+    // Left open past midnight: tomorrow is a new day, so refresh the Inbox and its count
+    if (S.key && S.data && S.inboxDay && S.inboxDay !== dateKey(new Date())) {
+      updateInboxCount();
+      if (S.page === 'inbox') redrawIfIdle();
+    }
     if (S.key && isPending() && !saveTimer && !S.syncing && navigator.onLine) syncNow(true);
   }, RETRY_MS);
   $('footer').addEventListener('click', event => {

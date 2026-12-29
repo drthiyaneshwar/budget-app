@@ -44,6 +44,8 @@ Yearly and quarterly entries can have `"dueMonth"` (1 to 12; for quarterly, the 
 
 The data can also have `"moon": { "types": [{ "id": "wt_1", "name": "", "fixed": true, "rate": 0, "delay": 2, "tds": 0 }], "log": [{ "id": "day_1", "date": "YYYY-MM-DD", "type": "wt_1", "reads": 0, "amount": 0, "delay": 2, "tds": 0 }] }` for extra work logged in the Moonlights tab. A fixed type pays `rate` per read; otherwise the pay is entered each time. Work is paid `delay` months after the month it was done, less `tds` percent. It is shown as expected income on Home and is not added to the monthly income used in the totals.
 
+The data can also have `"inboxCleared": [{ "id": "ent_1|YYYY-MM-DD|p" }]`: the renewals ticked off in the Inbox tab (`p` for a payment, `t` for a free trial ending). Ones more than a week old are dropped.
+
 An entry can also have `"setAside": true` for money kept ready for a cost that may not happen. It is still counted in the transfer, and Home shows it separately.
 
 Account type is `Income`, `Spending`, `Sinking` or `Savings`. Heading kind is `expense` or `savings`. Frequency is `Monthly`, `Quarterly`, `Yearly` or `One time`. A one-time entry has `"dueDate": "YYYY-MM"` and is not counted in the monthly totals; it appears in Coming up in that month.
