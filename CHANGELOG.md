@@ -230,3 +230,4 @@ A fresh start: this is the first published version. It includes:
 - Inbox: yearly payments show from 7 days before. Everything else still shows the day before.
 - Inbox: subscriptions with no renewal date are listed with an Edit button.
 - Home: clearing a payment in the Inbox also removes it from Due soon, and stops its notification.
+- Fixed: the app opens without internet again. Three files it needs offline, including its font, were missing from the published site.
