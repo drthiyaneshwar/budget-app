@@ -1241,7 +1241,7 @@ dialog { padding: 24px; border-radius: var(--radius); }
 }
 .inbox-row.is-cleared .sub-name, .inbox-row.is-cleared .sub-amt strong { color: var(--muted); font-weight: 500; }
 .inbox-all { flex: none; white-space: nowrap; }
-.inbox-note { color: var(--muted); font-size: .85rem; }
+.inbox-note { color: var(--muted); font-size: .85rem; margin: 0 0 16px; }
 
 /* Subscriptions: clean rows, details behind ⓘ */
 .sub-row .renew-label { display: none; }
@@ -1581,7 +1581,7 @@ dialog { padding: 24px; border-radius: var(--radius); }
 <script>
 'use strict';
 
-const APP_VERSION = '2.23.0';
+const APP_VERSION = '2.24.0';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -3986,9 +3986,10 @@ function renderHome() {
 const remindDays = () => { const n = Number(S.data.settings.remindDays); return Number.isFinite(n) && n >= 0 && n <= 7 ? n : 2; };
 const remindable = () => S.data.entries.filter(e => counts(e) && S.data.accounts.some(a => a.id === e.account));
 
-// Payments due from today up to the reminder window, with an exact day
+// Payments due from today up to the reminder window, with an exact day; ones cleared in the Inbox are left out
 function dueSoon() {
-  return upcomingPayments(remindable(), remindDays() + 1).filter(x => x.exact);
+  const cleared = inboxCleared();
+  return upcomingPayments(remindable(), remindDays() + 1).filter(x => x.exact && !cleared.has(inboxId(x)));
 }
 
 function dueSoonHtml() {
@@ -4535,17 +4536,26 @@ function soonRowHtml({ e, date, exact, trial }, withAccount) {
     </li>`;
 }
 
-/* ---------- Inbox: what renews tomorrow, ticked to clear ----------
+// Three steps, one tap each: green on (auto-debits) → yellow off but still saved for → grey cancelled → green
+const renewState = e => (isStopped(e) ? ['off', 'Cancelled, not counted', 'turn auto-renew back on'] : isManual(e) ? ['keep', 'Auto-renew off, still saving', 'mark as cancelled'] : ['on', 'Auto-renew on', 'turn off but keep saving']);
+const renewBtn = e => { const [cls, label, next] = renewState(e); return `<button class="renew-switch ${cls}" data-action="toggle-renew" data-id="${esc(e.id)}" title="${label}. Tap to ${next}." aria-label="${esc(e.item)}: ${label}. Tap to ${next}."><span class="renew-knob"></span></button><span class="renew-label" aria-hidden="true">${label}</span>`; };
+
+/* ---------- Inbox: what renews soon, ticked to clear ----------
    S.data.inboxCleared = [{ id: 'entry id|YYYY-MM-DD|p or t' }], p for a payment and t for a trial ending.
    The date is part of the id, so clearing one renewal never hides the next one.
    Anything not cleared stays through the day it renews. */
 const inboxId = x => `${x.e.id}|${dateKey(x.date)}|${x.trial ? 't' : 'p'}`;
 const inboxCleared = () => new Set((S.data.inboxCleared || []).map(x => x.id));
 
-// Subscriptions, yearly and quarterly bills, and free trials ending, today and tomorrow
+// Subscriptions, yearly and quarterly bills, and free trials ending, today and tomorrow;
+// yearly payments come in a week ahead, as they are bigger and may need cancelling sooner
+const INBOX_YEARLY_DAYS = 7;
 function inboxItems() {
-  return upcomingPayments(S.data.entries.filter(counts), 2)
-    .filter(x => x.exact && (x.trial || isSub(x.e) || x.e.frequency === 'Yearly' || x.e.frequency === 'Quarterly'));
+  const today = startOfDay(new Date());
+  const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+  return upcomingPayments(S.data.entries.filter(counts), INBOX_YEARLY_DAYS + 1)
+    .filter(x => x.exact && (x.e.frequency === 'Yearly' && !x.trial
+      || x.date <= tomorrow && (x.trial || isSub(x.e) || x.e.frequency === 'Quarterly')));
 }
 
 function setInboxCleared(ids, cleared) {
@@ -4573,20 +4583,25 @@ function renderInbox() {
   const waiting = items.filter(x => !cleared.has(inboxId(x)));
   const done = items.filter(x => cleared.has(inboxId(x)));
   const now = waiting.filter(x => dateKey(x.date) === todayKey);
-  const tomorrow = waiting.filter(x => dateKey(x.date) !== todayKey);
-  const noDay = S.data.entries.filter(e => counts(e) && isSub(e) && (!dayOf(e) || (e.frequency !== 'Monthly' && !hasDue(e)))).length;
+  const date = new Date();
+  const next = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
+  const nextKey = dateKey(next);
+  const tomorrow = waiting.filter(x => dateKey(x.date) === nextKey);
+  const later = waiting.filter(x => dateKey(x.date) > nextKey);
+  const noDate = inEntriesOrder(S.data.entries.filter(e => counts(e) && isSub(e) && (!dayOf(e) || (e.frequency !== 'Monthly' && !hasDue(e)))));
   const row = (x, isCleared) => {
     const { e, trial } = x;
     const amount = inr(Number(e.amount) || 0);
     const account = (S.data.accounts.find(a => a.id === e.account) || {}).name;
     const detail = trial ? `Cancel before then if you do not want to pay ${amount}`
       : isManual(e) ? 'No auto-debit, pay it yourself if you want it'
-      : [e.frequency, account ? `from ${esc(account)}` : ''].filter(Boolean).join(' · ');
+      : [dateKey(x.date) > nextKey ? `In ${Math.round((x.date - startOfDay(date)) / 86400000)} days, ${fmtDay(x.date)}` : '', e.frequency, account ? `from ${esc(account)}` : ''].filter(Boolean).join(' · ');
     return `<li class="sub-row inbox-row${isCleared ? ' is-cleared' : ''}">
         <button type="button" class="tick" data-action="inbox-tick" data-id="${esc(inboxId(x))}" aria-pressed="${isCleared}" aria-label="${isCleared ? 'Bring back' : 'Clear'}: ${esc(e.item)}" title="${isCleared ? 'Bring back' : 'Clear'}">${TICK}</button>
         <span class="sub-main"><span class="sub-name">${esc(e.item)}${trial ? '<span class="trial-tag">Free trial ends</span>' : ''}</span>
           <span class="sub-meta" style="display:block">${detail}</span></span>
         ${trial ? '' : `<span class="sub-amt"><strong>${amount}</strong></span>`}
+        ${isSub(e) && !isCleared ? renewBtn(e) : ''}
       </li>`;
   };
   const box = (title, list, empty) => {
@@ -4596,14 +4611,14 @@ function renderInbox() {
       ${list.length ? `<ul class="sub-list">${list.map(x => row(x, false)).join('')}</ul>` : `<p class="empty">${empty}</p>`}
     </div>`;
   };
-  const date = new Date();
-  const next = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
   const open = S.open.has('inbox-cleared');
-  const clearedTomorrow = done.some(x => dateKey(x.date) !== todayKey);
+  const clearedTomorrow = done.some(x => dateKey(x.date) === nextKey);
   $('page').innerHTML = `
-    <div class="page-head"><div><h2>Inbox</h2><div class="page-sub">What is up for renewal tomorrow. Tick to clear.</div></div>${waiting.length > 1 ? '<button class="btn inbox-all" data-action="inbox-clear-all">Clear all</button>' : ''}</div>
+    <div class="page-head"><div><h2>Inbox</h2><div class="page-sub">What renews tomorrow, and yearly payments a week ahead. Tick to clear.</div></div>${waiting.length > 1 ? '<button class="btn inbox-all" data-action="inbox-clear-all">Clear all</button>' : ''}</div>
     ${now.length ? box('Today, not cleared yet', now, '') : ''}
     ${box(`Tomorrow, ${fmtDay(next)}`, tomorrow, clearedTomorrow ? 'All cleared for tomorrow.' : 'Nothing renews tomorrow.')}
+    ${later.length ? box('Yearly, in the next 7 days', later, '') : ''}
+    ${waiting.some(x => isSub(x.e)) ? '<p class="inbox-note">The switch turns auto-renew off in this app only. Cancel with the service too, or it can still charge you.</p>' : ''}
     ${done.length ? `<div class="card">
       <button class="card-head summary-toggle" data-action="toggle-group" data-id="inbox-cleared" aria-expanded="${open}">
         <span><span class="summary-title">Cleared</span><span class="subtotals" style="display:block">${done.length} · tick again to bring back</span></span>
@@ -4611,7 +4626,12 @@ function renderInbox() {
       </button>
       ${open ? `<ul class="sub-list">${done.map(x => row(x, true)).join('')}</ul>` : ''}
     </div>` : ''}
-    ${noDay ? `<p class="inbox-note">${noDay} subscription${noDay === 1 ? ' has' : 's have'} no full renewal date, so ${noDay === 1 ? 'it' : 'they'} cannot show here. Edit ${noDay === 1 ? 'it' : 'them'} to add the date.</p>` : ''}`;
+    ${noDate.length ? `<div class="card">
+      <div class="card-head"><h3>No renewal date</h3><span class="subtotals">${noDate.length}</span></div>
+      <ul class="sub-list">${noDate.map(e => `<li class="sub-row nodate-row"><span class="sub-main"><span class="sub-name">${esc(e.item)}</span>
+          <span class="sub-meta" style="display:block">${e.frequency} · add the ${e.frequency === 'Monthly' || hasDue(e) ? 'day' : dayOf(e) ? 'month' : 'month and day'} so it can show here</span></span>
+        <button type="button" class="btn" data-action="edit-entry" data-id="${esc(e.id)}" aria-label="Edit ${esc(e.item)}">Edit</button></li>`).join('')}</ul>
+    </div>` : ''}`;
 }
 
 // When an entry is paid, in words: "on the 5th", "5 Jan", "Jan, Apr, Jul, Oct on the 5th"
@@ -4837,9 +4857,6 @@ function renderSubs() {
   // Monthly plans already have their own box, so this one shows only yearly and quarterly renewals (and trials ending)
   const soon = upcomingPayments(live, 30).filter(x => x.trial || x.e.frequency !== 'Monthly');
   const editBtn = e => `<button class="btn icon-btn" data-action="edit-entry" data-id="${esc(e.id)}" aria-label="Edit ${esc(e.item)}" title="Edit"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><path d="M13.6 3.6a1.9 1.9 0 0 1 2.8 2.8L7.2 15.6 3.5 16.5l.9-3.7 9.2-9.2zM12.3 4.9l2.8 2.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
-  // Three steps, one tap each: green on (auto-debits) → yellow off but still saved for → grey cancelled → green
-  const renewState = e => (isStopped(e) ? ['off', 'Cancelled, not counted', 'turn auto-renew back on'] : isManual(e) ? ['keep', 'Auto-renew off, still saving', 'mark as cancelled'] : ['on', 'Auto-renew on', 'turn off but keep saving']);
-  const renewBtn = e => { const [cls, label, next] = renewState(e); return `<button class="renew-switch ${cls}" data-action="toggle-renew" data-id="${esc(e.id)}" title="${label}. Tap to ${next}." aria-label="${esc(e.item)}: ${label}. Tap to ${next}."><span class="renew-knob"></span></button><span class="renew-label" aria-hidden="true">${label}</span>`; };
   // ⓘ opens every detail; a dot on it means there is something to look at (a flag, a trial or a price change)
   const infoBtn = e => { const note = e.review || e.unused || (e.trialEnd && new Date(e.trialEnd + 'T00:00:00') >= startOfDay(new Date())) || (Array.isArray(e.priceLog) && e.priceLog.length) || isManual(e); return `<button type="button" class="info-btn${note ? ' has-note' : ''}" data-action="sub-info" data-id="${esc(e.id)}" aria-label="Details for ${esc(e.item)}" title="Details"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 9v5M10 6.2v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>`; };
   const fullYear = e => { const a = Number(e.amount) || 0; return e.frequency === 'Monthly' ? a * 12 : e.frequency === 'Quarterly' ? a * 4 : a; };

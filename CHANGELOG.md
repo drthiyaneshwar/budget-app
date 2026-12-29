@@ -223,3 +223,10 @@ A fresh start: this is the first published version. It includes:
 ## 2.23.0
 
 - New **Inbox** tab, under Home: what is up for renewal tomorrow (subscriptions, yearly and quarterly bills, and free trials ending). Tick one to clear it, or Clear all. The tab shows how many are waiting, anything not cleared stays through the day it renews, and cleared ones can be brought back.
+
+## 2.24.0
+
+- Inbox: each subscription has its auto-renew switch, so you can turn it off right there. Cancel with the service too.
+- Inbox: yearly payments show from 7 days before. Everything else still shows the day before.
+- Inbox: subscriptions with no renewal date are listed with an Edit button.
+- Home: clearing a payment in the Inbox also removes it from Due soon, and stops its notification.
