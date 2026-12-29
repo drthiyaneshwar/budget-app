@@ -231,3 +231,8 @@ A fresh start: this is the first published version. It includes:
 - Inbox: subscriptions with no renewal date are listed with an Edit button.
 - Home: clearing a payment in the Inbox also removes it from Due soon, and stops its notification.
 - Fixed: the app opens without internet again. Three files it needs offline, including its font, were missing from the published site.
+
+## 2.25.0
+
+- Every date box now opens a calendar, the same one on every phone and computer. It asks only for what is needed: a day for monthly entries, day and month for yearly and quarterly, month and year for a whole month of work, and a full date for one-time entries, trials and work days.
+- Entries: the month and the day are now one box. If you do not know the day, choose "Any day in" that month.
