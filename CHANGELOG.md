@@ -316,3 +316,9 @@ A fresh start: this is the first published version. It includes:
 
 - Expected income on Home shows the next three months, one line each: salary + Moonlights paid then = total.
 - Small spacing trims on computers so Home still fits on one screen.
+
+## 2.35.0
+
+- Home big card switches between next month and the month two ahead (for example January | February) instead of this month.
+- Tidier card: one line under the amount for Spend · Invest, and a smaller muted line for one-time and from-savings amounts. The bills state is a small tag under the short amount ("bills covered ✓" or "bills short ₹X") instead of a separate box. The "bills end" mark on the bar shows only when the month is short, and is explained in the legend instead of a floating label.
+- The reads estimate shows only for the month that today's work is paid in.

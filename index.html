@@ -1609,6 +1609,20 @@ body:not([data-page="settings"]) .foot { display: none; }
 .ex3-sum { display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: .88rem; color: var(--muted); min-width: 0; }
 .ex3-total { font-size: 1.05rem; }
 @media (min-width: 1100px) { .home-grid .hero-si { margin-top: 2px; } .home-grid .hero-si-note { margin-top: 8px; padding-top: 5px; padding-bottom: 5px; } .home-grid .hero-flow { margin-top: 10px; } .home-grid .m3-strip { margin-top: 8px; } .home-grid .hf-legend { margin-top: 8px; } .home-grid .m3 { padding-top: 4px; padding-bottom: 4px; } .home-grid .ex3-row { padding-top: 3px; padding-bottom: 3px; } .home-grid .expect3 .card-head { padding-top: 7px; padding-bottom: 5px; } .home-grid .ex3-list { padding-bottom: 4px; } }
+
+/* Big card tidy-up: one line under the amount, the result and the bills state on the right */
+.hero-si { gap: 2px 0; }
+.hero-si > span + span::before { content: '·'; margin: 0 8px; color: var(--muted); opacity: .6; }
+.hero-si-muted { color: var(--muted); font-size: .76rem; margin-top: 1px; }
+.hs-bills { margin-top: 3px; padding: 1px 8px; border-radius: 999px; font-size: .7rem; font-weight: 650; white-space: nowrap; }
+.hs-bills.good { background: var(--good-bg); color: #1F5C3C; }
+.hs-bills.bad { background: var(--bad-bg); color: #9B2A25; }
+:root[data-theme="dark"] .hs-bills.good { color: var(--good); } :root[data-theme="dark"] .hs-bills.bad { color: var(--bad); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .hs-bills.good { color: var(--good); } :root:not([data-theme="light"]) .hs-bills.bad { color: var(--bad); } }
+.hero-status { padding-top: 30px; }
+.hf-key-bills { color: var(--muted); }
+.hf-key-bills i { width: 2px !important; height: 11px !important; border-radius: 1px !important; background: var(--text); opacity: .75; }
+.hero-line { gap: 4px 14px; }
 </style>
 </head>
 <body>
@@ -1950,7 +1964,7 @@ body:not([data-page="settings"]) .foot { display: none; }
 <script>
 'use strict';
 
-const APP_VERSION = '2.34.1';
+const APP_VERSION = '2.35.0';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -4525,36 +4539,41 @@ function renderHome() {
       </table></div>` : '<p class="empty" id="summary-headings">No headings yet. Add one on the Spends or Investments page.</p>') : ''}
     </div>`;
 
-  // The big card can show the month two ahead (what this month's Moonlights pay for) or this month
+  // The big card shows next month or the month two ahead (what this month's Moonlights pay for)
   const months3 = upcomingMonths(3);
   const ahead = months3[2];
   const showAhead = localStorage.getItem(LS_HERO_MONTH) !== 'now';
-  let hero = { label: 'Needed this month', total: s.totalTransfer + need.fromSaved, fromSalary: s.totalTransfer, fromSaved: need.fromSaved,
-    income: s.income, salary, moonPaid: moonNow, transfer: s.totalTransfer, usual: usualTransfer, extra: dueExtra, left: s.left };
-  if (showAhead) {
-    const amt = e => monthAmountIn(e, ahead);
-    const transfer = s.accounts.reduce((total, row) => total + row.entries.reduce((t, e) => t + amt(e), 0), 0);
-    const aNeed = monthNeed(ahead);
-    const moonPaid = earningsPaidIn(ahead.key);
+  const heroMonth = showAhead ? ahead : months3[1];
+  let hero;
+  {
+    const transfer = s.accounts.reduce((total, row) => total + row.entries.reduce((t, e) => t + monthAmountIn(e, heroMonth), 0), 0);
+    const hNeed = monthNeed(heroMonth);
+    const moonPaid = earningsPaidIn(heroMonth.key);
     const income = salary + moonPaid;
-    hero = { label: `Needed in ${ahead.label}`, total: transfer + aNeed.fromSaved, fromSalary: transfer, fromSaved: aNeed.fromSaved,
+    hero = { label: `Needed in ${heroMonth.label}`, total: transfer + hNeed.fromSaved, fromSalary: transfer, fromSaved: hNeed.fromSaved,
       income, salary, moonPaid, transfer, usual: usualTransfer, extra: transfer - usualTransfer, left: income - transfer, ahead: true };
   }
   hero.bufferOk = hero.left >= s.buffer;
-  hero.invest = investIn(hero.ahead ? ahead : upcomingMonths(1)[0]);
+  hero.invest = investIn(heroMonth);
   hero.spend = hero.transfer - hero.invest;
   // One bar shows the month at a glance: salary and Moonlights against what is needed (transfers plus the buffer)
   const heroNeed = hero.transfer + s.buffer;
   const heroGap = heroNeed - hero.income;
   let heroReads = 0;
-  if (hero.ahead && heroGap > 0) {
+  const readTypeNow = (() => { try { return moon().types.length ? targetReadType(moon()) : null; } catch { return null; } })();
+  const paysIn = readTypeNow ? addMonths(upcomingMonths(1)[0].key, Number(readTypeNow.delay) || 0) : '';
+  if (heroGap > 0 && paysIn === heroMonth.key) {
     try { const plan = moon().types.length ? moonPlan(moon(), workDate()) : null; heroReads = plan && plan.readsFor ? plan.readsFor(heroGap) : 0; } catch {}
   }
   const scale = Math.max(heroNeed, hero.income, 1);
   const pct = v => `${(Math.max(0, v) / scale * 100).toFixed(2)}%`;
   const bufferNote = s.buffer >= 1 ? ` (includes your ${inr(s.buffer)} buffer)` : '';
+  const hSplit = gapSplit(hero.transfer, hero.invest, s.buffer, hero.income);
+  const billsLine = hero.invest >= 1 && heroGap > 0 ? (hSplit.bills > 0
+    ? `<span class="hs-bills bad" title="Bills${s.buffer >= 1 ? ' and buffer' : ''} short by ${inr(hSplit.bills)}; investing short by ${inr(hSplit.invest)}">bills short ${inr(hSplit.bills)}</span>`
+    : '<span class="hs-bills good" title="Salary and Moonlights cover every spend; only investing is short">bills covered ✓</span>') : '';
   const heroStatus = heroGap > 0
-    ? `<div class="hero-status bad" title="Short${bufferNote}"><span class="hs-amount">−${money(heroGap)}</span><span class="hs-sub">short${heroReads ? ` · ≈${heroReads.toLocaleString('en-IN')} reads` : ''}</span></div>`
+    ? `<div class="hero-status bad" title="Short${bufferNote}"><span class="hs-amount">−${money(heroGap)}</span><span class="hs-sub">short${heroReads ? ` · ≈${heroReads.toLocaleString('en-IN')} reads` : ''}</span>${billsLine}</div>`
     : `<div class="hero-status good" title="Spare after transfers${bufferNote}"><span class="hs-amount">${money(-heroGap)}</span><span class="hs-sub">✓ spare</span></div>`;
   // The next three months that this and the coming months' Moonlights pay for, at a glance
   const goalType = (() => { try { return moon().types.length ? targetReadType(moon()) : null; } catch { return null; } })();
@@ -4575,20 +4594,16 @@ function renderHome() {
   }).join('');
   // Where the bills end on the bar, and whether a gap hits the bills or only investing
   const split = gapSplit(hero.transfer, hero.invest, s.buffer, hero.income);
-  const billsAt = hero.invest >= 1 ? hero.spend + s.buffer : 0;
-  const splitNote = hero.invest >= 1 && heroGap > 0 ? (split.bills > 0
-    ? `<div class="hero-si-note bad">⚠ Bills short by ${inr(split.bills)}${split.invest >= 1 ? ` · investing short by ${inr(split.invest)}` : ''}</div>`
-    : `<div class="hero-si-note good">✓ Bills covered · only investing short by ${inr(split.invest)}</div>`) : '';
-  const heroFlow = `<div class="hero-flow${billsAt ? ' has-mark' : ''}">
+  const billsAt = hero.invest >= 1 && heroGap > 0 ? hero.spend + s.buffer : 0;
+  const heroFlow = `<div class="hero-flow">
       <div class="hf-bar" role="img" aria-label="Salary ${inr(hero.salary)}, Moonlights ${inr(hero.moonPaid)}, needed ${inr(heroNeed)}${heroGap > 0 ? `, short ${inr(heroGap)}` : `, spare ${inr(-heroGap)}`}">
-        <span class="hf-salary" style="width:${pct(hero.salary)}"></span><span class="hf-moon" style="width:${pct(hero.moonPaid)}"></span>${heroGap > 0 ? `<span class="hf-short" style="width:${pct(heroGap)}"></span>` : `<i class="hf-need" style="left:${pct(heroNeed)}"></i>`}${billsAt ? `<i class="hf-bills" style="left:${pct(billsAt)}" title="Bills${s.buffer >= 1 ? ' and buffer' : ''} end here: ${inr(billsAt)}"></i><span class="hf-bills-label" style="left:${pct(billsAt)}">bills</span>` : ''}
+        <span class="hf-salary" style="width:${pct(hero.salary)}"></span><span class="hf-moon" style="width:${pct(hero.moonPaid)}"></span>${heroGap > 0 ? `<span class="hf-short" style="width:${pct(heroGap)}"></span>` : `<i class="hf-need" style="left:${pct(heroNeed)}"></i>`}${billsAt ? `<i class="hf-bills" style="left:${pct(billsAt)}" title="Bills${s.buffer >= 1 ? ' and buffer' : ''} end here: ${inr(billsAt)}"></i>` : ''}
       </div>
-      <div class="hf-legend"><span><i class="hf-salary"></i>Salary <strong>${inr(hero.salary)}</strong></span>${hero.moonPaid >= 1 || hero.ahead ? `<span><i class="hf-moon"></i>Moonlights <strong>${inr(hero.moonPaid)}</strong></span>` : ''}${heroGap > 0 ? `<span><i class="hf-short"></i>Short <strong>${inr(heroGap)}</strong></span>` : ''}</div>
-      ${splitNote}
+      <div class="hf-legend"><span><i class="hf-salary"></i>Salary <strong>${inr(hero.salary)}</strong></span>${hero.moonPaid >= 1 || hero.ahead ? `<span><i class="hf-moon"></i>Moonlights <strong>${inr(hero.moonPaid)}</strong></span>` : ''}${heroGap > 0 ? `<span><i class="hf-short"></i>Short <strong>${inr(heroGap)}</strong></span>` : ''}${billsAt ? '<span class="hf-key-bills"><i></i>bills end</span>' : ''}</div>
       <ul class="m3-strip" aria-label="Next three months">${strip}</ul>
     </div>`;
   const heroSwitch = `<div class="hero-switch" role="group" aria-label="Month shown">
-      <button type="button" class="${showAhead ? '' : 'on'}" data-action="hero-month" data-id="now" aria-pressed="${!showAhead}">${esc(months3[0].label.split(' ')[0])}</button>
+      <button type="button" class="${showAhead ? '' : 'on'}" data-action="hero-month" data-id="now" aria-pressed="${!showAhead}">${esc(months3[1].label.split(' ')[0])}</button>
       <button type="button" class="${showAhead ? 'on' : ''}" data-action="hero-month" data-id="ahead" aria-pressed="${showAhead}">${esc(ahead.label.split(' ')[0])}</button>
     </div>`;
 
@@ -4604,11 +4619,17 @@ function renderHome() {
           ${heroSwitch}
           <div class="hero-label" id="hero-label">${esc(hero.label)}</div>
           <div class="hero-line"><div class="hero-value">${money(hero.total)}</div>
-          ${hero.fromSaved >= 1 ? `<span class="hero-split">${inr(hero.fromSalary)} from salary<br>+ ${inr(hero.fromSaved)} saved for bills due ${hero.ahead ? 'then' : 'now'}</span>` : Math.abs(hero.extra) >= 1 ? `<span class="hero-split">Usual ${inr(hero.usual)} ${hero.extra > 0 ? '+' : '−'} ${inr(Math.abs(hero.extra))} one-time</span>` : ''}</div>
-          ${hero.invest >= 1 ? `<div class="hero-si"><span>Spend <strong>${inr(hero.spend + hero.fromSaved)}</strong></span><span>Invest <strong>${inr(hero.invest)}</strong></span></div>` : ''}
+          </div>
         </div>
         ${heroStatus}
       </div>
+      ${(() => {
+        const main = hero.invest >= 1 ? [`Spend <strong>${inr(hero.spend + hero.fromSaved)}</strong>`, `Invest <strong>${inr(hero.invest)}</strong>`] : [];
+        const more = [];
+        if (hero.extra >= 1) more.push(`<span title="Usual month ${inr(hero.usual)}">incl. ${inr(hero.extra)} one-time</span>`);
+        if (hero.fromSaved >= 1) more.push(`<span title="${inr(hero.fromSalary)} from salary, ${inr(hero.fromSaved)} from money saved earlier for bills due then">${inr(hero.fromSaved)} from savings</span>`);
+        return main.length || more.length ? `<div class="hero-si">${main.map(b => `<span>${b}</span>`).join('')}</div>${more.length ? `<div class="hero-si hero-si-muted">${more.join('')}</div>` : ''}` : '';
+      })()}
       ${heroFlow}
     </section>
     ${expectedIncomeHtml(salary)}
