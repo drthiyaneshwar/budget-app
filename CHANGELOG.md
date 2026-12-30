@@ -403,3 +403,9 @@ A fresh start: this is the first published version. It includes:
 ## 2.40.2
 
 - Payments for the month: unticking a payment says "back in Due soon on Home" only when it falls in the Due soon days. Later payments just say "Unticked".
+
+## 2.41.0
+
+- Coming up on Home: only the bars show by default, with the hint "Tap a month to see its bills and money needed".
+- Tap a bar to open that month just below, with the bar outlined. Tap another to switch. Tap the same bar (or the month heading) to close it.
+- The fixed next-month row and the "Another month" list are gone. The big card already shows those months, so Home is shorter.

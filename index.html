@@ -1795,6 +1795,8 @@ body:not([data-page="settings"]) .foot { display: none; }
 .mp-ul .soon-row > .tick { flex: none; margin-right: 2px; }
 .mp-tick-gap { flex: none; width: 26px; margin-right: 2px; }
 .mp-seg { display: flex; } .mp-seg button { flex: 1; }
+.ys-hint { margin: 0; padding: 4px 16px 14px; font-size: .78rem; color: var(--muted); }
+.ys-month.shown { outline: 2px solid var(--accent); outline-offset: -2px; }
 </style>
 </head>
 <body>
@@ -2162,7 +2164,7 @@ body:not([data-page="settings"]) .foot { display: none; }
 <script>
 'use strict';
 
-const APP_VERSION = '2.40.2';
+const APP_VERSION = '2.41.0';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -4993,10 +4995,10 @@ function yearStripHtml(year, pick) {
   const max = Math.max(...totals, 1);
   const heavy = max * 0.5; // the heaviest months: at least half of the biggest
   if (!totals.some(t => t >= 1)) return '';
-  return `<div class="year-strip" role="list" aria-label="Big bills in the next 12 months">${year.map((m, i) => {
+  return `<div class="year-strip" role="group" aria-label="Big bills in the next 12 months. Tap a month to see it">${year.map((m, i) => {
     const t = totals[i];
-    const shown = i === 1 || i === pick;
-    return `<button role="listitem" class="ys-month${t >= 1 && t >= heavy ? ' heavy' : ''}${shown ? ' shown' : ''}" data-action="pick-due-month" data-id="${i}"
+    const shown = i === pick;
+    return `<button class="ys-month${t >= 1 && t >= heavy ? ' heavy' : ''}${shown ? ' shown' : ''}" data-action="pick-due-month" data-id="${i}" aria-pressed="${shown}"
         title="${esc(m.label)}: ${t >= 1 ? `${inr(t)} in yearly, quarterly and one-time bills` : 'no big bills'}" aria-label="${esc(m.label)}: ${t >= 1 ? inr(t) : 'no big bills'}">
         <span class="ys-amt">${shortInr(t)}</span>
         <span class="ys-bar"><span style="height:${t >= 1 ? Math.max(8, t / max * 100).toFixed(0) : 0}%"></span></span>
@@ -5053,14 +5055,10 @@ function billsHtml() {
   };
 
   // Each month: bills that will be paid, then set-aside costs that may happen, and the money needed
-  // Next month first, then this month or any later month picked from the list; both start closed
+  // Only the month tapped on the bars, opened
   const year = upcomingMonths(12);
-  const pickable = [0, ...year.keys()].filter((k, n, all) => k !== 1 && all.indexOf(k) === n);
-  // The Home card already shows the month two ahead, so the list starts at the next month with bills after it
-  const heroAhead = localStorage.getItem(LS_HERO_MONTH) !== 'now';
-  const firstLater = heroAhead ? (pickable.find(k => k > 2 && dated.some(e => isDueIn(e, year[k]))) || 3) : 2;
-  const pick = pickable.includes(S.duePick) ? S.duePick : firstLater;
-  const shown = [[year[1], 1, false], [year[pick], pick, false]];
+  // Nothing is open until a month on the bars is tapped; tapping it again closes it
+  const pick = Number.isInteger(S.duePick) && year[S.duePick] ? S.duePick : null;
   const monthRow = ([m, i, openByDefault]) => {
     const due = dated.filter(e => isDueIn(e, m));
     const bills = due.filter(e => !e.setAside);
@@ -5095,11 +5093,11 @@ function billsHtml() {
         ${needed.html}
       </li>`;
   };
-  const soon = monthRow(shown[0]) + `<li class="due-pick-row">
-      <label class="due-pick">Another month
-        <select id="due-pick">${pickable.map(k => `<option value="${k}"${k === pick ? ' selected' : ''}>${esc(year[k].label)}${k === 0 ? ' (this month)' : ''}</option>`).join('')}</select>
-      </label>
-    </li>` + monthRow(shown[1]);
+  const soon = pick === null ? '' : (() => {
+    const m = year[pick];
+    S.open.delete(`due-${m.month}`);
+    return monthRow([m, pick, true]).replace(`data-action="toggle-group" data-id="due-${m.month}"`, `data-action="pick-due-month" data-id="${pick}"`);
+  })();
   const undatedNote = undated.length
     ? `<div class="notice due-note">${undated.length === 1 ? '1 yearly or quarterly entry has' : `${undated.length} yearly or quarterly entries have`} no due month yet: ${undated.map(e => esc(e.item)).join(', ')}. Add one with Edit on the Spends or Investments page.</div>`
     : '';
@@ -5108,7 +5106,7 @@ function billsHtml() {
       <div class="card-head"><h3>Coming up</h3><span class="subtotals">Big bills and money needed, month by month</span></div>
       ${undatedNote}
       ${yearStripHtml(year, pick)}
-      <ul class="due-list">${soon}</ul>
+      ${soon ? `<ul class="due-list">${soon}</ul>` : '<p class="ys-hint">Tap a month to see its bills and money needed.</p>'}
     </div>`;
 }
 
@@ -7243,12 +7241,12 @@ const actions = {
   'download-ics'() { downloadCalendar(); },
   'pick-due-month'(i) {
     const n = Number(i);
-    const m = upcomingMonths(12)[n];
-    if (n !== 1) S.duePick = n;
-    S.open.add(`due-${m.month}`);
+    S.duePick = S.duePick === n ? null : n;
     render();
-    const row = document.querySelector(`[data-id="due-${m.month}"]`);
-    if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const bar = document.querySelector(`.ys-month[data-id="${n}"]`);
+    if (bar) bar.focus({ preventScroll: true });
+    const row = document.querySelector('.due-list .due-month');
+    if (row && S.duePick !== null) row.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   },
   'add-cat'() { openCatDialog(null, false); },
   'edit-cat'(id) { openCatDialog(subCats().find(c => c.id === id), false); },
@@ -7618,7 +7616,6 @@ function handlePageChange(event) {
   const input = event.target;
   if (input.id === 'set-theme') { setTheme(input.value); return; }
   if (input.id === 'set-popup') { setPopupStyle(input.value); toast('Pop-up style saved. An open mini window changes the next time it updates.'); return; }
-  if (input.id === 'due-pick') { S.duePick = Number(input.value); render(); return; }
   if (input.id === 'set-aside-acc') { chooseAsideAccount(input.value); return; }
   if (input.id === 'set-remind') { S.data.settings.remindDays = Number(input.value); render(); changed(); return; }
   if (input.dataset.moonDayend !== undefined) {
