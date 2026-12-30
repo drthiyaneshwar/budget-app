@@ -376,3 +376,10 @@ A fresh start: this is the first published version. It includes:
 - With no reallocations yet, the card shows one dashed "Reallocate a month" button.
 - Next 30 days rows are more compact and stay on one line.
 - Heading tiles: the count stays next to the name, and "a month" stays next to the amount on phones.
+
+## 2.39.0
+
+- Due soon on Home has a calendar icon in its corner. It opens every payment for the month, by date, with a switch for this month and the next two.
+- The window shows the number of payments, the total and what is still to go. Past and paid payments are faded, and excluded ones are tagged.
+- Reallocated amounts show with the usual amount crossed out.
+- It opens on this month, or on next month once nothing is left to pay this month.
