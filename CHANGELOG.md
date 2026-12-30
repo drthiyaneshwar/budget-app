@@ -437,3 +437,9 @@ A fresh start: this is the first published version. It includes:
   - Summary by heading shows how many headings there are
 - Transfers this month folds itself into a green line, "✓ All N sent · ₹X", once every account is ticked as sent. Tap it to see the list. Untick one and it opens again.
 - The big card, Due soon, Moonlights Today and Coming up stay open as before. Folds reset to closed each time the app is opened.
+
+## 2.43.1
+
+- Month window in Coming up: the ‹ › arrows stay in the same place for every month.
+  - On computers, the window keeps its top edge fixed and grows downward.
+  - On phones, the sheet keeps one fixed height.

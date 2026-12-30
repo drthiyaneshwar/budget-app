@@ -1849,6 +1849,15 @@ body:not([data-page="settings"]) .foot { display: none; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sent-ok { color: var(--good); } }
 .all-sent { background: var(--good-bg) !important; }
 .fold-card:not(.is-open) { margin-bottom: 12px; }
+/* Month window: its top edge stays put, so the arrows do not move between months; it grows downward */
+#dlg-month { margin-top: 7vh; margin-bottom: auto; }
+#dlg-month .dm-body { max-height: calc(86vh - 150px); }
+@media (max-width: 760px) {
+  /* Phones: a sheet of one fixed height, so the arrows stay in one place */
+  #dlg-month { margin: auto 0 0; height: 86vh; height: 86dvh; display: flex; flex-direction: column; overflow: hidden; }
+  #dlg-month[open] { display: flex; }
+  #dlg-month .dm-body { flex: 1; max-height: none; min-height: 0; }
+}
 </style>
 </head>
 <body>
@@ -2226,7 +2235,7 @@ body:not([data-page="settings"]) .foot { display: none; }
 <script>
 'use strict';
 
-const APP_VERSION = '2.43.0';
+const APP_VERSION = '2.43.1';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
