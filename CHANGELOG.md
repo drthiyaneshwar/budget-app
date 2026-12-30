@@ -383,3 +383,11 @@ A fresh start: this is the first published version. It includes:
 - The window shows the number of payments, the total and what is still to go. Past and paid payments are faded, and excluded ones are tagged.
 - Reallocated amounts show with the usual amount crossed out.
 - It opens on this month, or on next month once nothing is left to pay this month.
+
+## 2.40.0
+
+- Investments page: a new eye switch next to Add heading (Spends only). It hides every investment from every total: Home, the big card, the three-month strip, Transfers, Coming up, Money needed, Due soon and Next 30 days. Only spend money shows.
+- While investments are hidden:
+  - the Investments page shows a note with a Show investments button, and its heading tiles get a dashed border
+  - the big card on Home shows an "Investments hidden" tag (tap it to show them again)
+- The switch is saved on this device only. Your entries and the CSV export are not changed.

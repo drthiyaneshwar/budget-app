@@ -1772,6 +1772,19 @@ body:not([data-page="settings"]) .foot { display: none; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .mp-tag.ok { color: var(--good); } }
 .due-soon .ds-all { margin: -6px -6px -6px 0; }
 .mp-list:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+.so-btn { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; margin-right: 8px; }
+.so-btn.on { background: color-mix(in srgb, var(--accent) 14%, transparent); color: #1C4F8F; }
+:root[data-theme="dark"] .so-btn.on { color: #9CC3F0; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .so-btn.on { color: #9CC3F0; } }
+@media (max-width: 640px) { .so-btn span { display: none; } .so-btn { width: 44px; justify-content: center; padding: 0; } }
+.so-banner { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 9%, transparent); font-size: .85rem; }
+.so-banner > span:nth-child(2) { flex: 1; min-width: 200px; }
+.so-ico { display: inline-flex; color: var(--accent); }
+.so-dim .h-block { background: transparent; border-style: dashed; }
+.hero-so { border: 0; padding: 1px 9px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 12%, transparent); color: #1C4F8F; font: inherit; font-size: .74rem; font-weight: 650; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+.hero-so svg { width: 14px; height: 14px; }
+:root[data-theme="dark"] .hero-so { color: #9CC3F0; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .hero-so { color: #9CC3F0; } }
 </style>
 </head>
 <body>
@@ -2139,7 +2152,7 @@ body:not([data-page="settings"]) .foot { display: none; }
 <script>
 'use strict';
 
-const APP_VERSION = '2.39.0';
+const APP_VERSION = '2.40.0';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -2150,6 +2163,10 @@ const SAVE_DELAY_MS = 400;
 const LS_CONFIG = 'budgetConfig';
 const LS_CACHE = 'budgetCache';
 const LS_HERO_MONTH = 'budgetHeroMonth'; // this device only: which month the Home card shows
+const LS_SPEND_ONLY = 'budgetSpendOnly'; // this device only: '1' hides investments from every total
+let spendOnlyOn = (() => { try { return localStorage.getItem(LS_SPEND_ONLY) === '1'; } catch { return false; } })();
+// Spends only: entries under Savings-kind headings stop counting anywhere until switched back
+const hiddenInvest = e => spendOnlyOn && Boolean(e && e.section) && ((S.data && S.data.sections.find(x => x.id === e.section)) || {}).kind === 'savings';
 const LS_PENDING = 'budgetPending';
 const LS_BASE = 'budgetBase'; // the GitHub copy this device last saw, encrypted
 const GITHUB_TIMEOUT_MS = 20000;
@@ -2167,7 +2184,7 @@ const FREQUENCIES = ['Monthly', 'Quarterly', 'Yearly'];
 const isRenewOff = e => e.autoRenew === false && e.frequency !== 'One time';
 const isManual = e => isRenewOff(e) && Boolean(e.keepSaving);
 const isStopped = e => isRenewOff(e) && !e.keepSaving;
-const counts = e => !isStopped(e);
+const counts = e => !isStopped(e) && !hiddenInvest(e);
 // Sort order: auto-renew on (and anything not a subscription), then off but still saving, then cancelled
 const renewRank = e => (isStopped(e) ? 2 : isManual(e) ? 1 : 0);
 
@@ -2193,6 +2210,7 @@ function summarize(data) {
     if (!section) missingSection.push(entry);
     const row = rows.get(entry.account);
     if (!row) { missingAccount.push(entry); continue; }
+    if (hiddenInvest(entry)) continue;
     const monthly = monthlyEquivalent(entry);
     row.entries.push(entry);
     row.total += monthly;
@@ -4772,7 +4790,7 @@ function renderHome() {
     // Which month's work pays this month, so "to earn" says when: e.g. March is paid by January's work
     const workMonth = new Date(addMonths(month.key, -workDelay) + '-01T00:00:00').toLocaleString('en-IN', { month: 'short' });
     const sub = gap <= 0 ? `+${inr(-gap)}` : later ? `from ${workMonth} work` : mSplit.bills > 0 ? 'bills short' : 'bills ✓';
-    const changedNote = reallocFor(month.key).length ? ' · investing reallocated' : '';
+    const changedNote = !spendOnlyOn && reallocFor(month.key).length ? ' · investing reallocated' : '';
     return `<li class="m3 ${state}${state === 'bad' && !mSplit.bills ? ' bills-ok' : ''}" title="${esc(tip + changedNote)}"><span class="m3-name">${esc(name)}${changedNote ? '<span class="m3-pen" aria-label="investing reallocated"> ✎</span>' : ''}</span><span class="m3-val">${text}</span><span class="m3-sub">${sub}</span></li>`;
   }).join('');
   // Where the bills end on the bar, and whether a gap hits the bills or only investing
@@ -4809,8 +4827,9 @@ function renderHome() {
         ${heroStatus}
       </div>
       ${(() => {
-        const main = hero.invest >= 1 || reallocFor(heroMonth.key).length ? [`Spend <strong>${inr(hero.spend + hero.fromSaved)}</strong>`, `Invest <strong>${inr(hero.invest)}</strong>`] : [];
-        const rDiff = reallocFor(heroMonth.key).length ? hero.invest - baseInvestIn(heroMonth) : 0;
+        const main = spendOnlyOn ? [`Spend <strong>${inr(hero.spend + hero.fromSaved)}</strong>`, `<button type="button" class="hero-so" data-action="spend-only" title="Investments are hidden from every total. Tap to show them again">${EYE_OFF} Investments hidden</button>`]
+          : hero.invest >= 1 || reallocFor(heroMonth.key).length ? [`Spend <strong>${inr(hero.spend + hero.fromSaved)}</strong>`, `Invest <strong>${inr(hero.invest)}</strong>`] : [];
+        const rDiff = !spendOnlyOn && reallocFor(heroMonth.key).length ? hero.invest - baseInvestIn(heroMonth) : 0;
         if (Math.abs(rDiff) >= 1) main.push(`<button type="button" class="hero-rtag" data-action="go-page" data-id="invest" title="Investing for ${esc(heroMonth.label)} was reallocated. Open Investments to edit it">✎ Reallocated ${rDiff < 0 ? '−' : '+'}${inr(Math.abs(rDiff))}</button>`);
         const more = [];
         if (hero.extra >= 1) more.push(`<span title="Usual month ${inr(hero.usual)}">incl. ${inr(hero.extra)} one-time</span>`);
@@ -5993,6 +6012,13 @@ function reallocCardHtml() {
     </section>`;
 }
 
+const EYE = '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M1.8 10S5 4.5 10 4.5 18.2 10 18.2 10 15 15.5 10 15.5 1.8 10 1.8 10z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="10" cy="10" r="2.6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+const EYE_OFF = '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4.2 5.6C2.6 7.2 1.8 10 1.8 10S5 15.5 10 15.5c1.5 0 2.8-.4 3.9-1M8 4.7c.6-.1 1.3-.2 2-.2 5 0 8.2 5.5 8.2 5.5s-.7 1.3-2 2.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M8.2 8.2a2.6 2.6 0 0 0 3.6 3.6M3 3l14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+// The eye switch on the Investments page: hide investments everywhere, or show them again
+function spendOnlyBtn() {
+  return `<button type="button" class="btn so-btn${spendOnlyOn ? ' on' : ''}" data-action="spend-only" aria-pressed="${spendOnlyOn}" title="${spendOnlyOn ? 'Show investments again' : 'Hide investments everywhere: show spend money only'}">${spendOnlyOn ? EYE_OFF : EYE}<span>${spendOnlyOn ? 'Hidden' : 'Spends only'}</span></button>`;
+}
+
 // Every payment in one month, by date: from the Due soon card's calendar icon
 function monthPayments(m) {
   const first = new Date(Number(m.key.slice(0, 4)), Number(m.key.slice(5, 7)) - 1, 1);
@@ -6162,13 +6188,14 @@ function renderEntries() {
   }).join('');
   const cards = blocks ? `<div class="h-grid drag-list drag-grid" data-kind="headings">${blocks}</div>` : '';
   $('page').innerHTML = `
-    <div class="page-head"><div><h2>${invest ? 'Investments' : 'Spends'}</h2>${(() => { const ids = new Set(sections.map(x => x.id)); const total = S.data.entries.filter(e => ids.has(e.section) && counts(e)).reduce((t, e) => t + monthlyEquivalent(e), 0); return total >= 1 ? `<div class="page-sub">${inr(total)} a month · ${inr(total * 12)} a year</div>` : ''; })()}</div><button class="btn primary head-add" data-action="add-section" aria-label="Add heading" title="Add heading"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="head-add-text">Add heading</span></button></div>
+    <div class="page-head"><div><h2>${invest ? 'Investments' : 'Spends'}</h2>${(() => { const ids = new Set(sections.map(x => x.id)); const total = S.data.entries.filter(e => ids.has(e.section) && !isStopped(e)).reduce((t, e) => t + monthlyEquivalent(e), 0); return total >= 1 ? `<div class="page-sub">${inr(total)} a month · ${inr(total * 12)} a year</div>` : ''; })()}</div>${invest ? spendOnlyBtn() : ''}<button class="btn primary head-add" data-action="add-section" aria-label="Add heading" title="Add heading"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="head-add-text">Add heading</span></button></div>
     ${!S.data.accounts.length ? '<div class="notice">Add an account in Settings, under Accounts, before adding entries.</div>' : ''}
     <label class="search-box"><span class="sr-only">Search entries</span>
       <input id="entry-search" type="search" placeholder="Search ${invest ? 'investments' : 'spends'}" value="${esc(S.search || '')}" autocomplete="off">
     </label>
     <div id="entry-results"></div>
-    <div id="entry-headings">${cards || (invest
+    ${invest && spendOnlyOn ? `<div class="so-banner" role="status"><span class="so-ico" aria-hidden="true">${EYE_OFF}</span><span><strong>Investments are hidden.</strong> Home, Transfers, Coming up and Due soon show spend money only.</span><button type="button" class="btn small" data-action="spend-only">Show investments</button></div>` : ''}
+    <div id="entry-headings"${invest && spendOnlyOn ? ' class="so-dim"' : ''}>${cards || (invest
       ? emptyState('list', 'No investment headings yet', 'Add a heading here for savings and investments, or edit a heading and set its kind to Savings and investments.', '<button class="btn primary" data-action="add-section">＋ Add heading</button>')
       : emptyState('list', 'No headings yet', 'Headings group your spends, like Home or Bills.', '<button class="btn primary" data-action="add-section">＋ Add heading</button>'))}${(() => { const side = (invest ? reallocCardHtml() : '') + entriesSoonHtml(invest); return side ? `<div class="list-side${invest && side.includes('realloc-card') && side.includes('summary-toggle') ? ' two' : ''}">${side}</div>` : ''; })()}</div>`;
   const search = $('entry-search');
@@ -7000,7 +7027,7 @@ function exportTables(what) {
   const accountOf = id => S.data.accounts.find(account => account.id === id);
   const groupOf = e => (e.setAside ? 'Set aside' : (sectionOf(e.section) || {}).kind === 'savings' ? 'Savings and investments' : 'Expenses');
   const round = n => Math.round(n * 100) / 100;
-  const counted = inEntriesOrder(S.data.entries.filter(e => accountOf(e.account) && counts(e)));
+  const counted = inEntriesOrder(S.data.entries.filter(e => accountOf(e.account) && !isStopped(e)));
   const monthlyFor = group => round(counted.filter(e => groupOf(e) === group).reduce((t, e) => t + monthlyEquivalent(e), 0));
   const tables = {
     overview: () => ({
@@ -7502,6 +7529,12 @@ const actions = {
   'close-heading'() { go(currentHeadingPage()); },
   'go-page'(id) { go(id); },
   'realloc-add'() { openReallocDialog(null); },
+  'spend-only'() {
+    spendOnlyOn = !spendOnlyOn;
+    try { localStorage.setItem(LS_SPEND_ONLY, spendOnlyOn ? '1' : '0'); } catch { /* private mode */ }
+    render();
+    toast(spendOnlyOn ? 'Investments hidden. Every total now shows spend money only.' : 'Investments are back in every total.');
+  },
   'month-pays'() {
     // This month, or next month once nothing is left to pay this month
     const [now, next] = upcomingMonths(2);
