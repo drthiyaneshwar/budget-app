@@ -1507,10 +1507,16 @@ body:not([data-page="settings"]) .foot { display: none; }
 .budget-check.bad .bc-track span { background: var(--bad); }
 .mh-budget { padding: 0 16px 12px; }
 .mh-other { font-size: .74rem; color: var(--muted); }
+.mh-label-row > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mh-label-row .mh-open { flex: none; }
 .pay-split .pay-other { color: var(--muted); }
 .goal-suggest { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; padding: 8px 10px; border-radius: 10px; background: var(--card-raised); font-size: .8rem; font-weight: 400; }
 .goal-suggest .btn { flex: none; }
 .mh-budget .budget-check { margin-top: 0; }
+.bc-parts { margin-top: 2px; font-size: .72rem; color: var(--muted); }
+.budget-check.bad .bc-parts { color: #6E4F4C; }
+:root[data-theme="dark"] .budget-check.bad .bc-parts { color: var(--muted); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .budget-check.bad .bc-parts { color: var(--muted); } }
 .bc-note { font-size: .72rem; color: var(--text); opacity: .85; }
 .budget-check.bad .bc-note { color: #A3302B; opacity: 1; font-weight: 600; }
 :root[data-theme="dark"] .budget-check.bad .bc-note { color: var(--bad); }
@@ -1855,7 +1861,7 @@ body:not([data-page="settings"]) .foot { display: none; }
 <script>
 'use strict';
 
-const APP_VERSION = '2.30.0';
+const APP_VERSION = '2.30.1';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -3325,8 +3331,13 @@ function budgetCheckHtml(readType, short = false) {
   const payNow = readType ? addMonths(dateKey(workDate()).slice(0, 7), Number(readType.delay) || 0) : '';
   const perRead = readType ? afterTds(Number(readType.rate) || 0, readType.tds) : 0;
   const reads = b.short && payNow === b.ahead.key && perRead ? Math.ceil(b.short / perRead) : 0;
+  // What makes up the money paid that month: the target-reads type and other work
+  const fromType = readType ? moon().log.reduce((t, day) => t + (day.type === readType.id && payMonth(day) === b.ahead.key ? netOf(day) : 0), 0) : 0;
+  const fromOther = b.paid - fromType;
+  const parts = readType && b.paid >= 1 ? `<div class="bc-parts">Paid in ${esc(b.monthShort)}: ${inr(fromType)} ${esc(readType.name)}${fromOther >= 1 ? ` + ${inr(fromOther)} other work` : ''}</div>` : '';
   return `<div class="budget-check ${b.short ? 'bad' : 'good'}" title="Money paid next month is usually spent by then, so only money paid in ${esc(b.monthLong)} is counted for ${esc(b.monthLong)}'s budget">
       <div class="bc-head"><span>${esc(b.monthLong)} budget</span><span><strong>${inr(b.paid)}</strong> <span class="muted">of ${inr(b.needed)} needed</span></span></div>
+      ${parts}
       <div class="bc-track"><span style="width:${(part * 100).toFixed(1)}%"></span></div>
       <div class="bc-note">${b.short ? `${inr(b.short)} short${reads ? ` · about ${reads.toLocaleString('en-IN')} ${esc(readType.name)} reads` : ''}${short ? '' : ` · only money paid in ${esc(b.monthShort)} counts`}` : `Covered${b.paid > b.needed ? `, ${inr(b.paid - b.needed)} spare` : ''} by money paid in ${esc(b.monthShort)}`}</div>
     </div>`;
@@ -3389,12 +3400,11 @@ function moonHomeHtml() {
       <div class="mh-cell">
         <div class="mh-label mh-label-row"><span>Month-end forecast</span></div>
         ${s.monthNet ? `<div class="mh-value">${num('forecast')}</div>
-        <div class="mh-note">${forecastByPay.map(x => `${esc(new Intl.DateTimeFormat('en-IN', { month: 'short' }).format(new Date(x.key + '-01T00:00:00')))} <strong>${inr(x.amount)}</strong>${x.kind === 'other' ? ' so far' : ''}`).join(' · ')}</div>`
+        <div class="mh-note">By month end, paid in ${[...forecastByPay.reduce((map, x) => map.set(x.key, (map.get(x.key) || 0) + x.amount), new Map())].sort((a, b) => b[0].localeCompare(a[0])).map(([key, amount]) => `${esc(new Intl.DateTimeFormat('en-IN', { month: 'short' }).format(new Date(key + '-01T00:00:00')))} <strong>${inr(amount)}</strong>`).join(' · ')}</div>`
         : '<div class="mh-note">Log work this month to see a forecast</div>'}
         <div class="mh-windows">${'documentPictureInPicture' in window ? `<button type="button" class="btn link mh-open mh-pop" data-action="pop-out-today" title="Today's target in a small window that stays on top while this app is open">⧉ Pop out</button>` : ''}<button type="button" class="btn link mh-open mh-pop" data-action="open-mini" title="Today's target in its own small window that stays open when this tab is closed">▣ Mini window</button></div>
       </div>
     </div>
-    ${(() => { const html = budgetCheckHtml(readType, true); return html ? `<div class="mh-budget">${html}</div>` : ''; })()}
   </section>`;
 }
 

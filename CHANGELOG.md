@@ -280,3 +280,9 @@ A fresh start: this is the first published version. It includes:
 - Monthly goal now counts only the target-reads type (the work you control) by default. Other work shows beside it as "+ ₹X other work" and still counts in income and budgets. "The goal counts" in the goal settings switches back to all work.
 - Today's target and the small windows count the same type as the goal.
 - Suggested goal: the smallest goal that covers the budget of the month this work is paid in, after money other work already brings in that month, with a Use button.
+
+## 2.30.1
+
+- Home: the month-ahead budget box is removed from the Moonlights card (the month card above already shows it). It stays on the Moonlights page, now with what makes up the money paid that month.
+- Month-end forecast shows one figure per pay month ("By month end, paid in Feb ₹X · Jan ₹Y") instead of listing the same month twice.
+- The Monthly goal heading no longer crowds the Moonlights link.
