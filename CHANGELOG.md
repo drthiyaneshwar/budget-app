@@ -456,3 +456,13 @@ A fresh start: this is the first published version. It includes:
 ## 2.44.1
 
 - Pop-out Today window: next to the pay month's expected income (for example "Feb = ₹X"), it now shows the same result as the big card on Home: "−₹X short · ≈N reads" in red, or "₹X spare ✓" in green.
+
+## 2.45.0
+
+- Pop-out window only: two live clocks, India (IST) and US Eastern (EST/EDT), with seconds and the day and date under each.
+  - IANA time zones, so US daylight saving is automatic. Worked out from the system clock on every tick, so it never drifts.
+  - 24h / 12h switch, 24h by default.
+- Billing month: a live countdown to its close at 12:00 AM on the 1st of the next month, Eastern (or UTC with the switch), with the closing time shown in IST.
+  - Amber in the last 24 hours, red in the last 2 hours.
+- Both switches are remembered on this device. Works offline, with no extra libraries.
+- Checked: 31 Dec 2026, 00:21 IST = 30 Dec 2026, 13:51 EST. December 2026 closes 1 Jan 2027, 10:30 IST (Eastern) or 05:30 IST (UTC). March 2027 closes 1 Apr 2027, 09:30 IST.

@@ -1905,6 +1905,27 @@ body:not([data-page="settings"]) .foot { display: none; }
   .sm-kpi { flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: space-between; }
   .sm-kpi-sub { width: 100%; }
 }
+/* Pop-out clocks */
+.pc-clocks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0 0 8px; }
+.pc-zone { display: flex; flex-direction: column; gap: 1px; padding: 6px 8px; border-radius: 10px; background: color-mix(in srgb, var(--text) 6%, transparent); min-width: 0; }
+.pc-name { font-size: .68em; font-weight: 650; letter-spacing: .03em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+.pc-time { font-size: 1.45em; font-weight: 750; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -.01em; white-space: nowrap; }
+.pc-sec { font-size: .62em; font-weight: 650; color: var(--muted); }
+.pc-ap { font-size: .5em; font-weight: 700; color: var(--muted); }
+.pc-day { font-size: .72em; color: var(--muted); white-space: nowrap; }
+.pc-bill { margin: 0 0 10px; padding: 6px 8px; border-radius: 10px; border: 1px solid var(--line); }
+.pc-bill-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: .72em; color: var(--muted); }
+.pc-switches { display: inline-flex; gap: 4px; }
+.pc-sw { border: 1px solid var(--line); background: transparent; color: var(--text); font: inherit; font-size: .95em; font-weight: 650; padding: 1px 7px; border-radius: 99px; cursor: pointer; }
+.pc-sw:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.pc-count { font-size: 1.2em; font-weight: 750; font-variant-numeric: tabular-nums; }
+.pc-close { font-size: .7em; color: var(--muted); }
+.pc-bill.amber { border-color: #B26A00; background: color-mix(in srgb, #F0A020 14%, transparent); }
+.pc-bill.amber .pc-count { color: #8A5200; }
+.pc-bill.red { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, transparent); }
+.pc-bill.red .pc-count { color: var(--bad); }
+:root[data-theme="dark"] .pc-bill.amber .pc-count { color: #FFC266; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pc-bill.amber .pc-count { color: #FFC266; } }
 </style>
 </head>
 <body>
@@ -2282,7 +2303,7 @@ body:not([data-page="settings"]) .foot { display: none; }
 <script>
 'use strict';
 
-const APP_VERSION = '2.44.1';
+const APP_VERSION = '2.45.0';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -4094,6 +4115,102 @@ function renderPip() {
 
 // Today's target on its own: in the floating window, or as the whole page of the mini window.
 // prevKey keeps each one's last figures, so its bar and amount move from where they were.
+/* ---------- Pop-out clocks: India and US Eastern, and the billing month countdown ----------
+   Worked out from the system clock on every tick (never counted up), with IANA time zones, so US
+   daylight saving is handled and nothing drifts. Settings are kept on this device only. */
+const ZONE_IN = 'Asia/Kolkata', ZONE_US = 'America/New_York';
+const LS_CLOCK_24 = 'budgetClock24', LS_CUTOFF = 'budgetCutoffZone';
+const clock24 = () => { try { return localStorage.getItem(LS_CLOCK_24) !== '0'; } catch { return true; } };
+const cutoffZone = () => { try { return localStorage.getItem(LS_CUTOFF) === 'utc' ? 'utc' : 'et'; } catch { return 'et'; } };
+const zoneFmt = {};
+function zoneParts(ms, tz) {
+  const f = zoneFmt[tz] || (zoneFmt[tz] = new Intl.DateTimeFormat('en-GB', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }));
+  const o = {};
+  for (const part of f.formatToParts(ms)) o[part.type] = part.value;
+  return { y: +o.year, m: +o.month, d: +o.day, h: +o.hour % 24, mi: +o.minute, s: +o.second };
+}
+// How far a zone is ahead of UTC at a moment, in ms
+const zoneOffset = (ms, tz) => { const p = zoneParts(ms, tz); return Date.UTC(p.y, p.m - 1, p.d, p.h, p.mi, p.s) - Math.floor(ms / 1000) * 1000; };
+// The moment it is 12:00 AM on the 1st of a month in a zone (month0 may be 12 for January next year)
+function zoneMonthStart(y, month0, tz) {
+  const guess = Date.UTC(y, month0, 1);
+  const first = guess - zoneOffset(guess, tz);
+  return guess - zoneOffset(first, tz);
+}
+// The billing month open now, and when it closes: 12:00 AM on the 1st of the next month, Eastern (or UTC)
+function billingMonth(now, mode) {
+  const tz = mode === 'utc' ? 'UTC' : ZONE_US;
+  const p = zoneParts(now, tz);
+  return { label: new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(Date.UTC(p.y, p.m - 1, 15)), close: zoneMonthStart(p.y, p.m, tz) };
+}
+function clockTime(ms, tz, h24) {
+  const p = zoneParts(ms, tz);
+  const two = n => String(n).padStart(2, '0');
+  if (h24) return { hm: `${two(p.h)}:${two(p.mi)}`, sec: two(p.s), ap: '' };
+  return { hm: `${p.h % 12 || 12}:${two(p.mi)}`, sec: two(p.s), ap: p.h < 12 ? 'AM' : 'PM' };
+}
+const clockDay = (ms, tz) => new Intl.DateTimeFormat('en-IN', { timeZone: tz, weekday: 'short', day: 'numeric', month: 'short' }).format(ms);
+const zoneAbbr = (ms, tz) => (tz === ZONE_IN ? 'IST' : (new Intl.DateTimeFormat('en-US', { timeZone: tz, timeZoneName: 'short' }).formatToParts(ms).find(x => x.type === 'timeZoneName') || {}).value || '');
+function closeInIst(ms, h24) {
+  const d = new Intl.DateTimeFormat('en-IN', { timeZone: ZONE_IN, day: 'numeric', month: 'short', year: 'numeric' }).format(ms);
+  const t = clockTime(ms, ZONE_IN, h24);
+  return `${d}, ${t.hm}${t.ap ? ' ' + t.ap : ''} IST`;
+}
+function countdownText(left) {
+  const t = Math.max(0, Math.floor(left / 1000));
+  const d = Math.floor(t / 86400), h = Math.floor(t % 86400 / 3600), m = Math.floor(t % 3600 / 60), sec = t % 60;
+  const two = n => String(n).padStart(2, '0');
+  return `${d ? `${d}d ` : ''}${two(h)}h ${two(m)}m ${two(sec)}s`;
+}
+function clocksHtml() {
+  const h24 = clock24(), mode = cutoffZone();
+  return `<div class="pc-clocks" data-clocks>
+      <div class="pc-zone"><span class="pc-name">India <span data-c="in-abbr">IST</span></span><span class="pc-time"><span data-c="in-hm"></span><span class="pc-sec" data-c="in-sec"></span><span class="pc-ap" data-c="in-ap"></span></span><span class="pc-day" data-c="in-day"></span></div>
+      <div class="pc-zone"><span class="pc-name">US Eastern <span data-c="us-abbr"></span></span><span class="pc-time"><span data-c="us-hm"></span><span class="pc-sec" data-c="us-sec"></span><span class="pc-ap" data-c="us-ap"></span></span><span class="pc-day" data-c="us-day"></span></div>
+    </div>
+    <div class="pc-bill" data-c="bill">
+      <div class="pc-bill-top"><span><span data-c="bill-month"></span> closes in</span>
+        <span class="pc-switches"><button type="button" class="pc-sw" data-clock="h24" aria-pressed="${h24}" title="12 or 24-hour time">${h24 ? '24h' : '12h'}</button><button type="button" class="pc-sw" data-clock="zone" title="Month closes at midnight Eastern, or midnight UTC">${mode === 'utc' ? 'UTC' : 'Eastern'}</button></span></div>
+      <div class="pc-count" data-c="count"></div>
+      <div class="pc-close" data-c="close"></div>
+    </div>`;
+}
+// One tick: everything worked out again from the system clock
+function tickClocks(root) {
+  const box = root && root.querySelector('[data-clocks]');
+  if (!box) return;
+  const now = Date.now(), h24 = clock24(), mode = cutoffZone();
+  const set = (k, v) => { const el = root.querySelector(`[data-c="${k}"]`); if (el && el.textContent !== v) el.textContent = v; };
+  for (const [k, tz] of [['in', ZONE_IN], ['us', ZONE_US]]) {
+    const t = clockTime(now, tz, h24);
+    set(`${k}-hm`, t.hm); set(`${k}-sec`, `:${t.sec}`); set(`${k}-ap`, t.ap ? ` ${t.ap}` : ''); set(`${k}-day`, clockDay(now, tz)); set(`${k}-abbr`, zoneAbbr(now, tz));
+  }
+  const bill = billingMonth(now, mode);
+  const left = bill.close - now;
+  set('bill-month', bill.label); set('count', countdownText(left)); set('close', `Closes ${closeInIst(bill.close, h24)}`);
+  const el = root.querySelector('[data-c="bill"]');
+  if (el) { el.classList.toggle('amber', left <= 864e5 && left > 72e5); el.classList.toggle('red', left <= 72e5); }
+}
+function startClocks(win, root) {
+  if (!root.querySelector('[data-clocks]')) return;
+  tickClocks(root);
+  if (!root.__clockBound) {
+    root.__clockBound = true;
+    root.addEventListener('click', event => {
+      const b = event.target.closest('[data-clock]');
+      if (!b) return;
+      try {
+        if (b.dataset.clock === 'h24') localStorage.setItem(LS_CLOCK_24, clock24() ? '0' : '1');
+        else localStorage.setItem(LS_CUTOFF, cutoffZone() === 'utc' ? 'et' : 'utc');
+      } catch { /* private mode */ }
+      b.textContent = b.dataset.clock === 'h24' ? (clock24() ? '24h' : '12h') : (cutoffZone() === 'utc' ? 'UTC' : 'Eastern');
+      if (b.dataset.clock === 'h24') b.setAttribute('aria-pressed', String(clock24()));
+      tickClocks(root);
+    });
+  }
+  if (!win.__clockTimer) win.__clockTimer = win.setInterval(() => tickClocks(root), 250);
+}
+
 // What a month still needs after salary and the Moonlights paid then, with the buffer (as on the Home card); minus = spare
 function monthGapFor(key) {
   try {
@@ -4143,8 +4260,11 @@ function renderTodayBox(win, root, prevKey) {
       ${readType ? `<form class="mh-add pip-add" novalidate><input type="number" inputmode="numeric" min="1" step="1" placeholder="${esc(readType.name)} reads" aria-label="${esc(readType.name)} reads done now"><button class="btn primary">Add</button><button type="button" class="coin-btn" title="Add 1 ${esc(readType.name)} read" aria-label="Add 1 ${esc(readType.name)} read, ${inr(afterTds(Number(readType.rate), readType.tds))}">${inr(afterTds(Number(readType.rate), readType.tds))}</button></form>` : ''}
       ${hourlyHtml(m, readType)}`;
   const catStyle = getPopupStyle() === 'cat';
+  // The clocks show only in the pop-out (the floating window, or the small window opened instead)
+  const clocks = win !== window || MINI ? clocksHtml() : '';
   root.innerHTML = catStyle
     ? `<div class="pip-card pip-cat">
+      ${clocks}
       ${head}
       <div class="cat-row">
         <div class="cat-stage">
@@ -4159,6 +4279,7 @@ function renderTodayBox(win, root, prevKey) {
       ${foot}
     </div>`
     : `<div class="pip-card">
+      ${clocks}
       ${head}
       ${value}
       ${goal ? `<div class="mh-track"><span class="mh-fill${reached ? ' done' : ''}" style="width:${(prev.part * 100).toFixed(1)}%"></span></div>` : ''}
@@ -4166,6 +4287,7 @@ function renderTodayBox(win, root, prevKey) {
       <div class="pip-speed">${speedHtml}</div>
       ${foot}
     </div>`;
+  if (clocks) startClocks(win, root);
   const form = root.querySelector('form');
   if (form) form.addEventListener('submit', event => { event.preventDefault(); addQuickReads(form.querySelector('input')); });
   const coinButton = form && form.querySelector('.coin-btn');
