@@ -1228,7 +1228,7 @@ dialog { padding: 24px; border-radius: var(--radius); }
 .due-skip-note { margin: 6px 0 0; }
 /* When the Coming up card is narrow, put Money needed under the bills instead of beside them */
 .due-list { container-type: inline-size; }
-@container (max-width: 600px) { .due-list > .due-month, .home-col .due-list > .due-month { grid-template-columns: minmax(0, 1fr); } }
+@container (max-width: 600px) { .due-list > .due-month, .home-c2 .due-list > .due-month { grid-template-columns: minmax(0, 1fr); } }
 .due-bills .due-item { flex: 1 1 auto; min-width: 0; }
 .due-bills .num { flex: none; white-space: nowrap; }
 .need-skip span:last-child { white-space: nowrap; }
@@ -1298,7 +1298,7 @@ dialog { padding: 24px; border-radius: var(--radius); }
 :root[data-theme="dark"] .btn.primary { background: #1F6FC9; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn.primary { background: #1F6FC9; } }
 .nw { white-space: nowrap; }
-.neg { color: var(--bad); }
+.neg, .neg .cur { color: var(--bad); }
 
 /* Top bar on phones: the page title appears once the big title scrolls away; sync dot and bell on the right */
 .top-title, .top-actions { display: none; }
@@ -1414,6 +1414,71 @@ dialog { padding: 24px; border-radius: var(--radius); }
   details[open]::details-content { height: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .opening { animation: none; } details::details-content { transition: none; } }
+
+/* ---------- Computers: menu across the top instead of a side bar ---------- */
+@media (min-width: 1000px) {
+  body:has(#screen-app:not([hidden])) { padding-left: 0; }
+  .topbar { position: sticky; top: 0; bottom: auto; width: auto; overflow: visible; background: color-mix(in srgb, var(--bg) 88%, transparent); -webkit-backdrop-filter: saturate(1.6) blur(14px); backdrop-filter: saturate(1.6) blur(14px); border-right: 0; border-bottom: 1px solid var(--line); }
+  .topbar-in, body[data-page] .topbar-in { flex-direction: row; align-items: center; justify-content: flex-start; gap: 20px; max-width: 1600px; min-height: 52px; padding: 0 24px; margin: 0 auto; }
+  .brand { padding: 0; flex: none; }
+  .tabs { flex-direction: row; gap: 2px; flex: 1; }
+  .tab { width: auto; min-height: 34px; padding: 6px 12px; gap: 7px; border-radius: 8px; }
+  .tab-count { margin-left: 4px; }
+  .top-actions { display: flex; flex: none; }
+  .top-bell { display: none; }
+  .crumb { display: none !important; }
+  main, .foot { padding-left: 32px; padding-right: 32px; }
+}
+
+/* ---------- Home on computers: three columns that fit one screen ---------- */
+.home-grid > div > * { min-width: 0; }
+@media (min-width: 1100px) {
+  main[data-page="home"], body[data-page="home"] .foot { max-width: 1600px; }
+  .home-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "a c" "b c"; gap: 0 16px; align-items: start; }
+  .home-c1 { grid-area: a; } .home-c2 { grid-area: b; } .home-c3 { grid-area: c; }
+  main[data-page="home"] .page-head { margin-bottom: 8px; }
+  main[data-page="home"] .page-head > div { display: flex; align-items: baseline; gap: 10px; }
+  main[data-page="home"] .page-head h2 { font-size: 1.25rem; }
+  main[data-page="home"] .page-sub { margin: 0; }
+  main[data-page="home"] .due-soon { margin-bottom: 10px; }
+  main[data-page="home"] .due-soon .card-head { padding: 6px 14px; }
+  main[data-page="home"] .due-soon .sub-row { padding-top: 6px; padding-bottom: 6px; }
+  main[data-page="home"] .hero { padding: 12px 16px; }
+  main[data-page="home"] .hero-value { font-size: 2rem; }
+  main[data-page="home"] .card { margin-bottom: 10px; }
+  main[data-page="home"] .card-head { padding: 6px 14px; }
+  main[data-page="home"] .card-head h3 { font-size: 1rem; }
+  main[data-page="home"] .pay-row { min-height: 40px; padding-top: 3px; padding-bottom: 3px; }
+  main[data-page="home"] .pay-role { font-size: .72rem; }
+  main[data-page="home"] .avatar, main[data-page="home"] .acc-mark { width: 28px; height: 28px; }
+  main[data-page="home"] .split-bar { margin-bottom: 8px; }
+  main[data-page="home"] .expect-month { padding: 6px 14px; }
+  main[data-page="home"] .groups { margin-bottom: 10px; }
+  main[data-page="home"] .year-strip { padding-top: 4px; }
+}
+@media (min-width: 1100px) {
+  .home-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.05fr); grid-template-areas: "a b c"; }
+  /* Today's target across the top of its column; goal and forecast side by side under it */
+  .home-grid .mh-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .home-grid .mh-cell:first-child { grid-column: 1 / -1; border-bottom: 1px solid var(--line); }
+  .home-grid .mh-cell + .mh-cell { border-left: 0; }
+  .home-grid .mh-cell:last-child { border-left: 1px solid var(--line); }
+  .expect-sum { flex-wrap: wrap; }
+  .home-grid .due-toggle { flex-wrap: wrap; row-gap: 2px; }
+  .home-grid .due-toggle-month { flex: 1 1 auto; white-space: nowrap; }
+  .home-grid .due-toggle-sum { flex-basis: 100%; padding-left: 26px; justify-content: flex-start; }
+  .home-grid .pay-text { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+  .home-grid .pay-name { flex: none; max-width: 70%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .home-grid .pay-role { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .home-grid .pay-row { min-height: 36px; }
+  .home-grid .split-legend { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .home-grid .split-legend dd { font-size: .9rem; white-space: nowrap; }
+  .home-grid .split-legend dd span { font-size: .75rem; margin-left: 4px; }
+}
+.expect:has(> .expect-month:only-child) { grid-template-columns: 1fr; }
+.expect-title { white-space: nowrap; }
+/* The version line is in Settings; the sync dot in the top bar shows the state on every page */
+body:not([data-page="settings"]) .foot { display: none; }
 </style>
 </head>
 <body>
@@ -1754,7 +1819,7 @@ dialog { padding: 24px; border-radius: var(--radius); }
 <script>
 'use strict';
 
-const APP_VERSION = '2.27.0';
+const APP_VERSION = '2.28.0';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -4258,7 +4323,8 @@ function renderHome() {
     <div class="page-head"><div><h2>This month</h2><div class="page-sub">${esc(monthName)}</div></div></div>
     ${dueSoonHtml()}
     ${warnings.map(text => `<div class="notice" role="alert">${esc(text)}</div>`).join('')}
-    <div class="home-top">
+    <div class="home-grid">
+    <div class="home-c1">
     <section class="hero" aria-labelledby="hero-label">
       <div class="hero-top">
         <div>
@@ -4276,14 +4342,15 @@ function renderHome() {
         <div><dt>Left in salary</dt><dd class="${hero.left < 0 ? 'neg' : ''}">${hero.left < 0 ? `−${money(-hero.left)}` : money(hero.left)}</dd></div>
       </dl>
     </section>
-    ${splitCard}
-    </div>
-    <div class="home-cols"><div class="home-col">
     ${expectedIncomeHtml(salary)}
     ${groupsHtml}
+    </div>
+    <div class="home-c2">
     ${billsHtml()}
     ${moonHomeHtml()}
-    </div><div class="home-col">
+    </div>
+    <div class="home-c3">
+    ${splitCard}
     <div class="card">
       <div class="card-head"><h3>Transfers this month</h3><span class="subtotals">${sentCount ? `${sentCount} of ${payCount} sent` : 'Tick each one once sent'}</span></div>
       ${payRows ? `<ul class="pay-list">${payRows}</ul>

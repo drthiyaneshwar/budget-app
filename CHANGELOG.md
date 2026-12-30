@@ -260,3 +260,10 @@ A fresh start: this is the first published version. It includes:
 - Moonlights: Add work folds open from a ＋ row, and Day ends at sits with the other options.
 - Friendlier sync messages, a calm message style that never blocks taps, pull down to sync, a light tap feel, and smooth opening.
 - Clearer, easier-to-read text and colours in light and dark mode.
+
+## 2.28.0
+
+- Computers: the menu runs across the top instead of down the side, with the sync dot on the right.
+- Home on computers: three columns that fit on one screen without scrolling (from about 1440 × 860). Today's target sits under Coming up, and the transfer rows are slimmer.
+- Minus amounts show the ₹ sign in red too.
+- The version line now shows only in Settings.
