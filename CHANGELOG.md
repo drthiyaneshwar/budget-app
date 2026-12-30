@@ -267,3 +267,10 @@ A fresh start: this is the first published version. It includes:
 - Home on computers: three columns that fit on one screen without scrolling (from about 1440 × 860). Today's target sits under Coming up, and the transfer rows are slimmer.
 - Minus amounts show the ₹ sign in red too.
 - The version line now shows only in Settings.
+
+## 2.29.0
+
+- Monthly goal: the bar is split by when the money is paid (two months later and next month), with the amount for each.
+- New check under it for the month two ahead: how much of what that month needs is already earned in money paid that month, how much is short, and about how many reads of the daily-target type would cover it. Money paid next month is not counted, so the month two ahead is never over-reported.
+- Shown on Home and on the Moonlights page.
+- Today's target no longer shows "of ₹0" once the goal is reached.

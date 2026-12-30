@@ -1464,6 +1464,13 @@ dialog { padding: 24px; border-radius: var(--radius); }
   .home-grid .mh-cell + .mh-cell { border-left: 0; }
   .home-grid .mh-cell:last-child { border-left: 1px solid var(--line); }
   .expect-sum { flex-wrap: wrap; }
+  .home-grid .due-pick-row { padding-top: 4px; padding-bottom: 0; }
+  .home-grid .due-pick select { min-height: 34px; padding-top: 4px; padding-bottom: 4px; }
+  .home-grid .due-month { padding-top: 5px; padding-bottom: 5px; }
+  .home-grid .mh-cell { padding-top: 8px; padding-bottom: 8px; }
+  .home-grid .pay-split { margin-top: 4px; }
+  .home-grid .mh-budget { padding-bottom: 8px; }
+  .home-grid .year-strip { padding-bottom: 0; }
   .home-grid .due-toggle { flex-wrap: wrap; row-gap: 2px; }
   .home-grid .due-toggle-month { flex: 1 1 auto; white-space: nowrap; }
   .home-grid .due-toggle-sum { flex-basis: 100%; padding-left: 26px; justify-content: flex-start; }
@@ -1479,6 +1486,31 @@ dialog { padding: 24px; border-radius: var(--radius); }
 .expect-title { white-space: nowrap; }
 /* The version line is in Settings; the sync dot in the top bar shows the state on every page */
 body:not([data-page="settings"]) .foot { display: none; }
+
+/* Monthly goal split by the month the money is paid in, and the check for the month two ahead */
+:root { --pay-far: #2E7550; --pay-near: #8DB8E8; --pay-later: #C9A0DC; }
+:root[data-theme="dark"] { --pay-far: #5DB07F; --pay-near: #4A7FB8; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --pay-far: #5DB07F; --pay-near: #4A7FB8; } }
+.mh-fill.split, .moon-fill.split { background-color: transparent; background-image: repeating-linear-gradient(45deg, rgba(255, 255, 255, .28) 0 6px, transparent 6px 12px), var(--pay-split); background-size: 17px 17px, 100% 100%; background-repeat: repeat, no-repeat; animation: mhFlow2 1.2s linear infinite; }
+@keyframes mhFlow2 { to { background-position: 17px 0, 0 0; } }
+.pay-split { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 6px; font-size: .75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pay-split span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.pay-split i { width: 8px; height: 8px; border-radius: 2px; flex: none; }
+.pay-split strong { color: var(--text); font-weight: 650; }
+.budget-check { margin-top: 10px; padding: 8px 10px; border-radius: 10px; background: var(--card-raised); font-variant-numeric: tabular-nums; }
+.budget-check.bad { background: var(--bad-bg); }
+.budget-check.good { background: var(--good-bg); }
+.bc-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: .78rem; font-weight: 650; }
+.bc-head strong { font-size: .9rem; }
+.bc-track { height: 5px; margin: 6px 0 5px; border-radius: 999px; background: rgba(0, 0, 0, .08); overflow: hidden; }
+.bc-track span { display: block; height: 100%; border-radius: inherit; background: var(--pay-far); transition: width .8s cubic-bezier(.2, .8, .2, 1); }
+.budget-check.bad .bc-track span { background: var(--bad); }
+.mh-budget { padding: 0 16px 12px; }
+.mh-budget .budget-check { margin-top: 0; }
+.bc-note { font-size: .72rem; color: var(--text); opacity: .85; }
+.budget-check.bad .bc-note { color: #A3302B; opacity: 1; font-weight: 600; }
+:root[data-theme="dark"] .budget-check.bad .bc-note { color: var(--bad); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .budget-check.bad .bc-note { color: var(--bad); } }
 </style>
 </head>
 <body>
@@ -1819,7 +1851,7 @@ body:not([data-page="settings"]) .foot { display: none; }
 <script>
 'use strict';
 
-const APP_VERSION = '2.28.0';
+const APP_VERSION = '2.29.0';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -3221,6 +3253,52 @@ setInterval(() => {
 }, 3500);
 
 // Home: today's target, the monthly goal and the month-end forecast in one short card
+
+/* This month's Moonlights by the month the money arrives, and whether the month two ahead is covered.
+   Money paid next month is often spent by then, so only money paid in the month two ahead counts for it. */
+const PAY_COLORS = ['var(--pay-far)', 'var(--pay-near)', 'var(--pay-later)'];
+function payMonthParts(s) {
+  const byKey = new Map();
+  for (const x of s.netByPay) byKey.set(x.key, (byKey.get(x.key) || 0) + x.net);
+  // Furthest month first: that money is the one that must last
+  return [...byKey].filter(([, net]) => net > 0).sort((a, b) => b[0].localeCompare(a[0]))
+    .map(([key, net], i) => ({ key, net, color: PAY_COLORS[i] || 'var(--muted)', label: new Intl.DateTimeFormat('en-IN', { month: 'short' }).format(new Date(key + '-01T00:00:00')) }));
+}
+function payFillStyle(parts) {
+  const total = parts.reduce((t, x) => t + x.net, 0);
+  if (parts.length < 2 || !total) return '';
+  let at = 0;
+  const stops = parts.map(x => { const from = at; at += x.net / total * 100; return `${x.color} ${from.toFixed(1)}% ${at.toFixed(1)}%`; });
+  return `--pay-split: linear-gradient(90deg, ${stops.join(', ')});`;
+}
+function aheadBudget() {
+  const s = summarize(S.data);
+  const ahead = upcomingMonths(3)[2];
+  const transfer = s.accounts.reduce((t, row) => t + row.entries.reduce((u, e) => u + monthAmountIn(e, ahead), 0), 0);
+  const paid = earningsPaidIn(ahead.key);
+  const needed = Math.max(0, transfer + s.buffer - s.income);
+  return { ahead, paid, needed, short: Math.max(0, needed - paid), monthShort: new Intl.DateTimeFormat('en-IN', { month: 'short' }).format(new Date(ahead.key + '-01T00:00:00')), monthLong: ahead.label.split(' ')[0] };
+}
+function payLegendHtml(s) {
+  const parts = payMonthParts(s);
+  return parts.length ? `<div class="pay-split">${parts.map(x => `<span><i style="background:${x.color}"></i>Paid in ${esc(x.label)} <strong>${inr(x.net)}</strong></span>`).join('')}</div>` : '';
+}
+function payMonthsHtml(m, s, readType) { return payLegendHtml(s) + budgetCheckHtml(readType); }
+function budgetCheckHtml(readType, short = false) {
+  const b = aheadBudget();
+  if (!b.needed && !b.paid) return '';
+  const part = b.needed ? Math.min(1, b.paid / b.needed) : 1;
+  // Reads now help that month only if the daily-target type pays two months later
+  const payNow = readType ? addMonths(dateKey(workDate()).slice(0, 7), Number(readType.delay) || 0) : '';
+  const perRead = readType ? afterTds(Number(readType.rate) || 0, readType.tds) : 0;
+  const reads = b.short && payNow === b.ahead.key && perRead ? Math.ceil(b.short / perRead) : 0;
+  return `<div class="budget-check ${b.short ? 'bad' : 'good'}" title="Money paid next month is usually spent by then, so only money paid in ${esc(b.monthLong)} is counted for ${esc(b.monthLong)}'s budget">
+      <div class="bc-head"><span>${esc(b.monthLong)} budget</span><span><strong>${inr(b.paid)}</strong> <span class="muted">of ${inr(b.needed)} needed</span></span></div>
+      <div class="bc-track"><span style="width:${(part * 100).toFixed(1)}%"></span></div>
+      <div class="bc-note">${b.short ? `${inr(b.short)} short${reads ? ` · about ${reads.toLocaleString('en-IN')} ${esc(readType.name)} reads` : ''}${short ? '' : ` · only money paid in ${esc(b.monthShort)} counts`}` : `Covered${b.paid > b.needed ? `, ${inr(b.paid - b.needed)} spare` : ''} by money paid in ${esc(b.monthShort)}`}</div>
+    </div>`;
+}
+
 function moonHomeHtml() {
   const m = moon();
   if (!m.types.length) return '';
@@ -3247,7 +3325,8 @@ function moonHomeHtml() {
   S.mhPrev = now;
   const num = key => `<span class="mh-num" data-from="${roundUp(from[key])}" data-to="${roundUp(now[key])}">${inr(from[key])}</span>`;
   // Bars with slowly moving stripes; the goal bar also has dots at a third and two thirds that light up once passed
-  const bar = (key, done, marks) => `<div class="mh-track"><span class="mh-fill${done ? ' done' : ''}" style="width:${(from[key] * 100).toFixed(1)}%" data-w="${(now[key] * 100).toFixed(1)}"></span>${
+  const split = payFillStyle(payMonthParts(s));
+  const bar = (key, done, marks) => `<div class="mh-track"><span class="mh-fill${done ? ' done' : ''}${marks && split ? ' split' : ''}" style="${marks ? split : ''}"width:${(from[key] * 100).toFixed(1)}%" data-w="${(now[key] * 100).toFixed(1)}"></span>${
     marks ? [1 / 3, 2 / 3].map((at, i) => `<i class="mh-mark${now[key] >= at ? ' hit' : ''}${now[key] >= at && from[key] < at ? ' pop' : ''}" style="left:${(at * 100).toFixed(1)}%;--d:${(.7 + i * .25).toFixed(2)}s"></i>`).join('') : ''}</div>`;
   const reached = goal && s.todayNet >= target;
   // The note under today's target takes turns between a few short nudges
@@ -3262,7 +3341,7 @@ function moonHomeHtml() {
       <div class="mh-cell">
         <div class="mh-label mh-label-row"><span>Today's target</span>
           ${readType ? `<form class="mh-add" id="mh-add" novalidate><input id="mh-reads" type="number" inputmode="numeric" min="1" step="1" placeholder="Reads" aria-label="${esc(readType.name)} reads done now, at ${inr(perRead)} a read"><button class="btn primary">Add</button></form>` : ''}</div>
-        <div class="mh-value mh-value-row"><span>${num('todayNet')}${goal ? ` <span class="muted">of ${inr(target)}</span>` : ''}</span>
+        <div class="mh-value mh-value-row"><span>${num('todayNet')}${goal && target >= 1 ? ` <span class="muted">of ${inr(target)}</span>` : ''}</span>
           <span class="mh-sets${sets >= READ_SETS_IDEAL ? ' done' : ''}${setPop ? ' pop' : ''}" title="Sets of ${READ_SET} ${readType ? esc(readType.name) + ' ' : ''}reads done today, out of ${READ_SETS_IDEAL}">${sets}/${READ_SETS_IDEAL} sets</span></div>
         ${goal ? bar('todayPart', reached) : ''}
         <div class="mh-note mh-ticker" aria-live="off">${tips.map((tip, i) => `<span${i ? '' : ' class="on"'}>${esc(tip)}</span>`).join('')}</div>
@@ -3272,6 +3351,7 @@ function moonHomeHtml() {
         <div class="mh-value">${num('monthNet')}${goal ? ` <span class="muted">of ${inr(goal)}</span>` : ''}</div>
         ${goal ? bar('goalPart', s.monthNet >= goal, true) : ''}
         <div class="mh-note">${!goal ? 'Earned this month' : s.monthNet >= goal ? 'Goal reached ✓' : `${inr(goal - s.monthNet)} to go · ${daysLeft === 1 ? '1 day' : `${daysLeft} days`} left`}</div>
+        ${payLegendHtml(s)}
       </div>
       <div class="mh-cell">
         <div class="mh-label mh-label-row"><span>Month-end forecast</span></div>
@@ -3281,6 +3361,7 @@ function moonHomeHtml() {
         <div class="mh-windows">${'documentPictureInPicture' in window ? `<button type="button" class="btn link mh-open mh-pop" data-action="pop-out-today" title="Today's target in a small window that stays on top while this app is open">⧉ Pop out</button>` : ''}<button type="button" class="btn link mh-open mh-pop" data-action="open-mini" title="Today's target in its own small window that stays open when this tab is closed">▣ Mini window</button></div>
       </div>
     </div>
+    ${(() => { const html = budgetCheckHtml(readType, true); return html ? `<div class="mh-budget">${html}</div>` : ''; })()}
   </section>`;
 }
 
@@ -3773,8 +3854,9 @@ function moonCardHtml(m, today) {
     <div class="moon-sec moon-goal">
       ${confetti}
       <div class="moon-sec-head"><span>Monthly goal</span><span class="small"><strong>${count(s.monthNet, true)}</strong>${goal ? ` <span class="muted">of ${inr(goal)}</span>` : ''}</span></div>
-      <div class="moon-track"><span class="moon-fill${goal && s.monthNet >= goal ? ' done' : ''}" style="width:${(goalPart * 100).toFixed(1)}%"></span>${goal ? '<i style="left:33.3%"></i><i style="left:66.6%"></i>' : ''}</div>
+      <div class="moon-track"><span class="moon-fill${goal && s.monthNet >= goal ? ' done' : ''}${payFillStyle(payMonthParts(s)) ? ' split' : ''}" style="${payFillStyle(payMonthParts(s))}width:${(goalPart * 100).toFixed(1)}%"></span>${goal ? '<i style="left:33.3%"></i><i style="left:66.6%"></i>' : ''}</div>
       <div class="muted small">${goalNote}</div>
+      ${payMonthsHtml(m, s, readType)}
     </div>
     <button class="moon-goals-head" data-action="toggle-group" data-id="earn-goals" aria-expanded="${goalsOpen}" aria-controls="earn-goals">
       <span>Set monthly goal <span class="muted small">· ${goal ? `${inr(goal)} · daily target ${inr(target)} for the rest of ${esc(monthName)}` : 'not set'}</span></span>
