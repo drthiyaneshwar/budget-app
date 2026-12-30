@@ -1561,7 +1561,9 @@ body:not([data-page="settings"]) .foot { display: none; }
 .mh-of { font-size: .85rem; font-weight: 500; color: var(--muted); }
 
 /* Three months at a glance under the big card's bar */
-.m3-strip { display: flex; gap: 6px; list-style: none; margin: 12px 0 0; padding: 0; }
+.m3-cap { display: flex; justify-content: space-between; gap: 8px; margin: 12px 0 0; font-size: .72rem; font-weight: 650; color: var(--muted); }
+.m3-cap-note { font-weight: 400; }
+.m3-strip { display: flex; gap: 6px; list-style: none; margin: 5px 0 0; padding: 0; }
 .m3 { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 1px; padding: 6px 10px; border-radius: 9px; background: var(--card); border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 .m3-name { font-size: .68rem; font-weight: 650; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
 .m3-val { font-size: .85rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -2046,7 +2048,7 @@ body:not([data-page="settings"]) .foot { display: none; }
 <script>
 'use strict';
 
-const APP_VERSION = '2.36.1';
+const APP_VERSION = '2.36.2';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -4675,7 +4677,9 @@ function renderHome() {
     const state = gap <= 0 ? 'good' : later ? 'todo' : 'bad';
     const text = gap <= 0 ? '✓' : later ? inr(gap) : `−${inr(gap)}`;
     const tip = gap <= 0 ? `${month.label}: covered, ${inr(-gap)} spare` : later ? `${month.label}: needs ${inr(gap)} from Moonlights paid then (that work has not started yet)` : `${month.label}: short ${inr(gap)}`;
-    const sub = gap <= 0 ? `+${inr(-gap)}` : later ? 'to earn' : mSplit.bills > 0 ? 'bills short' : 'bills ✓';
+    // Which month's work pays this month, so "to earn" says when: e.g. March is paid by January's work
+    const workMonth = new Date(addMonths(month.key, -workDelay) + '-01T00:00:00').toLocaleString('en-IN', { month: 'short' });
+    const sub = gap <= 0 ? `+${inr(-gap)}` : later ? `from ${workMonth} work` : mSplit.bills > 0 ? 'bills short' : 'bills ✓';
     const changedNote = reallocFor(month.key).length ? ' · investing reallocated' : '';
     return `<li class="m3 ${state}${state === 'bad' && !mSplit.bills ? ' bills-ok' : ''}" title="${esc(tip + changedNote)}"><span class="m3-name">${esc(name)}${changedNote ? '<span class="m3-pen" aria-label="investing reallocated"> ✎</span>' : ''}</span><span class="m3-val">${text}</span><span class="m3-sub">${sub}</span></li>`;
   }).join('');
@@ -4687,7 +4691,8 @@ function renderHome() {
         <span class="hf-salary" style="width:${pct(hero.salary)}"></span><span class="hf-moon" style="width:${pct(hero.moonPaid)}"></span>${heroGap > 0 ? `<span class="hf-short" style="width:${pct(heroGap)}"></span>` : `<i class="hf-need" style="left:${pct(heroNeed)}"></i>`}${billsAt ? `<i class="hf-bills" style="left:${pct(billsAt)}" title="Bills${s.buffer >= 1 ? ' and buffer' : ''} end here: ${inr(billsAt)}"></i>` : ''}
       </div>
       <div class="hf-legend"><span><i class="hf-salary"></i>Salary <strong>${inr(hero.salary)}</strong></span>${hero.moonPaid >= 1 || hero.ahead ? `<span><i class="hf-moon"></i>Moonlights <strong>${inr(hero.moonPaid)}</strong></span>` : ''}${heroGap > 0 ? `<span><i class="hf-short"></i>Short <strong>${inr(heroGap)}</strong></span>` : ''}${billsAt ? '<span class="hf-key-bills"><i></i>bills end</span>' : ''}</div>
-      <ul class="m3-strip" aria-label="Next three months">${strip}</ul>
+      <div class="m3-cap"><span>Still needed from Moonlights</span><span class="m3-cap-note">Work is paid ${workDelay} month${workDelay === 1 ? '' : 's'} later</span></div>
+      <ul class="m3-strip" aria-label="Still needed from Moonlights, next three months">${strip}</ul>
     </div>`;
   const heroSwitch = `<div class="hero-switch" role="group" aria-label="Month shown">
       <button type="button" class="${showAhead ? '' : 'on'}" data-action="hero-month" data-id="now" aria-pressed="${!showAhead}">${esc(months3[1].label.split(' ')[0])}</button>

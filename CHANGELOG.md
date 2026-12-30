@@ -346,3 +346,8 @@ A fresh start: this is the first published version. It includes:
 - "Set a total" + Share out fills all amounts in the same proportion. Reset all puts the usual amounts back.
 - The Reallocations card shows one block per month: the total before and after, the changed investments, and one edit and one delete button.
 - Changes saved in 2.36.0 still work. They are merged into one block per month and saved as one change the next time you edit them.
+
+## 2.36.2
+
+- Home strip of the next three months now has a title, "Still needed from Moonlights", and says that work is paid two months later (or whatever delay your type has).
+- Later months say which month's work pays them, for example "from Jan work" instead of "to earn".
