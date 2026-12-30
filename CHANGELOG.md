@@ -452,3 +452,7 @@ A fresh start: this is the first published version. It includes:
   - an order switch: Your order, or Biggest first
   - tap a heading to open it; ‹ Back to Home (or swipe back on the phone) returns
 - Fixed (from 2.43.1, never live): the closed month window could show as an empty block on phones.
+
+## 2.44.1
+
+- Pop-out Today window: next to the pay month's expected income (for example "Feb = ₹X"), it now shows the same result as the big card on Home: "−₹X short · ≈N reads" in red, or "₹X spare ✓" in green.
