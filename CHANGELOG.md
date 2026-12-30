@@ -413,3 +413,10 @@ A fresh start: this is the first published version. It includes:
 ## 2.41.1
 
 - Due soon no longer disappears when nothing is due or every bill is ticked. It becomes a slim green line, "Nothing due in the next N days", and keeps the calendar icon, so the month's payments are always one tap away.
+
+## 2.42.0
+
+- Coming up: tapping a month bar opens that month in a window, so nothing on Home moves.
+  - The window shows the bills due (tick and exclude still work) and the Money needed box.
+  - ‹ › arrows step between months. Close (or Escape) returns you to the bars.
+- Home: the Moonlights card (Today's reads) now sits above Coming up, because you use it every day.
