@@ -286,3 +286,8 @@ A fresh start: this is the first published version. It includes:
 - Home: the month-ahead budget box is removed from the Moonlights card (the month card above already shows it). It stays on the Moonlights page, now with what makes up the money paid that month.
 - Month-end forecast shows one figure per pay month ("By month end, paid in Feb ₹X · Jan ₹Y") instead of listing the same month twice.
 - The Monthly goal heading no longer crowds the Moonlights link.
+
+## 2.31.0
+
+- Monthly goal: "The goal counts" is now a set of tick boxes, one per work type, so the goal can count more than one type and match a month's full list. At least one stays ticked.
+- Home: Month-end forecast removed. Pop out and Mini window moved under Today's target.
