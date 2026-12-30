@@ -248,3 +248,15 @@ A fresh start: this is the first published version. It includes:
 ## 2.26.0
 
 - Home: the big card has a switch for this month or the month two ahead, and shows the month two ahead first. For that month it shows what is needed, the Moonlights already paid in it, what is left, and if it falls short, how much more Moonlights money (and about how many reads) is needed. The choice is kept on this device.
+
+## 2.27.0
+
+- A more polished look and feel on phone and computer.
+- Top bar on phone: the page title appears as you scroll, with a sync dot (tap to sync) and a bell for the Inbox. The bottom bar now has five tabs.
+- Round ＋ buttons for adding headings and subscriptions; no emoji page icons.
+- Home: no repeated figures, calmer one-colour totals that line up, the buffer chip only when a buffer is set, minus amounts in red, and Coming up starts after the month the big card shows.
+- Add or edit an entry: a big amount box, Monthly · Quarterly · Yearly · Once buttons, short sections, and help text only for ticked options.
+- Empty pages show a short message and the button to start.
+- Moonlights: Add work folds open from a ＋ row, and Day ends at sits with the other options.
+- Friendlier sync messages, a calm message style that never blocks taps, pull down to sync, a light tap feel, and smooth opening.
+- Clearer, easier-to-read text and colours in light and dark mode.

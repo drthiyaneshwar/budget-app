@@ -1100,11 +1100,6 @@ dialog.closing::backdrop { animation: fade-out 200ms ease-in forwards; }
 /* Page titles: an icon, a big title and a grey line under it */
 .page-head { align-items: flex-end; margin-bottom: 24px; }
 .page-head h2 { font-size: 2.5rem; font-weight: 700; letter-spacing: -.025em; line-height: 1.15; }
-body[data-page="home"] .page-head h2::before { content: "💰"; }
-body[data-page="earnings"] .page-head h2::before { content: "🌙"; }
-body[data-page="entries"] .page-head h2::before { content: "📋"; }
-body[data-page="subs"] .page-head h2::before { content: "🔁"; }
-body[data-page="settings"] .page-head h2::before { content: "⚙️"; }
 .page-head h2::before { display: block; font-size: 2.6rem; line-height: 1.2; margin-bottom: 6px; letter-spacing: 0; }
 .page-sub { font-size: .95rem; margin-top: 4px; }
 .crumb { display: none; align-items: center; gap: 6px; margin: -8px 0 18px; color: var(--muted); font-size: .875rem; }
@@ -1294,6 +1289,131 @@ dialog { padding: 24px; border-radius: var(--radius); }
 .e-from .check { margin: 0; }
 .from-tag { color: var(--muted); font-weight: 500; }
 .best-tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 4px; background: rgba(15, 123, 108, .12); color: var(--good); font-size: .72rem; font-weight: 600; line-height: 1.6; vertical-align: 2px; }
+
+/* ---------- Premium polish ---------- */
+/* Calmer, more readable greys and greens */
+:root { --muted: #686763; --good: #2E7550; --bad: #C23C37; --accent: #1C6DC4; --btn-bg: #1C6DC4; }
+:root[data-theme="dark"] { --muted: rgba(255, 255, 255, .6); --bad: #E0736C; --accent: #4A9BEA; --btn-bg: #1F6FC9; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --muted: rgba(255, 255, 255, .6); --bad: #E0736C; --accent: #4A9BEA; --btn-bg: #1F6FC9; } }
+:root[data-theme="dark"] .btn.primary { background: #1F6FC9; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn.primary { background: #1F6FC9; } }
+.nw { white-space: nowrap; }
+.neg { color: var(--bad); }
+
+/* Top bar on phones: the page title appears once the big title scrolls away; sync dot and bell on the right */
+.top-title, .top-actions { display: none; }
+.top-btn { position: relative; display: inline-grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: var(--text); cursor: pointer; }
+.top-btn svg { width: 22px; height: 22px; }
+@media (hover: hover) { .top-btn:hover { background: var(--hover); } }
+.top-btn:active { transform: scale(.92); }
+.sync-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--good); opacity: .55; transition: background-color .2s, opacity .2s; }
+#top-sync[data-state="pending"] .sync-dot { background: #D9A23B; opacity: 1; }
+#top-sync[data-state="syncing"] .sync-dot { background: var(--accent); opacity: 1; animation: sync-pulse 1s ease-in-out infinite; }
+#top-sync[data-state="error"] .sync-dot, #top-sync[data-state="offline"] .sync-dot { background: var(--bad); opacity: 1; }
+@keyframes sync-pulse { 50% { transform: scale(1.6); opacity: .4; } }
+#bell-count { position: absolute; top: 4px; right: 3px; min-width: 17px; padding: 0 4px; border-radius: 999px; background: var(--bad); color: #fff; font-size: .65rem; font-weight: 700; line-height: 17px; text-align: center; }
+@media (max-width: 760px) {
+  .topbar-in { min-height: 46px; justify-content: space-between; }
+  .brand { display: none; }
+  .top-title { display: block; flex: 1; min-width: 0; font-weight: 650; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; transform: translateY(4px); transition: opacity .18s ease, transform .18s ease; }
+  body.title-up .top-title { opacity: 1; transform: none; }
+  .top-actions { display: flex; gap: 2px; margin-right: -8px; }
+  .tab-inbox { display: none !important; }
+  .page-head h2 { font-size: 1.9rem; }
+  /* The version line lives in Settings; the sync dot shows the state everywhere else */
+  body:not([data-page="settings"]) .foot { display: none; }
+  main { padding-bottom: 96px; }
+}
+/* Pull to refresh */
+.ptr { position: fixed; top: calc(env(safe-area-inset-top) + 4px); left: 50%; z-index: 7; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--card); color: var(--muted); box-shadow: 0 2px 10px rgba(0,0,0,.15); transform: translate(-50%, -48px); opacity: 0; pointer-events: none; }
+.ptr svg { width: 18px; height: 18px; }
+.ptr.ready { color: var(--accent); }
+.ptr.spin { opacity: 1; transition: transform .2s ease; }
+.ptr.spin svg { animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Add buttons in page titles: a round ＋ on phones */
+.head-add { display: inline-flex; align-items: center; gap: 6px; }
+@media (max-width: 760px) {
+  .head-add { width: 42px; height: 42px; min-height: 0; padding: 0; justify-content: center; border-radius: 50%; flex: none; box-shadow: 0 2px 8px rgba(35, 131, 226, .35); }
+  .head-add-text { display: none; }
+}
+
+/* Home: one calm style for the three totals, all the same height; an open one takes the full width */
+.groups { grid-template-columns: repeat(3, 1fr); align-items: stretch; }
+.groups.two { grid-template-columns: 1fr 1fr; }
+.group, .group.aside { grid-column: auto; display: flex; flex-direction: column; }
+.group.is-open { grid-column: 1 / -1; }
+.group-head { flex: 1; background: var(--card-raised); padding: 12px 30px 12px 12px; }
+.group-title { color: var(--text); font-size: .8rem; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.group-title::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--g); flex: none; }
+.group-total { color: var(--text); font-size: 1.15rem; }
+.group-total small { font-size: .7rem; }
+.group-head .chev { color: var(--muted); top: 12px; right: 8px; width: 16px; height: 16px; }
+@media (max-width: 760px) {
+  .groups { gap: 8px; }
+  .group.aside { grid-column: auto; }
+  .group.is-open { grid-column: 1 / -1; }
+  .group-total { font-size: 1.02rem; }
+}
+.hero .chip:empty { display: none; }
+
+/* Entries cards: "a month" never splits from its number */
+.h-block-value span { display: inline-block; white-space: nowrap; }
+.kind-tag { white-space: nowrap; }
+
+/* Coming up: readable amounts over the bars */
+.ys-amt { font-size: .72rem; }
+@media (max-width: 520px) { .ys-amt { font-size: .62rem; letter-spacing: -.01em; } }
+
+/* Messages: calm dark toast; problems get a red edge, not a red block */
+.toast { pointer-events: none; }
+.toast.bad { background: #2F2F2F; box-shadow: inset 4px 0 0 var(--bad), var(--pop-shadow, 0 8px 24px rgba(0,0,0,.2)); }
+
+/* Empty pages */
+.empty-state { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 40px 20px; text-align: center; color: var(--muted); }
+.empty-state strong { color: var(--text); font-size: 1.05rem; font-weight: 650; }
+.empty-state > span:not(.empty-icon) { max-width: 300px; font-size: .9rem; line-height: 1.45; }
+.empty-state .btn { margin-top: 8px; }
+.empty-icon { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 4px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
+.empty-icon svg { width: 26px; height: 26px; }
+
+/* Entry form: a big amount, tap buttons for how often, short sections, help only when it applies */
+.e-amount-wrap { font-size: .8rem; color: var(--muted); }
+.e-amount-box { display: flex; align-items: baseline; gap: 4px; margin-top: 4px; padding: 6px 14px; border-radius: var(--radius-sm); background: var(--field); border: 1px solid var(--field-line); }
+.e-cur { font-size: 1.6rem; font-weight: 600; color: var(--muted); }
+@media (pointer: coarse) { #entry-form .e-amount-box #e-amount { font-size: 2rem !important; } }
+.hero-stats dd.hero-split { margin: 2px 0 0; font-size: .75rem; font-weight: 400; color: var(--muted); letter-spacing: 0; }
+#entry-form .e-amount-box #e-amount { flex: 1; min-width: 0; padding: 4px 0; border: 0; background: transparent; font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); box-shadow: none; outline: none; }
+.e-amount-box:focus-within { box-shadow: 0 0 0 2px var(--accent); }
+.form-sec { margin: 14px 0 -2px; color: var(--muted); font-size: .72rem; font-weight: 650; text-transform: uppercase; letter-spacing: .06em; }
+.e-freq-wrap { position: relative; display: flex; flex-direction: column; gap: 6px; }
+.e-freq-label { font-weight: 500; }
+.seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 3px; border-radius: 10px; background: var(--line); }
+.seg button { min-height: 36px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font: inherit; font-size: .875rem; font-weight: 600; cursor: pointer; transition: background-color .15s, color .15s; }
+.seg button.on { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.seg-select { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+#entry-form .check:not(:has(input:checked)) .hint { display: none; }
+
+/* Moonlights: Add work folds open; Day ends at sits with the other options */
+.add-work > summary { list-style: none; display: flex; align-items: center; gap: 12px; padding: 14px 4px; cursor: pointer; }
+.add-work > summary::-webkit-details-marker { display: none; }
+.add-work-plus { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 50%; background: var(--accent); color: #fff; font-size: 1.1rem; font-weight: 700; transition: transform .2s ease; }
+.add-work[open] .add-work-plus { transform: rotate(45deg); }
+.add-work-head > span:last-child { display: flex; flex-direction: column; }
+.add-work-title { font-weight: 650; }
+.day-ends-row { display: flex; align-items: center; gap: 12px; cursor: default; }
+.day-ends-row select { width: auto; flex: none; }
+
+/* Smooth opening */
+@keyframes open-down { from { opacity: 0; transform: translateY(-6px); } }
+.opening { animation: open-down .22s ease; }
+@supports (interpolate-size: allow-keywords) {
+  :root { interpolate-size: allow-keywords; }
+  details::details-content { height: 0; overflow: clip; transition: height .25s ease, content-visibility .25s allow-discrete; }
+  details[open]::details-content { height: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .opening { animation: none; } details::details-content { transition: none; } }
 </style>
 </head>
 <body>
@@ -1358,17 +1478,23 @@ dialog { padding: 24px; border-radius: var(--radius); }
     <div class="topbar-in">
       <div class="brand">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#1F3864"/><path fill="#fff" d="M6 18v-5h3v5zm4.5 0V9h3v9zM15 18V6h3v12z"/></svg>
-        Budget Planner
+        <span class="brand-name">Budget Planner</span>
       </div>
+      <div class="top-title" id="top-title" aria-hidden="true"></div>
       <nav class="tabs" aria-label="Pages">
         <button class="tab" data-page="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg><span>Home</span></button>
-        <button class="tab" data-page="inbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1.5 3h5L16 13h5"/></svg><span>Inbox</span><span class="tab-count" id="inbox-count" hidden></span></button>
+        <button class="tab tab-inbox" data-page="inbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1.5 3h5L16 13h5"/></svg><span>Inbox</span><span class="tab-count" id="inbox-count" hidden></span></button>
         <button class="tab" data-page="earnings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></svg><span>Moonlights</span></button>
         <button class="tab" data-page="entries"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Entries</span></button>
         <button class="tab" data-page="subs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg><span class="tab-long">Subscriptions</span><span class="tab-short">Subs</span></button>
         <button class="tab" data-page="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Settings</span></button>
       </nav>
+      <div class="top-actions">
+        <button type="button" class="top-btn" id="top-sync" aria-label="Sync status"><span class="sync-dot"></span></button>
+        <button type="button" class="top-btn top-bell" id="top-bell" aria-label="Inbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="tab-count" id="bell-count" hidden></span></button>
+      </div>
     </div>
+    <div class="ptr" id="ptr" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></div>
   </header>
   <main id="page"></main>
   <footer class="foot" id="footer"></footer>
@@ -1378,7 +1504,8 @@ dialog { padding: 24px; border-radius: var(--radius); }
   <form id="entry-form" novalidate>
     <h3 id="entry-title">Add entry</h3>
     <div class="entry-cols"><div class="entry-basic">
-    <label>Item <input id="e-item" required></label>
+    <label class="e-amount-wrap">Amount <span class="e-amount-box"><span class="e-cur" aria-hidden="true">₹</span><input id="e-amount" type="number" inputmode="decimal" min="0" step="any" required placeholder="0"></span></label>
+    <label>Item <input id="e-item" required placeholder="For example, Rent"></label>
     <div id="e-from-wrap" class="e-from" hidden>
       <label>Subscribed from <span class="optional">(optional)</span>
         <span class="hint">Where you bought it. You cancel or change it there.</span>
@@ -1388,19 +1515,24 @@ dialog { padding: 24px; border-radius: var(--radius); }
       <label class="check"><input id="e-best" type="checkbox"><span>Lowest price, after comparing
         <span class="hint">Tick once you have checked other platforms and plans and this is the cheapest.</span></span></label>
     </div>
-    <label>Amount (₹) <input id="e-amount" type="number" inputmode="decimal" min="0" step="any" required></label>
-    <label>How often
-      <select id="e-frequency"><option>Monthly</option><option>Quarterly</option><option>Yearly</option><option>One time</option></select>
-    </label>
+    <div class="form-sec">When</div>
+    <div class="e-freq-wrap"><span class="e-freq-label" id="e-freq-label">How often</span>
+      <div class="seg" id="e-freq-seg" role="radiogroup" aria-labelledby="e-freq-label">
+        <button type="button" role="radio" data-v="Monthly">Monthly</button><button type="button" role="radio" data-v="Quarterly">Quarterly</button><button type="button" role="radio" data-v="Yearly">Yearly</button><button type="button" role="radio" data-v="One time">Once</button>
+      </div>
+      <select id="e-frequency" class="seg-select" tabindex="-1" aria-hidden="true"><option>Monthly</option><option>Quarterly</option><option>Yearly</option><option>One time</option></select>
+    </div>
     <label id="e-when-wrap"><span id="e-when-label">Day of the month</span> <span class="optional" id="e-when-opt">(optional)</span>
       <span class="hint" id="e-due-hint"></span>
       <button type="button" class="date-btn" data-cal-for="e-when"></button>
       <input id="e-when" type="hidden" data-cal="day">
       <input id="e-due" type="hidden"><input id="e-due-date" type="hidden"><input id="e-day" type="hidden">
     </label>
+    <div class="form-sec">Where</div>
     <label>Heading <select id="e-section"></select></label>
     <label>Account <select id="e-account"></select></label>
-    <label class="e-notes-wrap">Notes <textarea id="e-notes" rows="2"></textarea></label>
+    <div class="form-sec">More</div>
+    <label class="e-notes-wrap">Notes <textarea id="e-notes" rows="2" placeholder="Optional"></textarea></label>
     <label class="check">
       <input id="e-aside" type="checkbox">
       <span>Set aside, I may not spend this
@@ -1622,7 +1754,7 @@ dialog { padding: 24px; border-radius: var(--radius); }
 <script>
 'use strict';
 
-const APP_VERSION = '2.26.0';
+const APP_VERSION = '2.27.0';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -2025,7 +2157,8 @@ class GitHubError extends Error {
   constructor(status) {
     super(status === 401 ? 'GitHub rejected the token. Replace it in Settings.'
       : status === 403 ? 'The token does not have permission for this repository.'
-      : `GitHub returned an error (${status}).`);
+      : status >= 500 ? 'GitHub is busy right now. Your changes are safe on this device and will sync shortly.'
+      : `Couldn't sync right now (code ${status}). Your changes are safe on this device.`);
     this.status = status;
   }
 }
@@ -2625,6 +2758,9 @@ function render() {
   ({ home: renderHome, inbox: renderInbox, earnings: renderEarnings, 'earn-section': renderEarnings, 'earn-days': renderEarnDays, 'earn-month': renderEarnMonth, entries: renderEntries, heading: renderHeading, subs: renderSubs, settings: renderSettings, 'settings-section': renderSettings, 'start-month': renderStartMonth, calculator: renderCalculator })[S.page]();
   if (S.mhGain === gain) S.mhGain = 0;
   if (place) restorePlace(place);
+  const h2 = document.querySelector('#page .page-head h2, #page .sec-title');
+  $('top-title').textContent = h2 ? (h2.querySelector('span') || h2).textContent.trim() : '';
+  updateTopTitle();
   syncDateButtons();
   addCrumb();
   updateFooter();
@@ -2649,7 +2785,79 @@ function addCrumb() {
   main.prepend(crumb);
 }
 
+function updateSyncDot() {
+  const btn = $('top-sync');
+  if (!btn) return;
+  const state = !navigator.onLine ? 'offline' : S.syncing ? 'syncing' : (isPending() && !saveTimer && S.syncError) ? 'error' : (isPending() || saveTimer) ? 'pending' : 'ok';
+  btn.dataset.state = state;
+  btn.setAttribute('aria-label', { offline: 'Offline, changes kept on this device', syncing: 'Syncing', error: 'Not synced, tap to try again', pending: 'Changes waiting to sync, tap to sync now', ok: 'All synced' }[state]);
+  btn.title = btn.getAttribute('aria-label');
+}
+
+function updateTopTitle() {
+  const h = document.querySelector('#page .page-head h2, #page .sec-title');
+  const bar = document.querySelector('.topbar');
+  const up = h && bar && h.getBoundingClientRect().bottom < bar.getBoundingClientRect().bottom + 4;
+  document.body.classList.toggle('title-up', Boolean(up));
+}
+
+// Pull down at the top of a page to sync (phones)
+function setupPullToRefresh() {
+  const ptr = $('ptr');
+  let start = null, dist = 0, busy = false;
+  document.addEventListener('touchstart', event => {
+    if (busy || scrollY > 0 || !S.key || $('screen-app').hidden || document.querySelector('dialog[open]') || event.touches.length !== 1 || event.target.closest('.drag-handle, input, select, textarea')) { start = null; return; }
+    start = { x: event.touches[0].clientX, y: event.touches[0].clientY }; dist = 0;
+  }, { passive: true });
+  document.addEventListener('touchmove', event => {
+    if (!start) return;
+    const dx = event.touches[0].clientX - start.x, dy = event.touches[0].clientY - start.y;
+    if (Math.abs(dx) > Math.abs(dy) || dy < 0 || scrollY > 0) { if (dist) ptr.style.cssText = ''; start = null; dist = 0; return; }
+    dist = dy;
+    ptr.style.transform = `translate(-50%, ${Math.min(80, dy * 0.45)}px) rotate(${dy * 2}deg)`;
+    ptr.style.opacity = String(Math.min(1, dy / 120));
+    ptr.classList.toggle('ready', dy > 140);
+  }, { passive: true });
+  document.addEventListener('touchend', async () => {
+    if (!start) return;
+    const ready = dist > 140;
+    start = null; dist = 0;
+    if (!ready) { ptr.style.cssText = ''; ptr.classList.remove('ready'); return; }
+    busy = true;
+    ptr.classList.add('spin');
+    ptr.style.transform = 'translate(-50%, 56px)';
+    haptic();
+    try { if (isPending() || saveTimer) await syncNow(); else await refreshFromGitHub(); } catch {}
+    ptr.classList.remove('spin', 'ready'); ptr.style.cssText = '';
+    busy = false;
+    updateFooter();
+    toast(isPending() ? 'Could not sync yet. Changes are safe on this device.' : 'Up to date.');
+  });
+}
+
+// The part that was just opened slides down into place
+function openAnim(id) {
+  const el = document.getElementById(id);
+  if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  el.classList.remove('opening'); void el.offsetWidth; el.classList.add('opening');
+}
+
+// Empty pages: a soft icon, a short line and the one action that fills them
+function emptyState(icon, title, text, action = '') {
+  const icons = {
+    subs: '<path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/>',
+    list: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>',
+    done: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.6 2.6L16 9.5"/>'
+  };
+  return `<div class="empty-state"><span class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[icon] || icons.list}</svg></span>
+    <strong>${title}</strong>${text ? `<span>${text}</span>` : ''}${action}</div>`;
+}
+
+// A light tap on phones that support it
+function haptic() { try { if (navigator.vibrate) navigator.vibrate(8); } catch {} }
+
 function updateFooter() {
+  updateSyncDot();
   const parts = [`Version ${APP_VERSION}`, navigator.onLine ? 'Online' : 'Offline'];
   if (hasUnsavedWork()) parts.push('changes not yet synced');
   const footer = $('footer');
@@ -2699,6 +2907,7 @@ function toggleDone(key, kind, id) {
   if (kind === 'skip' && month[kind].includes(id)) month.paid = (month.paid || []).filter(x => x !== id); // excluded is not paid
   const oldest = monthKey(new Date(new Date().getFullYear(), new Date().getMonth() - 3, 1));
   for (const old of Object.keys(done)) if (old < oldest) delete done[old];
+  haptic();
   render();
   changed();
 }
@@ -2793,7 +3002,8 @@ const earningsPaidIn = key => moon().log.filter(day => payMonth(day) === key).re
 function expectedIncomeHtml(income) {
   if (!moon().types.length) return '';
   const months = upcomingMonths(3).slice(1);
-  return `<div class="card expect">${months.map(m => {
+  const heroKey = localStorage.getItem(LS_HERO_MONTH) !== 'now' ? upcomingMonths(3)[2].key : '';
+  return `<div class="card expect">${months.filter(m => m.key !== heroKey).map(m => {
       const extra = earningsPaidIn(m.key);
       return `<div class="expect-month">
         <div class="expect-title">Expected income in ${esc(m.label)}</div>
@@ -2915,7 +3125,7 @@ function moonPlan(m, today) {
   const daysLeft = s.daysInMonth - dayNo + (s.todayReads ? 0 : 1);
   const goalNote = !goal ? 'Set a monthly goal below'
     : s.monthNet >= goal ? 'Goal reached this month. Well done!'
-    : daysLeft > 0 ? `${inr(goal - s.monthNet)} to go · ${daysLeft === 1 ? '1 day' : `${daysLeft} days`} left${s.todayReads ? ` after today, so ${inr((goal - s.monthNet) / daysLeft)} a day from tomorrow` : ''}`
+    : daysLeft > 0 ? `${inr(goal - s.monthNet)} to go · ${daysLeft === 1 ? '1 day' : `${daysLeft} days`} left${s.todayReads && daysLeft > 1 ? ` · ${inr((goal - s.monthNet) / daysLeft)} a day` : ''}`
     : `${inr(goal - s.monthNet)} short of the goal`;
   // Month-end forecast: the daily-target type (the regular daily work) is projected at this month's pace;
   // other work (not regular enough to project) counts only as already earned
@@ -3691,14 +3901,12 @@ function renderEarnings() {
   }
 
   $('page').innerHTML = `
-    <div class="page-head"><div><h2>Moonlights</h2><div class="page-sub">Moonlighting work and when it is paid</div></div>
-      <label class="day-ends" title="Your Moonlights day ends at this time the next morning. Reads added after midnight and before it still count for that day.">Day ends at
-        <select data-moon-dayend>${Array.from({ length: 9 }, (_, h) => `<option value="${h}"${h === dayEndHour() ? ' selected' : ''}>${hourText(h)}${h === 0 ? ' (midnight)' : ''}</option>`).join('')}</select></label></div>
+    <div class="page-head"><div><h2>Moonlights</h2><div class="page-sub">Your work and when it is paid</div></div></div>
     <div class="earn-cols">
     ${m.types.length ? `<div class="earn-left">${moonCardHtml(m, today)}</div>` : ''}
     <div class="earn-right">
-    ${m.types.length ? `<div class="card">
-      <div class="card-head"><h3>Add work</h3></div>
+    ${m.types.length ? `<details class="card add-work"${S.earnAddOpen ? ' open' : ''}>
+      <summary class="add-work-head"><span class="add-work-plus" aria-hidden="true">＋</span><span><span class="add-work-title">Add work</span><span class="muted small">Reads or a bill, for a day or a past month</span></span></summary>
       <form class="card-body earn-form" id="earn-form" novalidate>
         <label>Type <select id="earn-type">${m.types.map(t => `<option value="${esc(t.id)}"${t.id === chosen.id ? ' selected' : ''}>${esc(t.name)}</option>`).join('')}</select></label>
         <label>For <select id="earn-span"><option value="day">One day</option><option value="month"${S.earnWhole ? ' selected' : ''}>A whole month (past work)</option></select></label>
@@ -3711,15 +3919,19 @@ function renderEarnings() {
         <p class="error" id="earn-error" role="alert"></p>
         <button class="btn primary">Add</button>
       </form>
-    </div>` : ''}
+    </details>` : ''}
     <div class="card">
       <ul class="type-list">${Object.entries(sections).map(([id, sec]) => `<li><button class="type-row" data-action="open-earn-section" data-id="${id}">
           <span class="type-main"><span class="type-name">${sec.title}</span><span class="muted small">${sec.sub}</span></span>${chevRight}
-        </button></li>`).join('')}</ul>
+        </button></li>`).join('')}
+        <li><label class="type-row day-ends-row" title="Reads added after midnight and before this time count for the day before.">
+          <span class="type-main"><span class="type-name">Day ends at</span><span class="muted small">Late-night reads count for the day before</span></span>
+          <select data-moon-dayend>${Array.from({ length: 9 }, (_, h) => `<option value="${h}"${h === dayEndHour() ? ' selected' : ''}>${hourText(h)}${h === 0 ? ' (midnight)' : ''}</option>`).join('')}</select></label></li></ul>
     </div>
     </div></div>`;
   if (!m.types.length) return;
   moonAnimate();
+  document.querySelector('.add-work').addEventListener('toggle', event => { S.earnAddOpen = event.target.open; });
   $('earn-form').addEventListener('submit', handleEarnSubmit);
   const keepDate = () => { if (S.earnWhole) S.earnPickMonth = $('earn-date').value; else S.earnDate = $('earn-date').value; };
   $('earn-type').addEventListener('change', () => { S.earnType = $('earn-type').value; keepDate(); render(); });
@@ -3959,19 +4171,19 @@ function renderHome() {
     const monthly = monthlyOf(entries);
     const detail = entries.length ? `<div class="group-body" id="${id}">${headingTree(entries, id)}</div>`
       : `<p class="empty" id="${id}">${emptyText}</p>`;
-    return `<section class="card group ${cls}" aria-label="${title}">
+    return `<section class="card group ${cls}${isOpen ? ' is-open' : ''}" aria-label="${title}">
       <button class="group-head" data-action="toggle-group" data-id="${id}" aria-expanded="${isOpen}" aria-controls="${id}" aria-label="${title}, ${inr(monthly)} a month. ${isOpen ? 'Hide' : 'Show'} details">
         <span class="group-title">${title}</span>
-        <span class="group-total">${inr(monthly)}<small>a month · ${inr(monthly * 12)} a year</small></span>
+        <span class="group-total">${inr(monthly)}<small><span class="nw">a month</span> · <span class="nw">${inr(monthly * 12)} a year</span></small></span>
         <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
       </button>
       ${isOpen ? detail : ''}
     </section>`;
   };
-  const groupsHtml = s.bySection.length ? `<div class="groups">
+  const groupsHtml = s.bySection.length ? `<div class="groups${asideEntries.length ? '' : ' two'}">
       ${group('Expenses', 'expense', expenseEntries, 'No expense entries yet.')}
-      ${group('Savings and investments', 'saving', savingEntries, 'None yet. On the Entries page, edit a heading and set its kind to Savings and investments.')}
-      ${group('Set aside', 'aside', asideEntries, 'Nothing set aside yet. When you add or edit an entry, tick Set aside.')}
+      ${group('Savings', 'saving', savingEntries, 'None yet. On the Entries page, edit a heading and set its kind to Savings and investments.')}
+      ${asideEntries.length ? group('Set aside', 'aside', asideEntries, '') : ''}
     </div>` : '';
 
   // Per-heading rows for the summary table, from a list of entries
@@ -4053,15 +4265,15 @@ function renderHome() {
           ${heroSwitch}
           <div class="hero-label" id="hero-label">${esc(hero.label)}</div>
           <div class="hero-line"><div class="hero-value">${money(hero.total)}</div>
-          ${hero.fromSaved >= 1 ? `<span class="hero-split">${inr(hero.fromSalary)} from salary<br>+ ${inr(hero.fromSaved)} saved for bills due ${hero.ahead ? 'then' : 'now'}</span>` : ''}</div>
+          ${hero.fromSaved >= 1 ? `<span class="hero-split">${inr(hero.fromSalary)} from salary<br>+ ${inr(hero.fromSaved)} saved for bills due ${hero.ahead ? 'then' : 'now'}</span>` : Math.abs(hero.extra) >= 1 ? `<span class="hero-split">Usual ${inr(hero.usual)} ${hero.extra > 0 ? '+' : '−'} ${inr(Math.abs(hero.extra))} one-time</span>` : ''}</div>
         </div>
-        <span class="chip ${hero.bufferOk ? 'good' : 'bad'}">${hero.bufferOk ? `Buffer of ${inr(s.buffer)} met` : `Short ${inr(s.buffer - hero.left)} for the ${inr(s.buffer)} buffer`}</span>
+        ${s.buffer >= 1 || !hero.bufferOk ? `<span class="chip ${hero.bufferOk ? 'good' : 'bad'}">${hero.bufferOk ? `Buffer of ${inr(s.buffer)} met` : s.buffer >= 1 ? `Short ${inr(s.buffer - hero.left)} for the ${inr(s.buffer)} buffer` : `Short ${inr(-hero.left)}`}</span>` : ''}
       </div>
       ${shortNote}
       <dl class="hero-stats">
-        <div><dt>Income${hero.ahead ? ' so far' : ''}</dt><dd>${money(hero.income)}</dd>${hero.moonPaid || hero.ahead ? `<span class="hero-split">${inr(hero.salary)} + ${inr(hero.moonPaid)} Moonlights${hero.ahead ? ' paid then' : ''}</span>` : ''}</div>
-        <div><dt>Total to transfer</dt><dd>${money(hero.transfer)}</dd>${Math.abs(hero.extra) >= 1 ? `<span class="hero-split">Usual ${inr(hero.usual)} ${hero.extra > 0 ? '+' : '−'} ${inr(Math.abs(hero.extra))} one-time</span>` : ''}</div>
-        <div><dt>Left in salary</dt><dd>${money(hero.left)}</dd></div>
+        <div><dt>Income${hero.ahead ? ' so far' : ''}</dt><dd>${money(hero.income)}</dd>${hero.moonPaid || hero.ahead ? `<dd class="hero-split">${inr(hero.salary)} + ${inr(hero.moonPaid)} Moonlights${hero.ahead ? ' paid then' : ''}</dd>` : ''}</div>
+        ${hero.fromSaved >= 1 ? `<div><dt>Total to transfer</dt><dd>${money(hero.transfer)}</dd>${Math.abs(hero.extra) >= 1 ? `<dd class="hero-split">Usual ${inr(hero.usual)} ${hero.extra > 0 ? '+' : '−'} ${inr(Math.abs(hero.extra))} one-time</dd>` : ''}</div>` : ''}
+        <div><dt>Left in salary</dt><dd class="${hero.left < 0 ? 'neg' : ''}">${hero.left < 0 ? `−${money(-hero.left)}` : money(hero.left)}</dd></div>
       </dl>
     </section>
     ${splitCard}
@@ -4073,7 +4285,7 @@ function renderHome() {
     ${moonHomeHtml()}
     </div><div class="home-col">
     <div class="card">
-      <div class="card-head"><h3>Transfer to each account this month</h3><span class="subtotals">${sentCount ? `${sentCount} of ${payCount} sent · ` : ''}Tick each one once sent</span></div>
+      <div class="card-head"><h3>Transfers this month</h3><span class="subtotals">${sentCount ? `${sentCount} of ${payCount} sent` : 'Tick each one once sent'}</span></div>
       ${payRows ? `<ul class="pay-list">${payRows}</ul>
         <div class="pay-total"><span>Total to transfer<span class="pay-role">${Math.abs(dueExtra) >= 1 ? `This month, with one-time expenses · usual month ${inr(usualTransfer)}` : `Includes ${inr(s.totals.yearlyPerMonth)} a month for yearly bills (${inr(s.totals.yearlyRouted)} a year)`}</span></span><span class="pay-amount">${money(s.totalTransfer)}</span></div>`
         : `<p class="empty">${s.accounts.length ? 'No transfers yet. Add entries on the Entries page.' : 'No accounts yet. Add one in Settings, under Accounts.'}</p>`}
@@ -4267,7 +4479,10 @@ function billsHtml() {
   // Next month first, then this month or any later month picked from the list; both start closed
   const year = upcomingMonths(12);
   const pickable = [0, ...year.keys()].filter((k, n, all) => k !== 1 && all.indexOf(k) === n);
-  const pick = pickable.includes(S.duePick) ? S.duePick : 2;
+  // The Home card already shows the month two ahead, so the list starts at the next month with bills after it
+  const heroAhead = localStorage.getItem(LS_HERO_MONTH) !== 'now';
+  const firstLater = heroAhead ? (pickable.find(k => k > 2 && dated.some(e => isDueIn(e, year[k]))) || 3) : 2;
+  const pick = pickable.includes(S.duePick) ? S.duePick : firstLater;
   const shown = [[year[1], 1, false], [year[pick], pick, false]];
   const monthRow = ([m, i, openByDefault]) => {
     const due = dated.filter(e => isDueIn(e, m));
@@ -4304,7 +4519,7 @@ function billsHtml() {
       </li>`;
   };
   const soon = monthRow(shown[0]) + `<li class="due-pick-row">
-      <label class="due-pick">Show another month
+      <label class="due-pick">Another month
         <select id="due-pick">${pickable.map(k => `<option value="${k}"${k === pick ? ' selected' : ''}>${esc(year[k].label)}${k === 0 ? ' (this month)' : ''}</option>`).join('')}</select>
       </label>
     </li>` + monthRow(shown[1]);
@@ -4313,7 +4528,7 @@ function billsHtml() {
     : '';
 
   return `<div class="card">
-      <div class="card-head"><h3>Coming up</h3><span class="subtotals">Yearly, quarterly and one-time payments, and money needed</span></div>
+      <div class="card-head"><h3>Coming up</h3><span class="subtotals">Big bills and money needed, month by month</span></div>
       ${undatedNote}
       ${yearStripHtml(year, pick)}
       <ul class="due-list">${soon}</ul>
@@ -4579,7 +4794,7 @@ function bindCalculator() {
   });
 }
 
-const kindTag = section => `<span class="kind-tag ${section.kind === 'savings' ? 'saving' : 'expense'}">${section.kind === 'savings' ? 'Savings and investments' : 'Expense'}</span>`;
+const kindTag = section => `<span class="kind-tag ${section.kind === 'savings' ? 'saving' : 'expense'}">${section.kind === 'savings' ? 'Savings' : 'Expense'}</span>`;
 
 // Entries: one row per heading; selecting it opens the heading's page
 /* ---------- Dates and subscriptions ---------- */
@@ -4679,6 +4894,8 @@ function updateInboxCount() {
   const badge = $('inbox-count');
   badge.hidden = !n;
   badge.innerHTML = n ? `${n}<span class="sr-only"> to clear</span>` : '';
+  const bell = $('bell-count');
+  if (bell) { bell.hidden = !n; bell.textContent = n ? String(n) : ''; $('top-bell').setAttribute('aria-label', n ? `Inbox, ${n} to clear` : 'Inbox'); }
 }
 
 function renderInbox() {
@@ -4719,9 +4936,9 @@ function renderInbox() {
   const open = S.open.has('inbox-cleared');
   const clearedTomorrow = done.some(x => dateKey(x.date) === nextKey);
   $('page').innerHTML = `
-    <div class="page-head"><div><h2>Inbox</h2><div class="page-sub">What renews tomorrow, and yearly payments a week ahead. Tick to clear.</div></div>${waiting.length > 1 ? '<button class="btn inbox-all" data-action="inbox-clear-all">Clear all</button>' : ''}</div>
+    <div class="page-head"><div><h2>Inbox</h2><div class="page-sub">Tomorrow's renewals, and yearly ones a week ahead</div></div>${waiting.length > 1 ? '<button class="btn inbox-all" data-action="inbox-clear-all">Clear all</button>' : ''}</div>
     ${now.length ? box('Today, not cleared yet', now, '') : ''}
-    ${box(`Tomorrow, ${fmtDay(next)}`, tomorrow, clearedTomorrow ? 'All cleared for tomorrow.' : 'Nothing renews tomorrow.')}
+    ${!now.length && !tomorrow.length && !later.length ? emptyState('done', clearedTomorrow ? 'All cleared' : 'You are all caught up', `Nothing renews tomorrow, ${esc(fmtDay(next))}.`) : box(`Tomorrow, ${fmtDay(next)}`, tomorrow, clearedTomorrow ? 'All cleared for tomorrow.' : 'Nothing renews tomorrow.')}
     ${later.length ? box('Yearly, in the next 7 days', later, '') : ''}
     ${waiting.some(x => isSub(x.e)) ? '<p class="inbox-note">The switch turns auto-renew off in this app only. Cancel with the service too, or it can still charge you.</p>' : ''}
     ${done.length ? `<div class="card">
@@ -5014,8 +5231,8 @@ function renderSubs() {
   const switchSave = monthly.reduce((t, e) => { const plan = Number(e.yearlyPlan); const save = plan ? (Number(e.amount) || 0) * 12 - plan : 0; return t + (save > 0 ? save : 0); }, 0);
 
   $('page').innerHTML = `
-    <div class="page-head"><h2>Subscriptions</h2>${S.data.sections.length && S.data.accounts.length ? '<button class="btn primary" data-action="add-sub">Add subscription</button>' : ''}</div>
-    ${!all.length ? `<div class="card"><p class="empty">No subscriptions yet. Use Add subscription, or tick "App subscription" when you add or edit an entry on the Entries page.</p></div>` : `
+    <div class="page-head"><h2>Subscriptions</h2>${S.data.sections.length && S.data.accounts.length ? '<button class="btn primary head-add" data-action="add-sub" aria-label="Add subscription" title="Add subscription"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="head-add-text">Add subscription</span></button>' : ''}</div>
+    ${!all.length ? emptyState('subs', 'No subscriptions yet', 'Add your apps and plans to see what renews and when.', S.data.sections.length && S.data.accounts.length ? '<button class="btn primary" data-action="add-sub">＋ Add subscription</button>' : '<span class="muted small">First add an account in Settings and a heading in Entries.</span>') : `
     <div class="hero subs-hero"><div class="subs-hero-main">
       <div class="hero-label">You spend on subscriptions${stopped.length ? ` <span class="muted">· ${live.length} on, ${stopped.length} off</span>` : ''}</div>
       <div class="hero-value">${inr(total)} <span class="muted" style="font-size:1rem;font-weight:600">a month</span></div>
@@ -5154,13 +5371,13 @@ function renderEntries() {
   }).join('');
   const cards = blocks ? `<div class="h-grid drag-list drag-grid" data-kind="headings">${blocks}</div>` : '';
   $('page').innerHTML = `
-    <div class="page-head"><h2>Entries</h2><button class="btn primary" data-action="add-section">Add heading</button></div>
+    <div class="page-head"><h2>Entries</h2><button class="btn primary head-add" data-action="add-section" aria-label="Add heading" title="Add heading"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="head-add-text">Add heading</span></button></div>
     ${!S.data.accounts.length ? '<div class="notice">Add an account in Settings, under Accounts, before adding entries.</div>' : ''}
     <label class="search-box"><span class="sr-only">Search entries</span>
       <input id="entry-search" type="search" placeholder="Search entries, headings, accounts or notes" value="${esc(S.search || '')}" autocomplete="off">
     </label>
     <div id="entry-results"></div>
-    <div id="entry-headings">${entriesSoonHtml()}${cards || '<div class="card"><p class="empty">No headings yet. Use Add heading to create one.</p></div>'}</div>`;
+    <div id="entry-headings">${entriesSoonHtml()}${cards || emptyState('list', 'No headings yet', 'Headings group your entries, like Home or Savings.', '<button class="btn primary" data-action="add-section">＋ Add heading</button>')}</div>`;
   const search = $('entry-search');
   search.addEventListener('input', () => { S.search = search.value; showSearch(); });
   showSearch();
@@ -5228,7 +5445,7 @@ function renderHeading() {
       ${entries.length ? `<table class="stack${canDrag ? ' has-drag' : ''}">
         <thead><tr><th>Item</th><th class="num">Amount</th><th>How often</th><th>Account</th><th>Notes</th><th><span hidden>Actions</span></th>${canDrag ? '<th><span hidden>Reorder</span></th>' : ''}</tr></thead>
         <tbody class="drag-list">${rows}</tbody>
-      </table>` : '<p class="empty">No entries under this heading yet. Use Add entry.</p>'}
+      </table>` : emptyState('list', 'Nothing here yet', 'Add the first payment under this heading.', `<button class="btn primary" data-action="add-entry" data-id="${esc(section.id)}">＋ Add entry</button>`)}
     </div>`;
 }
 
@@ -5529,6 +5746,7 @@ function setupCal() {
 
 // One "when" box: a day for monthly entries, day and month for yearly and quarterly, a full date for one-time
 function updateDueField() {
+  for (const b of document.querySelectorAll('#e-freq-seg button')) { const on = b.dataset.v === $('e-frequency').value; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; }
   const frequency = $('e-frequency').value;
   const once = frequency === 'One time';
   $('e-when').dataset.cal = once ? 'once' : frequency === 'Monthly' ? 'day' : 'daymonth';
@@ -5536,7 +5754,7 @@ function updateDueField() {
   $('e-when-opt').hidden = once;
   $('e-due-hint').textContent = once
     ? 'When you expect to pay it. It shows in Coming up for that month only, and is not part of the monthly totals.'
-    : frequency === 'Monthly' ? 'The day it is paid. Shows what is coming up and when.'
+    : frequency === 'Monthly' ? 'The day it is paid.'
       : frequency === 'Quarterly'
         ? 'The first payment in the year. It then repeats every 3 months.'
         : 'When this is paid each year.';
@@ -6145,6 +6363,7 @@ const actions = {
   'toggle-account'(id) {
     if (!S.open.delete(id)) S.open.add(id);
     render();
+    openAnim(`pay-${id}`);
     // The page is redrawn, so put focus back on the row that was selected
     const row = document.querySelector(`[data-action="toggle-account"][data-id="${CSS.escape(id)}"]`);
     if (row) row.focus();
@@ -6152,6 +6371,7 @@ const actions = {
   'toggle-group'(id) {
     if (!S.open.delete(id)) S.open.add(id);
     render();
+    openAnim(id);
     const head = document.querySelector(`[data-action="toggle-group"][data-id="${CSS.escape(id)}"]`);
     if (head) head.focus();
   },
@@ -6601,6 +6821,20 @@ function start() {
   $('unlock-forget').addEventListener('click', confirmForget);
   $('entry-form').addEventListener('submit', handleEntrySubmit);
   $('e-frequency').addEventListener('change', updateDueField);
+  $('e-freq-seg').addEventListener('click', event => {
+    const b = event.target.closest('button[data-v]');
+    if (!b || $('e-frequency').value === b.dataset.v) return;
+    $('e-frequency').value = b.dataset.v;
+    $('e-frequency').dispatchEvent(new Event('change', { bubbles: true }));
+    haptic();
+  });
+  $('e-freq-seg').addEventListener('keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    const list = [...$('e-freq-seg').querySelectorAll('button')];
+    const at = list.findIndex(b => b.classList.contains('on'));
+    const next = list[(at + (event.key === 'ArrowRight' ? 1 : list.length - 1)) % list.length];
+    next.click(); next.focus(); event.preventDefault();
+  });
   $('e-sub').addEventListener('change', updateSubFields);
   $('e-aside').addEventListener('change', () => {
     const id = asideAccount();
@@ -6631,6 +6865,14 @@ function start() {
     button.addEventListener('click', () => button.closest('dialog').close());
   });
   document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', () => go(tab.dataset.page)));
+  $('top-bell').addEventListener('click', () => go('inbox'));
+  $('top-sync').addEventListener('click', () => {
+    if (isPending() || saveTimer) { syncNow(); return; }
+    toast(navigator.onLine ? 'All changes are synced.' : 'Offline. Changes are kept on this device.');
+  });
+  // Small page title in the top bar once the big title has scrolled away (phones)
+  window.addEventListener('scroll', updateTopTitle, { passive: true });
+  setupPullToRefresh();
   $('page').addEventListener('click', handlePageClick);
   $('page').addEventListener('change', handlePageChange);
   document.addEventListener('visibilitychange', () => {
