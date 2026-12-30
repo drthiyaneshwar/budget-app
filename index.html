@@ -1600,6 +1600,15 @@ body:not([data-page="settings"]) .foot { display: none; }
 .si-chip.in { background: color-mix(in srgb, var(--good) 13%, transparent); color: #24603F; }
 :root[data-theme="dark"] .si-chip.sp { color: #9CC3F0; } :root[data-theme="dark"] .si-chip.in { color: #8FD1A8; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .si-chip.sp { color: #9CC3F0; } :root:not([data-theme="light"]) .si-chip.in { color: #8FD1A8; } }
+
+/* Expected income: three months, one line each */
+.ex3-list { list-style: none; margin: 0; padding: 2px 0 6px; }
+.ex3-row { display: grid; grid-template-columns: 3.2em minmax(0, 1fr) auto; align-items: baseline; gap: 10px; padding: 7px 16px; font-variant-numeric: tabular-nums; }
+.ex3-row + .ex3-row { border-top: 1px solid var(--line); }
+.ex3-month { font-size: .75rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.ex3-sum { display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: .88rem; color: var(--muted); min-width: 0; }
+.ex3-total { font-size: 1.05rem; }
+@media (min-width: 1100px) { .home-grid .hero-si { margin-top: 2px; } .home-grid .hero-si-note { margin-top: 8px; padding-top: 5px; padding-bottom: 5px; } .home-grid .hero-flow { margin-top: 10px; } .home-grid .m3-strip { margin-top: 8px; } .home-grid .hf-legend { margin-top: 8px; } .home-grid .m3 { padding-top: 4px; padding-bottom: 4px; } .home-grid .ex3-row { padding-top: 3px; padding-bottom: 3px; } .home-grid .expect3 .card-head { padding-top: 7px; padding-bottom: 5px; } .home-grid .ex3-list { padding-bottom: 4px; } }
 </style>
 </head>
 <body>
@@ -1941,7 +1950,7 @@ body:not([data-page="settings"]) .foot { display: none; }
 <script>
 'use strict';
 
-const APP_VERSION = '2.34.0';
+const APP_VERSION = '2.34.1';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -3191,15 +3200,17 @@ const earningsPaidIn = key => moon().log.filter(day => payMonth(day) === key).re
 // Home: income expected next month and the month after, with the extra work paid in each
 function expectedIncomeHtml(income) {
   if (!moon().types.length) return '';
-  const months = upcomingMonths(3).slice(1);
-  const heroKey = localStorage.getItem(LS_HERO_MONTH) !== 'now' ? upcomingMonths(3)[2].key : '';
-  return `<div class="card expect">${months.filter(m => m.key !== heroKey).map(m => {
-      const extra = earningsPaidIn(m.key);
-      return `<div class="expect-month">
-        <div class="expect-title">Expected income in ${esc(m.label)}</div>
-        <div class="expect-sum"><span>${inr(income)}</span><span class="expect-op">+</span><span class="expect-extra">${inr(extra)}</span><span class="expect-op">=</span><strong>${inr(income + extra)}</strong></div>
-      </div>`;
-    }).join('')}</div>`;
+  // The next three months: salary plus the Moonlights already earned that are paid in each
+  const months = upcomingMonths(4).slice(1);
+  return `<div class="card expect3">
+      <div class="card-head"><h3>Expected income</h3><span class="subtotals">Salary + Moonlights paid then</span></div>
+      <ul class="ex3-list">${months.map(m => {
+        const extra = earningsPaidIn(m.key);
+        return `<li class="ex3-row"><span class="ex3-month">${esc(m.label.split(' ')[0].slice(0, 3))}</span>
+          <span class="ex3-sum"><span>${inr(income)}</span><span class="expect-op">+</span><span class="expect-extra">${inr(extra)}</span></span>
+          <strong class="ex3-total">${inr(income + extra)}</strong></li>`;
+      }).join('')}</ul>
+    </div>`;
 }
 
 /* ---------- Moonlights: daily motivation ----------

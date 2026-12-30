@@ -311,3 +311,8 @@ A fresh start: this is the first published version. It includes:
 - Spend and invest shown apart: the big Home card shows "Spend ₹X · Invest ₹Y" under the amount needed, with a "bills" mark on the bar. When a month is short, a note says whether the bills are covered and only investing is short, or how much each is short. The three-month strip says "bills ✓" or "bills short". Coming up and the Transfers total show the same split. Invest is anything under a Savings and investments heading. The total is unchanged.
 - Entries is now Spends, and Savings and investments headings have their own Investments tab, each with its monthly and yearly total. A heading added on Investments starts as Savings and investments. Search and Next 30 days cover only that tab's headings. Dragging headings on one tab keeps the other tab's order.
 - Heading blocks no longer show the Expense or Savings tag, since the tab already says which.
+
+## 2.34.1
+
+- Expected income on Home shows the next three months, one line each: salary + Moonlights paid then = total.
+- Small spacing trims on computers so Home still fits on one screen.
