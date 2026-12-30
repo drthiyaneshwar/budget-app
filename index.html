@@ -1570,7 +1570,7 @@ dialog { padding: 24px; border-radius: var(--radius); }
 <script>
 'use strict';
 
-const APP_VERSION = '2.22.1';
+const APP_VERSION = '2.22.2';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -2049,10 +2049,31 @@ function mergeData(base, local, remote) {
   for (const name of new Set([...Object.keys(local.settings || {}), ...Object.keys(remote.settings || {})])) {
     settings[name] = pick(baseSettings[name], (local.settings || {})[name], (remote.settings || {})[name]);
   }
+  // Ticks and ✕ marks, per month: keep a mark added on either device and drop one removed on either,
+  // so two devices (or the mini window) never undo each other's marks
+  const mergeDone = (b = {}, l = {}, r = {}) => {
+    const out = {};
+    for (const month of new Set([...Object.keys(l), ...Object.keys(r)])) {
+      const B = b[month] || {}, L = l[month] || {}, R = r[month] || {};
+      const row = {};
+      for (const kind of new Set([...Object.keys(L), ...Object.keys(R)])) {
+        const bs = new Set(B[kind] || []), ls = new Set(L[kind] || []), rs = new Set(R[kind] || []);
+        row[kind] = [...new Set([...ls, ...rs])].filter(id => (ls.has(id) && rs.has(id)) || (ls.has(id) && !bs.has(id)) || (rs.has(id) && !bs.has(id)));
+      }
+      // a month dropped on one side as too old stays dropped
+      if (!(month in l) && month in (b || {})) continue;
+      if (!(month in r) && month in (b || {})) continue;
+      out[month] = row;
+    }
+    return out;
+  };
+  // Anything else stored at the top level: a change on either side wins over the unchanged side
+  const others = {};
+  for (const name of new Set([...Object.keys(remote), ...Object.keys(local)])) others[name] = pick(base ? base[name] : undefined, local[name], remote[name]);
   return {
-    ...remote,
-    ...local,
+    ...others,
     settings,
+    done: (local.done || remote.done) ? mergeDone((base && base.done) || {}, local.done || {}, remote.done || {}) : undefined,
     accounts: mergeList(base && base.accounts, local.accounts, remote.accounts),
     sections: mergeList(base && base.sections, local.sections, remote.sections),
     entries: mergeList(base && base.entries, local.entries, remote.entries),
@@ -2129,7 +2150,9 @@ async function refreshFromGitHub() {
     if (!file || file.sha === S.sha || isPending() || saveTimer || S.syncing) return;
     const envelope = JSON.parse(file.text);
     if (envelope.salt !== S.config.salt) return; // the next unlock asks for the new passcode
-    S.data = JSON.parse(await decryptText(S.key, envelope));
+    const fresh = JSON.parse(await decryptText(S.key, envelope));
+    if (isPending() || saveTimer || S.syncing) return; // a change was made here while reading: keep it, the save merges both
+    S.data = fresh;
     S.sha = file.sha;
     S.latest = file.text;
     localStorage.setItem(LS_CACHE, file.text);

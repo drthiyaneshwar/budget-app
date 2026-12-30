@@ -219,3 +219,7 @@ A fresh start: this is the first published version. It includes:
 ## 2.22.1
 
 - Subscriptions: a "Lowest price, after comparing" tick. Ticked ones show a green "✓ Lowest" next to the name, and the date it was checked in ⓘ. If the price changes later, the date resets to the day you save it again.
+
+## 2.22.2
+
+- Fix: ticks and ✕ marks in Coming up could be undone when another device or the mini window saved. Marks from every device are now combined, and a change made while the app is reading the latest copy is kept.
