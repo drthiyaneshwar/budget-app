@@ -291,3 +291,9 @@ A fresh start: this is the first published version. It includes:
 
 - Monthly goal: "The goal counts" is now a set of tick boxes, one per work type, so the goal can count more than one type and match a month's full list. At least one stays ticked.
 - Home: Month-end forecast removed. Pop out and Mini window moved under Today's target.
+
+## 2.32.0
+
+- Home big card, simpler: the result sits top right (red "−₹X short · ≈N reads" or green "₹X spare"). One bar shows salary and Moonlights against what is needed, with a striped red part for the gap. The pill, the sentence and the Income / Left rows are gone.
+- Moonlights on Home: shorter labels ("Today", "Month" with the counted types as a small tag), "₹X / ₹Y", "N reads to go". Pop out and Mini window are now small icons beside "Today".
+- Fixed a stray quote in the goal bar's style.

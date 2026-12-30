@@ -1523,6 +1523,37 @@ body:not([data-page="settings"]) .foot { display: none; }
 .budget-check.bad .bc-note { color: #A3302B; opacity: 1; font-weight: 600; }
 :root[data-theme="dark"] .budget-check.bad .bc-note { color: var(--bad); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .budget-check.bad .bc-note { color: var(--bad); } }
+
+/* Home big card: one bar for the month (salary, Moonlights, short), and the result on the right */
+.hero-top:has(> .hero-status) { flex-wrap: nowrap; }
+.hero-top > div:first-child { min-width: 0; }
+.hero-status { flex: none; padding-top: 34px; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.hs-amount { font-size: clamp(1.15rem, 5vw, 1.6rem); font-weight: 750; letter-spacing: -.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.hero-status.bad .hs-amount, .hero-status.bad .hs-amount .cur { color: var(--bad); }
+.hero-status.good .hs-amount, .hero-status.good .hs-amount .cur { color: var(--good); }
+.hs-sub { font-size: .78rem; font-weight: 600; color: var(--muted); }
+.hero-status.bad .hs-sub { color: var(--bad); }
+.hero-flow { margin-top: 16px; }
+.hf-bar { position: relative; display: flex; gap: 2px; height: 12px; border-radius: 999px; overflow: visible; }
+.hf-bar > span { height: 100%; min-width: 0; transition: width .9s cubic-bezier(.2, .8, .2, 1); }
+.hf-bar > span:first-child { border-radius: 999px 0 0 999px; }
+.hf-bar > span:last-child { border-radius: 0 999px 999px 0; }
+.hf-bar > span:only-child { border-radius: 999px; }
+.hf-salary { background: var(--accent); }
+.hf-moon { background: var(--pay-far); }
+.hf-short { background: repeating-linear-gradient(45deg, var(--bad) 0 4px, color-mix(in srgb, var(--bad) 30%, transparent) 4px 8px); }
+.hf-need { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--text); opacity: .55; }
+.hf-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; font-size: .78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.hf-legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.hf-legend i { width: 8px; height: 8px; border-radius: 2px; flex: none; }
+.hf-legend strong { color: var(--text); font-weight: 650; }
+/* Moonlights on Home: short labels, small icon buttons, "/" between done and target */
+.mh-title { display: inline-flex; align-items: center; gap: 6px; }
+.mh-types { padding: 1px 7px; border-radius: 999px; background: var(--card-raised, rgba(0,0,0,.05)); font-size: .7rem; font-weight: 600; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 16em; }
+.mh-icon { display: inline-grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--muted); cursor: pointer; }
+.mh-icon:hover { background: var(--line); color: var(--text); }
+.mh-icon svg { width: 15px; height: 15px; }
+.mh-of { font-size: .85rem; font-weight: 500; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -1863,7 +1894,7 @@ body:not([data-page="settings"]) .foot { display: none; }
 <script>
 'use strict';
 
-const APP_VERSION = '2.31.0';
+const APP_VERSION = '2.32.0';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -3391,30 +3422,29 @@ function moonHomeHtml() {
   const num = key => `<span class="mh-num" data-from="${roundUp(from[key])}" data-to="${roundUp(now[key])}">${inr(from[key])}</span>`;
   // Bars with slowly moving stripes; the goal bar also has dots at a third and two thirds that light up once passed
   const split = payFillStyle(payMonthParts(s, true));
-  const bar = (key, done, marks) => `<div class="mh-track"><span class="mh-fill${done ? ' done' : ''}${marks && split ? ' split' : ''}" style="${marks ? split : ''}"width:${(from[key] * 100).toFixed(1)}%" data-w="${(now[key] * 100).toFixed(1)}"></span>${
+  const bar = (key, done, marks) => `<div class="mh-track"><span class="mh-fill${done ? ' done' : ''}${marks && split ? ' split' : ''}" style="${marks ? split : ''}width:${(from[key] * 100).toFixed(1)}%" data-w="${(now[key] * 100).toFixed(1)}"></span>${
     marks ? [1 / 3, 2 / 3].map((at, i) => `<i class="mh-mark${now[key] >= at ? ' hit' : ''}${now[key] >= at && from[key] < at ? ' pop' : ''}" style="left:${(at * 100).toFixed(1)}%;--d:${(.7 + i * .25).toFixed(2)}s"></i>`).join('') : ''}</div>`;
   const reached = goal && s.goalTodayNet >= target;
   // The note under today's target takes turns between a few short nudges
   // The line under today's target is only about the daily-target type's reads: done today and still to go
   const name = readType ? `${readType.name} ` : '';
   const tips = !goal ? ['Set a monthly goal in Moonlights']
-    : reached ? [`Today's target reached ✓ · ${setReads.toLocaleString('en-IN')} ${name}reads today`]
-    : targetReads ? [`${setReads.toLocaleString('en-IN')} ${name}reads done today`, `${readsFor(target - s.goalTodayNet).toLocaleString('en-IN')} more ${name}reads to reach today's target`]
+    : reached ? [`Target reached ✓ · ${setReads.toLocaleString('en-IN')} reads`]
+    : targetReads ? [`${readsFor(target - s.goalTodayNet).toLocaleString('en-IN')} reads to go`, `${setReads.toLocaleString('en-IN')} reads today`]
     : [`${inr(target - s.goalTodayNet)} to go today`];
   return `<section class="card moon-home" aria-label="Moonlights">
     <div class="mh-grid">
       <div class="mh-cell">
-        <div class="mh-label mh-label-row"><span>Today's target</span>
+        <div class="mh-label mh-label-row"><span class="mh-title">Today${'documentPictureInPicture' in window ? `<button type="button" class="mh-icon" data-action="pop-out-today" title="Pop out: a small window that stays on top" aria-label="Pop out today's target"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11" width="7" height="6" rx="1" fill="currentColor" stroke="none"/></svg></button>` : ''}<button type="button" class="mh-icon" data-action="open-mini" title="Mini window: stays open when this tab is closed" aria-label="Open today's target in a mini window"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-8 8"/><path d="M19 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4"/></svg></button></span>
           ${readType ? `<form class="mh-add" id="mh-add" novalidate><input id="mh-reads" type="number" inputmode="numeric" min="1" step="1" placeholder="Reads" aria-label="${esc(readType.name)} reads done now, at ${inr(perRead)} a read"><button class="btn primary">Add</button></form>` : ''}</div>
-        <div class="mh-value mh-value-row"><span>${num('todayNet')}${goal && target >= 1 ? ` <span class="muted">of ${inr(target)}</span>` : ''}</span>
+        <div class="mh-value mh-value-row"><span>${num('todayNet')}${goal && target >= 1 ? `<span class="mh-of"> / ${inr(target)}</span>` : ''}</span>
           <span class="mh-sets${sets >= READ_SETS_IDEAL ? ' done' : ''}${setPop ? ' pop' : ''}" title="Sets of ${READ_SET} ${readType ? esc(readType.name) + ' ' : ''}reads done today, out of ${READ_SETS_IDEAL}">${sets}/${READ_SETS_IDEAL} sets</span></div>
         ${goal ? bar('todayPart', reached) : ''}
         <div class="mh-note mh-ticker" aria-live="off">${tips.map((tip, i) => `<span${i ? '' : ' class="on"'}>${esc(tip)}</span>`).join('')}</div>
-        <div class="mh-windows">${'documentPictureInPicture' in window ? `<button type="button" class="btn link mh-open mh-pop" data-action="pop-out-today" title="Today's target in a small window that stays on top while this app is open">⧉ Pop out</button>` : ''}<button type="button" class="btn link mh-open mh-pop" data-action="open-mini" title="Today's target in its own small window that stays open when this tab is closed">▣ Mini window</button></div>
       </div>
       <div class="mh-cell">
-        <div class="mh-label mh-label-row"><span>Monthly goal${goalTypesName(m, s) ? ` · ${esc(goalTypesName(m, s))}` : ''}</span><button type="button" class="btn link mh-open" data-action="open-moonlights">Moonlights ›</button></div>
-        <div class="mh-value">${num('monthNet')}${goal ? ` <span class="muted">of ${inr(goal)}</span>` : ''}</div>
+        <div class="mh-label mh-label-row"><span class="mh-title">Month${goalTypesName(m, s) ? `<span class="mh-types">${esc(goalTypesName(m, s))}</span>` : ''}</span><button type="button" class="btn link mh-open" data-action="open-moonlights" aria-label="Open Moonlights">Moonlights ›</button></div>
+        <div class="mh-value">${num('monthNet')}${goal ? `<span class="mh-of"> / ${inr(goal)}</span>` : ''}</div>
         ${goal ? bar('goalPart', s.goalMonthNet >= goal, true) : ''}
         <div class="mh-note">${!goal ? 'Earned this month' : s.goalMonthNet >= goal ? 'Goal reached ✓' : `${inr(goal - s.goalMonthNet)} to go · ${daysLeft === 1 ? '1 day' : `${daysLeft} days`} left`}</div>
         ${payLegendHtml(s, true, !s.goalAll ? s.otherMonthNet : 0)}
@@ -4450,16 +4480,25 @@ function renderHome() {
       income, salary, moonPaid, transfer, usual: usualTransfer, extra: transfer - usualTransfer, left: income - transfer, ahead: true };
   }
   hero.bufferOk = hero.left >= s.buffer;
-  // How much more Moonlights money, paid in that month, would meet the buffer, and roughly how many reads
-  let shortNote = '';
-  if (hero.ahead && !hero.bufferOk) {
-    const short = s.buffer - hero.left;
-    let reads = 0;
-    try { const plan = moon().types.length ? moonPlan(moon(), workDate()) : null; reads = plan && plan.readsFor ? plan.readsFor(short) : 0; } catch {}
-    shortNote = `<p class="hero-ahead-note">Need ${inr(short)} more Moonlights paid in ${esc(ahead.label.split(' ')[0])}${reads ? ` (about ${reads.toLocaleString('en-IN')} reads)` : ''}.</p>`;
-  } else if (hero.ahead) {
-    shortNote = `<p class="hero-ahead-note good">Covered, with ${inr(hero.left - s.buffer)} to spare${s.buffer ? ' after your buffer' : ''}.</p>`;
+  // One bar shows the month at a glance: salary and Moonlights against what is needed (transfers plus the buffer)
+  const heroNeed = hero.transfer + s.buffer;
+  const heroGap = heroNeed - hero.income;
+  let heroReads = 0;
+  if (hero.ahead && heroGap > 0) {
+    try { const plan = moon().types.length ? moonPlan(moon(), workDate()) : null; heroReads = plan && plan.readsFor ? plan.readsFor(heroGap) : 0; } catch {}
   }
+  const scale = Math.max(heroNeed, hero.income, 1);
+  const pct = v => `${(Math.max(0, v) / scale * 100).toFixed(2)}%`;
+  const bufferNote = s.buffer >= 1 ? ` (includes your ${inr(s.buffer)} buffer)` : '';
+  const heroStatus = heroGap > 0
+    ? `<div class="hero-status bad" title="Short${bufferNote}"><span class="hs-amount">−${money(heroGap)}</span><span class="hs-sub">short${heroReads ? ` · ≈${heroReads.toLocaleString('en-IN')} reads` : ''}</span></div>`
+    : `<div class="hero-status good" title="Spare after transfers${bufferNote}"><span class="hs-amount">${money(-heroGap)}</span><span class="hs-sub">✓ spare</span></div>`;
+  const heroFlow = `<div class="hero-flow">
+      <div class="hf-bar" role="img" aria-label="Salary ${inr(hero.salary)}, Moonlights ${inr(hero.moonPaid)}, needed ${inr(heroNeed)}${heroGap > 0 ? `, short ${inr(heroGap)}` : `, spare ${inr(-heroGap)}`}">
+        <span class="hf-salary" style="width:${pct(hero.salary)}"></span><span class="hf-moon" style="width:${pct(hero.moonPaid)}"></span>${heroGap > 0 ? `<span class="hf-short" style="width:${pct(heroGap)}"></span>` : `<i class="hf-need" style="left:${pct(heroNeed)}"></i>`}
+      </div>
+      <div class="hf-legend"><span><i class="hf-salary"></i>Salary <strong>${inr(hero.salary)}</strong></span>${hero.moonPaid >= 1 || hero.ahead ? `<span><i class="hf-moon"></i>Moonlights <strong>${inr(hero.moonPaid)}</strong></span>` : ''}${heroGap > 0 ? `<span><i class="hf-short"></i>Short <strong>${inr(heroGap)}</strong></span>` : ''}</div>
+    </div>`;
   const heroSwitch = `<div class="hero-switch" role="group" aria-label="Month shown">
       <button type="button" class="${showAhead ? '' : 'on'}" data-action="hero-month" data-id="now" aria-pressed="${!showAhead}">${esc(months3[0].label.split(' ')[0])}</button>
       <button type="button" class="${showAhead ? 'on' : ''}" data-action="hero-month" data-id="ahead" aria-pressed="${showAhead}">${esc(ahead.label.split(' ')[0])}</button>
@@ -4479,14 +4518,9 @@ function renderHome() {
           <div class="hero-line"><div class="hero-value">${money(hero.total)}</div>
           ${hero.fromSaved >= 1 ? `<span class="hero-split">${inr(hero.fromSalary)} from salary<br>+ ${inr(hero.fromSaved)} saved for bills due ${hero.ahead ? 'then' : 'now'}</span>` : Math.abs(hero.extra) >= 1 ? `<span class="hero-split">Usual ${inr(hero.usual)} ${hero.extra > 0 ? '+' : '−'} ${inr(Math.abs(hero.extra))} one-time</span>` : ''}</div>
         </div>
-        ${s.buffer >= 1 || !hero.bufferOk ? `<span class="chip ${hero.bufferOk ? 'good' : 'bad'}">${hero.bufferOk ? `Buffer of ${inr(s.buffer)} met` : s.buffer >= 1 ? `Short ${inr(s.buffer - hero.left)} for the ${inr(s.buffer)} buffer` : `Short ${inr(-hero.left)}`}</span>` : ''}
+        ${heroStatus}
       </div>
-      ${shortNote}
-      <dl class="hero-stats">
-        <div><dt>Income${hero.ahead ? ' so far' : ''}</dt><dd>${money(hero.income)}</dd>${hero.moonPaid || hero.ahead ? `<dd class="hero-split">${inr(hero.salary)} + ${inr(hero.moonPaid)} Moonlights${hero.ahead ? ' paid then' : ''}</dd>` : ''}</div>
-        ${hero.fromSaved >= 1 ? `<div><dt>Total to transfer</dt><dd>${money(hero.transfer)}</dd>${Math.abs(hero.extra) >= 1 ? `<dd class="hero-split">Usual ${inr(hero.usual)} ${hero.extra > 0 ? '+' : '−'} ${inr(Math.abs(hero.extra))} one-time</dd>` : ''}</div>` : ''}
-        <div><dt>Left in salary</dt><dd class="${hero.left < 0 ? 'neg' : ''}">${hero.left < 0 ? `−${money(-hero.left)}` : money(hero.left)}</dd></div>
-      </dl>
+      ${heroFlow}
     </section>
     ${expectedIncomeHtml(salary)}
     ${groupsHtml}
