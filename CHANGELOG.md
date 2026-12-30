@@ -339,3 +339,10 @@ A fresh start: this is the first published version. It includes:
 - The change applies everywhere for that month: the big card, Spend · Invest, the three-month strip, Coming up and Transfers. Your entries stay as they are.
 - Home shows a small "Invest changed" tag on the big card (tap it to open Investments) and a pencil mark on that month in the strip.
 - Each change can be edited or deleted any time. Once its month is over it is no longer used and leaves the list.
+
+## 2.36.1
+
+- Reallocate now lists every investment for the chosen month, so you can change many at once. Each row shows its usual amount, and changed rows are highlighted.
+- "Set a total" + Share out fills all amounts in the same proportion. Reset all puts the usual amounts back.
+- The Reallocations card shows one block per month: the total before and after, the changed investments, and one edit and one delete button.
+- Changes saved in 2.36.0 still work. They are merged into one block per month and saved as one change the next time you edit them.
