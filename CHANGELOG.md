@@ -220,6 +220,23 @@ A fresh start: this is the first published version. It includes:
 
 - Subscriptions: a "Lowest price, after comparing" tick. Ticked ones show a green "✓ Lowest" next to the name, and the date it was checked in ⓘ. If the price changes later, the date resets to the day you save it again.
 
-## 2.22.2
+## 2.23.0
+
+- New **Inbox** tab, under Home: what is up for renewal tomorrow (subscriptions, yearly and quarterly bills, and free trials ending). Tick one to clear it, or Clear all. The tab shows how many are waiting, anything not cleared stays through the day it renews, and cleared ones can be brought back.
+
+## 2.24.0
+
+- Inbox: each subscription has its auto-renew switch, so you can turn it off right there. Cancel with the service too.
+- Inbox: yearly payments show from 7 days before. Everything else still shows the day before.
+- Inbox: subscriptions with no renewal date are listed with an Edit button.
+- Home: clearing a payment in the Inbox also removes it from Due soon, and stops its notification.
+- Fixed: the app opens without internet again. Three files it needs offline, including its font, were missing from the published site.
+
+## 2.25.0
+
+- Every date box now opens a calendar, the same one on every phone and computer. It asks only for what is needed: a day for monthly entries, day and month for yearly and quarterly, month and year for a whole month of work, and a full date for one-time entries, trials and work days.
+- Entries: the month and the day are now one box. If you do not know the day, choose "Any day in" that month.
+
+## 2.25.1
 
 - Fix: ticks and ✕ marks in Coming up could be undone when another device or the mini window saved. Marks from every device are now combined, and a change made while the app is reading the latest copy is kept.

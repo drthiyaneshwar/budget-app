@@ -1233,6 +1233,44 @@ dialog { padding: 24px; border-radius: var(--radius); }
 .due-bills .num { flex: none; white-space: nowrap; }
 .need-skip span:last-child { white-space: nowrap; }
 
+/* Date boxes and the calendar they open */
+.date-btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; margin-top: 4px; padding: 9px 11px; border: 1px solid transparent; border-radius: var(--radius-sm); background: var(--card-raised); color: var(--text); font: inherit; font-weight: 400; text-align: left; cursor: pointer; }
+.date-btn:hover { border-color: var(--field-line); }
+.date-btn.is-empty { color: var(--muted); }
+.date-btn svg { flex: none; width: 17px; height: 17px; color: var(--muted); }
+#dlg-cal { max-width: 340px; padding: 16px; user-select: none; -webkit-user-select: none; }
+.cal-head { display: flex; align-items: center; gap: 4px; min-height: 40px; margin-bottom: 6px; }
+.cal-nav, .cal-title { border: 0; background: none; color: var(--text); border-radius: var(--radius-sm); cursor: pointer; font: inherit; min-height: 40px; }
+.cal-nav { flex: none; width: 40px; display: grid; place-items: center; padding: 0; }
+.cal-nav svg { width: 18px; height: 18px; }
+.cal-title { flex: 1; font-weight: 650; }
+.cal-title:disabled { cursor: default; }
+.cal-nav:hover, .cal-title:hover:not(:disabled) { background: var(--hover); }
+.cal-nav[hidden] { display: none; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.cal-grid.is-months { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.cal-grid span { text-align: center; color: var(--muted); font-size: .75rem; padding: 4px 0; }
+.cal-cell { border: 0; background: none; color: var(--text); font: inherit; font-variant-numeric: tabular-nums; min-height: 40px; padding: 0; border-radius: var(--radius-sm); cursor: pointer; }
+.is-months .cal-cell { min-height: 48px; }
+.cal-cell:hover:not(:disabled) { background: var(--hover); }
+.cal-cell.is-today { color: var(--accent); font-weight: 700; }
+.cal-cell[aria-pressed="true"] { background: var(--btn-bg); color: #fff; font-weight: 650; }
+.cal-cell:disabled { color: var(--muted); opacity: .45; cursor: default; }
+.cal-note { margin: 8px 2px 0; color: var(--muted); font-size: .8125rem; }
+.cal-note:empty { display: none; }
+.cal-foot { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.cal-foot .btn:last-child { margin-left: auto; }
+
+/* Inbox: renewals to clear, with a count on its tab */
+.tab-count { margin-left: auto; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--btn-bg); color: #fff; font-size: .6875rem; font-weight: 650; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) {
+  .tab { position: relative; }
+  .tab-count { position: absolute; top: 1px; left: calc(50% + 5px); margin: 0; }
+}
+.inbox-row.is-cleared .sub-name, .inbox-row.is-cleared .sub-amt strong { color: var(--muted); font-weight: 500; }
+.inbox-all { flex: none; white-space: nowrap; }
+.inbox-note { color: var(--muted); font-size: .85rem; margin: 0 0 16px; }
+
 /* Subscriptions: clean rows, details behind ⓘ */
 .sub-row .renew-label { display: none; }
 .info-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; margin: -4px 0 -4px 4px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); vertical-align: middle; cursor: pointer; }
@@ -1319,6 +1357,7 @@ dialog { padding: 24px; border-radius: var(--radius); }
       </div>
       <nav class="tabs" aria-label="Pages">
         <button class="tab" data-page="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg><span>Home</span></button>
+        <button class="tab" data-page="inbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1.5 3h5L16 13h5"/></svg><span>Inbox</span><span class="tab-count" id="inbox-count" hidden></span></button>
         <button class="tab" data-page="earnings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></svg><span>Moonlights</span></button>
         <button class="tab" data-page="entries"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Entries</span></button>
         <button class="tab" data-page="subs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg><span class="tab-long">Subscriptions</span><span class="tab-short">Subs</span></button>
@@ -1348,14 +1387,11 @@ dialog { padding: 24px; border-radius: var(--radius); }
     <label>How often
       <select id="e-frequency"><option>Monthly</option><option>Quarterly</option><option>Yearly</option><option>One time</option></select>
     </label>
-    <label id="e-due-wrap" hidden><span id="e-due-label">Due month</span>
+    <label id="e-when-wrap"><span id="e-when-label">Day of the month</span> <span class="optional" id="e-when-opt">(optional)</span>
       <span class="hint" id="e-due-hint"></span>
-      <select id="e-due"></select>
-      <select id="e-due-date" hidden></select>
-    </label>
-    <label>Day of the month <span class="optional">(optional)</span>
-      <span class="hint">The date it is paid, such as 5. Shows what is coming up and when.</span>
-      <input id="e-day" type="number" inputmode="numeric" min="1" max="31" step="1" placeholder="Not set">
+      <button type="button" class="date-btn" data-cal-for="e-when"></button>
+      <input id="e-when" type="hidden" data-cal="day">
+      <input id="e-due" type="hidden"><input id="e-due-date" type="hidden"><input id="e-day" type="hidden">
     </label>
     <label>Heading <select id="e-section"></select></label>
     <label>Account <select id="e-account"></select></label>
@@ -1409,7 +1445,7 @@ dialog { padding: 24px; border-radius: var(--radius); }
       </label>
       <label id="e-end-wrap" hidden>You can use it until <span class="optional">(optional)</span>
         <span class="hint">The last day of the period you already paid for. It is no longer counted in any total.</span>
-        <input id="e-end" type="date">
+        <button type="button" class="date-btn" data-cal-for="e-end"></button><input id="e-end" type="hidden" data-cal="date" data-optional>
       </label>
       <div id="e-on-fields" class="sub-fields-on">
       <label class="check sub-check">
@@ -1426,7 +1462,7 @@ dialog { padding: 24px; border-radius: var(--radius); }
       </label>
       <label>Free trial ends <span class="optional">(optional)</span>
         <span class="hint">You are reminded before the trial turns into a paid plan.</span>
-        <input id="e-trial" type="date">
+        <button type="button" class="date-btn" data-cal-for="e-trial"></button><input id="e-trial" type="hidden" data-cal="date" data-optional>
       </label>
       </div>
       </div>
@@ -1534,6 +1570,17 @@ dialog { padding: 24px; border-radius: var(--radius); }
   </div>
 </dialog>
 
+<dialog id="dlg-cal" aria-label="Choose a date">
+  <div class="cal-head">
+    <button type="button" class="cal-nav" data-cal-step="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <button type="button" class="cal-title" id="cal-title" aria-live="polite"></button>
+    <button type="button" class="cal-nav" data-cal-step="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+  </div>
+  <div id="cal-body"></div>
+  <p class="cal-note" id="cal-note"></p>
+  <div class="cal-foot" id="cal-foot"></div>
+</dialog>
+
 <dialog id="dlg-confirm" aria-labelledby="confirm-text">
   <p id="confirm-text"></p>
   <div class="dlg-foot">
@@ -1570,7 +1617,7 @@ dialog { padding: 24px; border-radius: var(--radius); }
 <script>
 'use strict';
 
-const APP_VERSION = '2.22.2';
+const APP_VERSION = '2.25.1';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -2080,6 +2127,7 @@ function mergeData(base, local, remote) {
     incomeSources: mergeList(base && base.incomeSources, local.incomeSources, remote.incomeSources),
     subCats: mergeList(base && base.subCats, local.subCats, remote.subCats),
     paySources: mergeList(base && base.paySources, local.paySources, remote.paySources),
+    inboxCleared: mergeList(base && base.inboxCleared, local.inboxCleared, remote.inboxCleared),
     moon: (local.moon || remote.moon) ? {
       ...(remote.moon || {}), ...(local.moon || {}),
       types: mergeList(base && base.moon && base.moon.types, (local.moon || {}).types, (remote.moon || {}).types),
@@ -2555,6 +2603,7 @@ function render() {
   });
   $('page').dataset.page = S.page; // lets Home use the full width of large screens
   document.body.dataset.page = S.page;
+  updateInboxCount();
   if (S.pipWin) renderPip();
   if (MINI) {
     if (!$('mini-root')) $('page').innerHTML = '<div id="mini-root"></div>';
@@ -2563,14 +2612,15 @@ function render() {
     return;
   }
   const gain = S.mhGain;
-  ({ home: renderHome, earnings: renderEarnings, 'earn-section': renderEarnings, 'earn-days': renderEarnDays, 'earn-month': renderEarnMonth, entries: renderEntries, heading: renderHeading, subs: renderSubs, settings: renderSettings, 'settings-section': renderSettings, 'start-month': renderStartMonth, calculator: renderCalculator })[S.page]();
+  ({ home: renderHome, inbox: renderInbox, earnings: renderEarnings, 'earn-section': renderEarnings, 'earn-days': renderEarnDays, 'earn-month': renderEarnMonth, entries: renderEntries, heading: renderHeading, subs: renderSubs, settings: renderSettings, 'settings-section': renderSettings, 'start-month': renderStartMonth, calculator: renderCalculator })[S.page]();
   if (S.mhGain === gain) S.mhGain = 0;
+  syncDateButtons();
   addCrumb();
   updateFooter();
 }
 
 // "Budget / Entries / Heading" path above the title, on computer
-const TAB_NAMES = { home: 'Home', earnings: 'Moonlights', entries: 'Entries', subs: 'Subscriptions', settings: 'Settings' };
+const TAB_NAMES = { home: 'Home', inbox: 'Inbox', earnings: 'Moonlights', entries: 'Entries', subs: 'Subscriptions', settings: 'Settings' };
 const PARENT_TAB = { heading: 'entries', 'settings-section': 'settings', 'start-month': 'settings', calculator: 'settings', 'earn-days': 'earnings', 'earn-month': 'earnings', 'earn-section': 'earnings' };
 function addCrumb() {
   const main = $('page');
@@ -3480,7 +3530,7 @@ function editDayHtml(day) {
     <div class="earn-edit-title">Edit ${esc(logLabel(day))} <span class="muted small">· ${esc((typeOf(day.type) || {}).name || 'Deleted type')}</span></div>
     <div class="earn-edit-fields">
       <label>For <select id="edit-span"><option value="day">One day</option><option value="month"${day.whole ? ' selected' : ''}>A whole month</option></select></label>
-      <label><span id="edit-date-label">${day.whole ? 'Month' : 'Date'}</span> <input id="edit-date" type="${day.whole ? 'month' : 'date'}" value="${esc(day.whole ? day.date.slice(0, 7) : day.date)}" max="${day.whole ? monthKey(today) : dateKey(today)}"></label>
+      <label><span id="edit-date-label">${day.whole ? 'Month' : 'Date'}</span> <button type="button" class="date-btn" data-cal-for="edit-date"></button><input id="edit-date" type="hidden" data-cal="${day.whole ? 'month' : 'date'}" value="${esc(day.whole ? day.date.slice(0, 7) : day.date)}" max="${day.whole ? monthKey(today) : dateKey(today)}"></label>
       <label>Reads <input id="edit-reads" type="number" inputmode="numeric" min="1" step="1" value="${Number(day.reads) || ''}"></label>
       <label>Bill before TDS (₹) <input id="edit-amount" type="number" inputmode="decimal" min="0" step="any" value="${Number(day.amount) || ''}"></label>
     </div>
@@ -3501,10 +3551,11 @@ function wireEditDay(day) {
     const was = input.value;
     whole = $('edit-span').value === 'month';
     const today = workDate();
-    input.type = whole ? 'month' : 'date';
-    input.max = whole ? monthKey(today) : dateKey(today);
+    input.dataset.cal = whole ? 'month' : 'date';
+    input.setAttribute('max', whole ? monthKey(today) : dateKey(today));
     input.value = !was ? '' : whole ? was.slice(0, 7) : `${was.slice(0, 7)}-01`;
     $('edit-date-label').textContent = whole ? 'Month' : 'Date';
+    syncDateButtons();
     note();
   });
   const note = () => {
@@ -3641,8 +3692,8 @@ function renderEarnings() {
         <label>Type <select id="earn-type">${m.types.map(t => `<option value="${esc(t.id)}"${t.id === chosen.id ? ' selected' : ''}>${esc(t.name)}</option>`).join('')}</select></label>
         <label>For <select id="earn-span"><option value="day">One day</option><option value="month"${S.earnWhole ? ' selected' : ''}>A whole month (past work)</option></select></label>
         ${S.earnWhole
-          ? `<label>Month <input id="earn-date" type="month" value="${esc(S.earnPickMonth || addMonths(nowKey, -1))}" max="${nowKey}"></label>`
-          : `<label>Date <input id="earn-date" type="date" value="${esc(S.earnDate || todayKey)}" max="${todayKey}"></label>`}
+          ? `<label>Month <button type="button" class="date-btn" data-cal-for="earn-date"></button><input id="earn-date" type="hidden" data-cal="month" value="${esc(S.earnPickMonth || addMonths(nowKey, -1))}" max="${nowKey}"></label>`
+          : `<label>Date <button type="button" class="date-btn" data-cal-for="earn-date"></button><input id="earn-date" type="hidden" data-cal="date" value="${esc(S.earnDate || todayKey)}" max="${todayKey}"></label>`}
         <label>${S.earnWhole ? 'Reads that month' : 'Reads'} <input id="earn-reads" type="number" inputmode="numeric" min="1" step="1" value="${chosen.fixed ? '' : '1'}"></label>
         ${chosen.fixed ? '' : '<label>Bill for this work (₹) <input id="earn-amount" type="number" inputmode="decimal" min="0" step="any"></label>'}
         <div class="earn-preview" id="earn-preview">${chosen.fixed ? `At ${inr(Number(chosen.rate) || 0)} a read` : 'Enter what this work pays'} · paid ${chosen.delay == 1 ? 'next month' : `after ${Number(chosen.delay) || 0} months`}</div>
@@ -3996,9 +4047,10 @@ function renderHome() {
 const remindDays = () => { const n = Number(S.data.settings.remindDays); return Number.isFinite(n) && n >= 0 && n <= 7 ? n : 2; };
 const remindable = () => S.data.entries.filter(e => counts(e) && S.data.accounts.some(a => a.id === e.account));
 
-// Payments due from today up to the reminder window, with an exact day
+// Payments due from today up to the reminder window, with an exact day; ones cleared in the Inbox are left out
 function dueSoon() {
-  return upcomingPayments(remindable(), remindDays() + 1).filter(x => x.exact);
+  const cleared = inboxCleared();
+  return upcomingPayments(remindable(), remindDays() + 1).filter(x => x.exact && !cleared.has(inboxId(x)));
 }
 
 function dueSoonHtml() {
@@ -4545,6 +4597,104 @@ function soonRowHtml({ e, date, exact, trial }, withAccount) {
     </li>`;
 }
 
+// Three steps, one tap each: green on (auto-debits) → yellow off but still saved for → grey cancelled → green
+const renewState = e => (isStopped(e) ? ['off', 'Cancelled, not counted', 'turn auto-renew back on'] : isManual(e) ? ['keep', 'Auto-renew off, still saving', 'mark as cancelled'] : ['on', 'Auto-renew on', 'turn off but keep saving']);
+const renewBtn = e => { const [cls, label, next] = renewState(e); return `<button class="renew-switch ${cls}" data-action="toggle-renew" data-id="${esc(e.id)}" title="${label}. Tap to ${next}." aria-label="${esc(e.item)}: ${label}. Tap to ${next}."><span class="renew-knob"></span></button><span class="renew-label" aria-hidden="true">${label}</span>`; };
+
+/* ---------- Inbox: what renews soon, ticked to clear ----------
+   S.data.inboxCleared = [{ id: 'entry id|YYYY-MM-DD|p or t' }], p for a payment and t for a trial ending.
+   The date is part of the id, so clearing one renewal never hides the next one.
+   Anything not cleared stays through the day it renews. */
+const inboxId = x => `${x.e.id}|${dateKey(x.date)}|${x.trial ? 't' : 'p'}`;
+const inboxCleared = () => new Set((S.data.inboxCleared || []).map(x => x.id));
+
+// Subscriptions, yearly and quarterly bills, and free trials ending, today and tomorrow;
+// yearly payments come in a week ahead, as they are bigger and may need cancelling sooner
+const INBOX_YEARLY_DAYS = 7;
+function inboxItems() {
+  const today = startOfDay(new Date());
+  const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+  return upcomingPayments(S.data.entries.filter(counts), INBOX_YEARLY_DAYS + 1)
+    .filter(x => x.exact && (x.e.frequency === 'Yearly' && !x.trial
+      || x.date <= tomorrow && (x.trial || isSub(x.e) || x.e.frequency === 'Quarterly')));
+}
+
+function setInboxCleared(ids, cleared) {
+  const today = new Date();
+  const oldest = dateKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 7));
+  const kept = (S.data.inboxCleared || []).filter(x => !ids.includes(x.id) && x.id.split('|')[1] >= oldest);
+  S.data.inboxCleared = cleared ? [...kept, ...ids.map(id => ({ id }))] : kept;
+  render();
+  changed();
+}
+
+function updateInboxCount() {
+  const cleared = inboxCleared();
+  const n = inboxItems().filter(x => !cleared.has(inboxId(x))).length;
+  S.inboxDay = dateKey(new Date());
+  const badge = $('inbox-count');
+  badge.hidden = !n;
+  badge.innerHTML = n ? `${n}<span class="sr-only"> to clear</span>` : '';
+}
+
+function renderInbox() {
+  const cleared = inboxCleared();
+  const todayKey = dateKey(new Date());
+  const items = inboxItems();
+  const waiting = items.filter(x => !cleared.has(inboxId(x)));
+  const done = items.filter(x => cleared.has(inboxId(x)));
+  const now = waiting.filter(x => dateKey(x.date) === todayKey);
+  const date = new Date();
+  const next = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
+  const nextKey = dateKey(next);
+  const tomorrow = waiting.filter(x => dateKey(x.date) === nextKey);
+  const later = waiting.filter(x => dateKey(x.date) > nextKey);
+  const noDate = inEntriesOrder(S.data.entries.filter(e => counts(e) && isSub(e) && (!dayOf(e) || (e.frequency !== 'Monthly' && !hasDue(e)))));
+  const row = (x, isCleared) => {
+    const { e, trial } = x;
+    const amount = inr(Number(e.amount) || 0);
+    const account = (S.data.accounts.find(a => a.id === e.account) || {}).name;
+    const detail = trial ? `Cancel before then if you do not want to pay ${amount}`
+      : isManual(e) ? 'No auto-debit, pay it yourself if you want it'
+      : [dateKey(x.date) > nextKey ? `In ${Math.round((x.date - startOfDay(date)) / 86400000)} days, ${fmtDay(x.date)}` : '', e.frequency, account ? `from ${esc(account)}` : ''].filter(Boolean).join(' · ');
+    return `<li class="sub-row inbox-row${isCleared ? ' is-cleared' : ''}">
+        <button type="button" class="tick" data-action="inbox-tick" data-id="${esc(inboxId(x))}" aria-pressed="${isCleared}" aria-label="${isCleared ? 'Bring back' : 'Clear'}: ${esc(e.item)}" title="${isCleared ? 'Bring back' : 'Clear'}">${TICK}</button>
+        <span class="sub-main"><span class="sub-name">${esc(e.item)}${trial ? '<span class="trial-tag">Free trial ends</span>' : ''}</span>
+          <span class="sub-meta" style="display:block">${detail}</span></span>
+        ${trial ? '' : `<span class="sub-amt"><strong>${amount}</strong></span>`}
+        ${isSub(e) && !isCleared ? renewBtn(e) : ''}
+      </li>`;
+  };
+  const box = (title, list, empty) => {
+    const sum = list.filter(x => !x.trial).reduce((t, x) => t + (Number(x.e.amount) || 0), 0);
+    return `<div class="card">
+      <div class="card-head"><h3>${title}</h3>${sum ? `<span class="subtotals">${inr(sum)}</span>` : ''}</div>
+      ${list.length ? `<ul class="sub-list">${list.map(x => row(x, false)).join('')}</ul>` : `<p class="empty">${empty}</p>`}
+    </div>`;
+  };
+  const open = S.open.has('inbox-cleared');
+  const clearedTomorrow = done.some(x => dateKey(x.date) === nextKey);
+  $('page').innerHTML = `
+    <div class="page-head"><div><h2>Inbox</h2><div class="page-sub">What renews tomorrow, and yearly payments a week ahead. Tick to clear.</div></div>${waiting.length > 1 ? '<button class="btn inbox-all" data-action="inbox-clear-all">Clear all</button>' : ''}</div>
+    ${now.length ? box('Today, not cleared yet', now, '') : ''}
+    ${box(`Tomorrow, ${fmtDay(next)}`, tomorrow, clearedTomorrow ? 'All cleared for tomorrow.' : 'Nothing renews tomorrow.')}
+    ${later.length ? box('Yearly, in the next 7 days', later, '') : ''}
+    ${waiting.some(x => isSub(x.e)) ? '<p class="inbox-note">The switch turns auto-renew off in this app only. Cancel with the service too, or it can still charge you.</p>' : ''}
+    ${done.length ? `<div class="card">
+      <button class="card-head summary-toggle" data-action="toggle-group" data-id="inbox-cleared" aria-expanded="${open}">
+        <span><span class="summary-title">Cleared</span><span class="subtotals" style="display:block">${done.length} · tick again to bring back</span></span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+      ${open ? `<ul class="sub-list">${done.map(x => row(x, true)).join('')}</ul>` : ''}
+    </div>` : ''}
+    ${noDate.length ? `<div class="card">
+      <div class="card-head"><h3>No renewal date</h3><span class="subtotals">${noDate.length}</span></div>
+      <ul class="sub-list">${noDate.map(e => `<li class="sub-row nodate-row"><span class="sub-main"><span class="sub-name">${esc(e.item)}</span>
+          <span class="sub-meta" style="display:block">${e.frequency} · add the ${e.frequency === 'Monthly' || hasDue(e) ? 'day' : dayOf(e) ? 'month' : 'month and day'} so it can show here</span></span>
+        <button type="button" class="btn" data-action="edit-entry" data-id="${esc(e.id)}" aria-label="Edit ${esc(e.item)}">Edit</button></li>`).join('')}</ul>
+    </div>` : ''}`;
+}
+
 // When an entry is paid, in words: "on the 5th", "5 Jan", "Jan, Apr, Jul, Oct on the 5th"
 function whenText(e) {
   const day = dayOf(e);
@@ -4768,9 +4918,6 @@ function renderSubs() {
   // Monthly plans already have their own box, so this one shows only yearly and quarterly renewals (and trials ending)
   const soon = upcomingPayments(live, 30).filter(x => x.trial || x.e.frequency !== 'Monthly');
   const editBtn = e => `<button class="btn icon-btn" data-action="edit-entry" data-id="${esc(e.id)}" aria-label="Edit ${esc(e.item)}" title="Edit"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><path d="M13.6 3.6a1.9 1.9 0 0 1 2.8 2.8L7.2 15.6 3.5 16.5l.9-3.7 9.2-9.2zM12.3 4.9l2.8 2.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
-  // Three steps, one tap each: green on (auto-debits) → yellow off but still saved for → grey cancelled → green
-  const renewState = e => (isStopped(e) ? ['off', 'Cancelled, not counted', 'turn auto-renew back on'] : isManual(e) ? ['keep', 'Auto-renew off, still saving', 'mark as cancelled'] : ['on', 'Auto-renew on', 'turn off but keep saving']);
-  const renewBtn = e => { const [cls, label, next] = renewState(e); return `<button class="renew-switch ${cls}" data-action="toggle-renew" data-id="${esc(e.id)}" title="${label}. Tap to ${next}." aria-label="${esc(e.item)}: ${label}. Tap to ${next}."><span class="renew-knob"></span></button><span class="renew-label" aria-hidden="true">${label}</span>`; };
   // ⓘ opens every detail; a dot on it means there is something to look at (a flag, a trial or a price change)
   const infoBtn = e => { const note = e.review || e.unused || (e.trialEnd && new Date(e.trialEnd + 'T00:00:00') >= startOfDay(new Date())) || (Array.isArray(e.priceLog) && e.priceLog.length) || isManual(e); return `<button type="button" class="info-btn${note ? ' has-note' : ''}" data-action="sub-info" data-id="${esc(e.id)}" aria-label="Details for ${esc(e.item)}" title="Details"><svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 9v5M10 6.2v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>`; };
   const fullYear = e => { const a = Number(e.amount) || 0; return e.frequency === 'Monthly' ? a * 12 : e.frequency === 'Quarterly' ? a * 4 : a; };
@@ -5120,19 +5267,14 @@ function openEntryDialog(entry, sectionId) {
   $('e-item').value = entry ? entry.item : '';
   $('e-amount').value = entry ? entry.amount : '';
   $('e-frequency').value = entry ? entry.frequency : 'Monthly';
-  $('e-due').innerHTML = ['<option value="">Not set</option>', ...MONTHS.map((name, i) => `<option value="${i + 1}">${name}</option>`)].join('');
   $('e-due').value = entry && entry.dueMonth ? String(entry.dueMonth) : '';
-  // One-time: this month and the next 23, plus the entry's own month if it has passed
-  const dateOptions = upcomingMonths(24).map(m => [m.key, m.label]);
-  if (entry && entry.dueDate && !dateOptions.some(([key]) => key === entry.dueDate)) dateOptions.unshift([entry.dueDate, monthLabel(entry.dueDate)]);
-  $('e-due-date').innerHTML = ['<option value="">Choose the month</option>', ...dateOptions.map(([key, label]) => `<option value="${key}">${label}</option>`)].join('');
   $('e-due-date').value = entry && entry.dueDate ? entry.dueDate : '';
+  $('e-day').value = entry && dayOf(entry) ? dayOf(entry) : '';
   updateDueField();
   $('e-section').innerHTML = options(orderedSections(), entry ? entry.section : sectionId);
   $('e-account').innerHTML = options(S.data.accounts, entry ? entry.account : undefined);
   $('e-notes').value = entry ? entry.notes : '';
   $('e-aside').checked = Boolean(entry && entry.setAside);
-  $('e-day').value = entry && dayOf(entry) ? dayOf(entry) : '';
   $('e-sub').checked = entry ? Boolean(entry.sub) : Boolean(S.newSub);
   $('e-from').value = entry && entry.subFrom && SUB_FROM[entry.subFrom] ? entry.subFrom : '';
   $('e-vpn').checked = Boolean(entry && entry.subVpn);
@@ -5152,23 +5294,209 @@ function openEntryDialog(entry, sectionId) {
   $('e-end').value = entry && entry.accessEnd ? entry.accessEnd : '';
   S.newSub = false;
   updateSubFields();
+  syncDateButtons();
   $('entry-error').textContent = '';
   $('dlg-entry').showModal();
 }
 
-// The due month only applies to yearly and quarterly entries
+/* ---------- Calendar ----------
+   Every date box is a button that opens the same calendar. The value stays in a hidden input, whose
+   data-cal says what to choose:
+     date      day, month and year        'YYYY-MM-DD'
+     month     month and year             'YYYY-MM'
+     day       day of the month only      }
+     daymonth  day and month, every year  } e-when, kept in e-due, e-due-date and e-day; for the last
+     once      one date, day optional     } two the day can be left out */
+const CAL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>';
+let cal = null;
+
+// What a date box holds now, as { y, m, d }: m is 1 to 12, and 0 means not set
+function readCal(input) {
+  const mode = input.dataset.cal;
+  if (input.id === 'e-when') {
+    const d = Number($('e-day').value) || 0;
+    if (mode === 'day') return { y: 0, m: 0, d };
+    if (mode === 'daymonth') return { y: 0, m: Number($('e-due').value) || 0, d };
+    const [y, m] = ($('e-due-date').value || '0-0').split('-').map(Number);
+    return { y, m, d };
+  }
+  const [y, m, d = 0] = (input.value || '0-0-0').split('-').map(Number);
+  return { y, m, d };
+}
+
+function calText(mode, { y, m, d }) {
+  if (mode === 'day') return d ? `${ordinal(d)} of every month` : '';
+  if (mode === 'daymonth') return m ? `${d ? `${d} ` : ''}${MONTHS[m - 1]}` : d ? `${ordinal(d)}, month not set` : '';
+  if (!m) return '';
+  if (mode === 'month' || !d) return monthLabel(calKey(y, m));
+  return new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).format(dayIn(y, m - 1, d));
+}
+
+function syncDateButtons() {
+  document.querySelectorAll('[data-cal-for]').forEach(button => {
+    const input = $(button.dataset.calFor);
+    const mode = input.dataset.cal;
+    const text = calText(mode, readCal(input));
+    const empty = input.id === 'e-when' && mode !== 'once' || input.dataset.optional !== undefined ? 'Not set' : mode === 'month' ? 'Choose the month' : 'Choose the date';
+    button.innerHTML = `<span>${esc(text || empty)}</span>${CAL_ICON}`;
+    button.classList.toggle('is-empty', !text);
+    button.setAttribute('aria-haspopup', 'dialog');
+    const name = [...button.closest('label').childNodes].filter(n => n !== button && !(n.classList && n.classList.contains('hint')) && !n.hidden).map(n => n.textContent.trim()).filter(Boolean).join(' ');
+    button.setAttribute('aria-label', `${name}: ${text || empty}`);
+  });
+}
+
+const calKey = (y, m, d) => `${y}-${String(m).padStart(2, '0')}${d ? `-${String(d).padStart(2, '0')}` : ''}`;
+
+function openCal(input) {
+  const mode = input.dataset.cal;
+  const value = readCal(input);
+  // In Moonlights the day can still be yesterday after midnight, so the latest day allowed counts as today there
+  const max = input.getAttribute('max') || '';
+  const now = max.length === 10 ? new Date(`${max}T00:00:00`) : new Date();
+  cal = {
+    input, mode, value, max, now,
+    min: mode === 'once' ? monthKey(now) : '',
+    y: value.y || now.getFullYear(), m: value.m || now.getMonth() + 1,
+    view: mode === 'month' || (mode === 'daymonth' && !value.m) ? 'months' : 'days'
+  };
+  drawCal();
+  $('dlg-cal').showModal();
+  focusCal();
+}
+
+const calOff = key => Boolean((cal.max && key > cal.max.slice(0, key.length)) || (cal.min && key.slice(0, 7) < cal.min));
+
+function drawCal() {
+  const { mode, value, view, y, m, now } = cal;
+  const yearless = mode === 'daymonth';
+  const cell = (n, label, name, on, off, today) => `<button type="button" class="cal-cell${today ? ' is-today' : ''}" data-cal-pick="${n}" aria-pressed="${on}" aria-label="${esc(name)}"${today ? ' aria-current="date"' : ''}${off ? ' disabled' : ''}>${label}</button>`;
+  let html = '';
+  if (view === 'months') {
+    html = `<div class="cal-grid is-months">${MONTHS.map((name, i) => cell(i + 1, name.slice(0, 3), yearless ? name : `${name} ${y}`,
+      value.m === i + 1 && (yearless || value.y === y), !yearless && calOff(calKey(y, i + 1)), !yearless && y === now.getFullYear() && i === now.getMonth())).join('')}</div>`;
+  } else {
+    // Without a year, February has its 29th; a day-only calendar always has 31
+    const count = mode === 'day' ? 31 : yearless ? new Date(2024, m, 0).getDate() : new Date(y, m, 0).getDate();
+    const dated = mode === 'date' || mode === 'once';
+    const lead = dated ? new Date(y, m - 1, 1).getDay() : 0;
+    const here = mode === 'day' || (value.m === m && (yearless || value.y === y));
+    html = `<div class="cal-grid">${dated ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => `<span aria-hidden="true">${d}</span>`).join('') + '<span></span>'.repeat(lead) : ''}${Array.from({ length: count }, (_, i) => {
+      const d = i + 1;
+      return cell(d, d, mode === 'day' ? ordinal(d) : `${d} ${MONTHS[m - 1]}${yearless ? '' : ` ${y}`}`, here && value.d === d,
+        dated && calOff(calKey(y, m, d)), dated && calKey(y, m, d) === dateKey(now));
+    }).join('')}</div>`;
+  }
+  $('cal-body').innerHTML = html;
+  const title = $('cal-title');
+  title.textContent = mode === 'day' ? 'Day of every month' : view === 'months' ? (yearless ? 'Choose the month' : String(y)) : yearless ? MONTHS[m - 1] : `${MONTHS[m - 1]} ${y}`;
+  title.disabled = mode === 'day' || view === 'months';
+  if (title.disabled) title.removeAttribute('title'); else title.title = 'Choose another month';
+  document.querySelectorAll('[data-cal-step]').forEach(button => {
+    const step = Number(button.dataset.calStep);
+    button.hidden = mode === 'day' || (view === 'months' && yearless);
+    button.setAttribute('aria-label', `${step < 0 ? 'Previous' : 'Next'} ${view === 'months' ? 'year' : 'month'}`);
+  });
+  $('cal-note').textContent = mode === 'day' ? 'For 29 to 31, shorter months use their last day.' : '';
+  const optional = cal.input.dataset.optional !== undefined || mode === 'day' || yearless;
+  const set = value.d || value.m;
+  const monthOnly = view === 'days' && (yearless || mode === 'once') && !(mode === 'once' && calOff(calKey(y, m)));
+  $('cal-foot').innerHTML = `${optional && set ? '<button type="button" class="btn" data-cal-do="clear">Clear</button>' : ''}
+    ${monthOnly ? `<button type="button" class="btn" data-cal-do="month">Any day in ${MONTHS[m - 1]}</button>` : ''}
+    ${mode === 'date' ? '<button type="button" class="btn" data-cal-do="today">Today</button>' : ''}
+    <button type="button" class="btn" data-cal-do="cancel">Cancel</button>`;
+}
+
+function focusCal(n) {
+  const cells = [...$('cal-body').querySelectorAll('.cal-cell:not(:disabled)')];
+  const target = (n && cells.find(c => Number(c.dataset.calPick) === n)) || cells.find(c => c.getAttribute('aria-pressed') === 'true') || cells.find(c => c.classList.contains('is-today')) || cells[0];
+  if (target) target.focus();
+}
+
+function stepCal(step) {
+  if (cal.view === 'months') { if (cal.mode !== 'daymonth') cal.y += step; }
+  else if (cal.mode !== 'day') {
+    cal.m += step;
+    if (cal.m < 1) { cal.m = 12; cal.y -= 1; }
+    if (cal.m > 12) { cal.m = 1; cal.y += 1; }
+  }
+  drawCal();
+}
+
+function setCal({ y, m, d }) {
+  const { input, mode } = cal;
+  if (input.id === 'e-when') {
+    $('e-day').value = d || '';
+    if (mode === 'daymonth') $('e-due').value = m || '';
+    if (mode === 'once') $('e-due-date').value = m ? calKey(y, m) : '';
+  } else input.value = m ? calKey(y, m, mode === 'month' ? 0 : d) : '';
+  syncDateButtons();
+  $('dlg-cal').close();
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+function setupCal() {
+  document.addEventListener('click', event => {
+    const button = event.target.closest('[data-cal-for]');
+    if (button) openCal($(button.dataset.calFor));
+  });
+  const dialog = $('dlg-cal');
+  dialog.addEventListener('click', event => {
+    if (!cal || dialog._closing) return;
+    if (event.target === dialog) { // outside the calendar
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+      return;
+    }
+    const button = event.target.closest('button');
+    if (!button) return;
+    const { calPick, calStep, calDo } = button.dataset;
+    if (calStep) stepCal(Number(calStep));
+    else if (button.id === 'cal-title') { cal.view = 'months'; drawCal(); focusCal(cal.m); }
+    else if (calPick && cal.view === 'months') {
+      cal.m = Number(calPick);
+      if (cal.mode === 'month') { setCal({ y: cal.y, m: cal.m, d: 0 }); return; }
+      cal.view = 'days';
+      drawCal();
+      focusCal();
+    } else if (calPick) setCal({ y: cal.y, m: cal.mode === 'day' ? 0 : cal.m, d: Number(calPick) });
+    else if (calDo === 'month') setCal({ y: cal.y, m: cal.m, d: 0 });
+    else if (calDo === 'today') setCal({ y: cal.now.getFullYear(), m: cal.now.getMonth() + 1, d: cal.now.getDate() });
+    else if (calDo === 'clear') setCal({ y: 0, m: 0, d: 0 });
+    else if (calDo === 'cancel') dialog.close();
+  });
+  // Arrow keys move between days or months, and on to the next or previous page at the edges
+  dialog.addEventListener('keydown', event => {
+    const row = cal && cal.view === 'months' ? 3 : 7;
+    const move = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -row, ArrowDown: row }[event.key];
+    const at = event.target.closest('.cal-cell');
+    if (event.key === 'PageUp' || event.key === 'PageDown') { event.preventDefault(); stepCal(event.key === 'PageUp' ? -1 : 1); focusCal(); return; }
+    if (!move || !at) return;
+    event.preventDefault();
+    const size = () => $('cal-body').querySelectorAll('.cal-cell').length;
+    let n = Number(at.dataset.calPick) + move;
+    const paged = cal.mode !== 'day' && !(cal.view === 'months' && cal.mode === 'daymonth');
+    if (n < 1) { if (!paged) return; stepCal(-1); n += size(); }
+    else if (n > size()) { if (!paged) return; n -= size(); stepCal(1); }
+    const next = $('cal-body').querySelector(`[data-cal-pick="${n}"]`);
+    if (next && !next.disabled) next.focus(); else focusCal();
+  });
+}
+
+// One "when" box: a day for monthly entries, day and month for yearly and quarterly, a full date for one-time
 function updateDueField() {
   const frequency = $('e-frequency').value;
   const once = frequency === 'One time';
-  $('e-due-wrap').hidden = frequency === 'Monthly';
-  $('e-due').hidden = once;
-  $('e-due-date').hidden = !once;
-  $('e-due-label').textContent = once ? 'Month' : frequency === 'Quarterly' ? 'First due month' : 'Due month';
+  $('e-when').dataset.cal = once ? 'once' : frequency === 'Monthly' ? 'day' : 'daymonth';
+  $('e-when-label').textContent = once ? 'Date' : frequency === 'Monthly' ? 'Day of the month' : frequency === 'Quarterly' ? 'First due date' : 'Due date';
+  $('e-when-opt').hidden = once;
   $('e-due-hint').textContent = once
-    ? 'The month you expect to pay it. It shows in Coming up for that month only, and is not part of the monthly totals.'
-    : frequency === 'Quarterly'
-      ? 'The month of the first payment in the year. It then repeats every 3 months.'
-      : 'The month this is paid each year.';
+    ? 'When you expect to pay it. It shows in Coming up for that month only, and is not part of the monthly totals.'
+    : frequency === 'Monthly' ? 'The day it is paid. Shows what is coming up and when.'
+      : frequency === 'Quarterly'
+        ? 'The first payment in the year. It then repeats every 3 months.'
+        : 'When this is paid each year.';
+  syncDateButtons();
   updateSubFields();
 }
 
@@ -5205,7 +5533,7 @@ function handleEntrySubmit(event) {
   const amount = Number($('e-amount').value);
   if (!item) { $('entry-error').textContent = 'Enter the item name.'; return; }
   if ($('e-amount').value === '' || !Number.isFinite(amount) || amount < 0) { $('entry-error').textContent = 'Enter an amount of 0 or more.'; return; }
-  if ($('e-frequency').value === 'One time' && !$('e-due-date').value) { $('entry-error').textContent = 'Choose the month you expect to pay it.'; return; }
+  if ($('e-frequency').value === 'One time' && !$('e-due-date').value) { $('entry-error').textContent = 'Choose when you expect to pay it.'; return; }
   const dayRaw = $('e-day').value;
   const day = Number(dayRaw);
   if (dayRaw !== '' && !(Number.isInteger(day) && day >= 1 && day <= 31)) { $('entry-error').textContent = 'Enter a day from 1 to 31, or leave it empty.'; return; }
@@ -5838,7 +6166,7 @@ const actions = {
     const win = window.open('./?mini', 'budget-mini', `popup=yes,width=380,height=${getPopupStyle() === 'cat' ? 430 : 370}`);
     if (!win) toast('Allow pop-ups for this site to open the mini window.', true);
   },
-  'edit-day'(id) { S.editDay = id; render(); const first = $('edit-date'); if (first) first.focus(); },
+  'edit-day'(id) { S.editDay = id; render(); const first = document.querySelector('[data-cal-for="edit-date"]'); if (first) first.focus(); },
   'cancel-edit-day'() {
     const id = S.editDay;
     S.editDay = null;
@@ -5869,6 +6197,19 @@ const actions = {
     setMoon({ types: moon().types.filter(t => t.id !== id), log: moon().log.filter(day => day.type !== id) });
     render();
     changed();
+  },
+  'inbox-tick'(id) {
+    const wasCleared = inboxCleared().has(id);
+    const at = [...document.querySelectorAll('.inbox-row .tick')].findIndex(b => b.dataset.id === id);
+    setInboxCleared([id], !wasCleared);
+    // The row moves away, so put focus on the one that took its place
+    const ticks = document.querySelectorAll('.inbox-row .tick');
+    if (ticks.length) ticks[Math.min(at, ticks.length - 1)].focus();
+  },
+  'inbox-clear-all'() {
+    const cleared = inboxCleared();
+    setInboxCleared(inboxItems().map(inboxId).filter(id => !cleared.has(id)), true);
+    toast('Inbox cleared.');
   },
   'tick-sent'(id) { toggleDone(monthKey(new Date()), 'sent', id); },
   'sub-info'(id) {
@@ -6206,6 +6547,7 @@ function start() {
   $('confirm-ok').addEventListener('click', () => $('dlg-confirm').close('ok'));
   setupFullPageDialogs();
   setupSwipes();
+  setupCal();
   setupRowDrag();
   document.querySelectorAll('[data-close]').forEach(button => {
     button.addEventListener('click', () => button.closest('dialog').close());
@@ -6231,6 +6573,11 @@ function start() {
     else refreshFromGitHub();
   });
   setInterval(() => {
+    // Left open past midnight: tomorrow is a new day, so refresh the Inbox and its count
+    if (S.key && S.data && S.inboxDay && S.inboxDay !== dateKey(new Date())) {
+      updateInboxCount();
+      if (S.page === 'inbox') redrawIfIdle();
+    }
     if (S.key && isPending() && !saveTimer && !S.syncing && navigator.onLine) syncNow(true);
   }, RETRY_MS);
   $('footer').addEventListener('click', event => {
