@@ -274,3 +274,9 @@ A fresh start: this is the first published version. It includes:
 - New check under it for the month two ahead: how much of what that month needs is already earned in money paid that month, how much is short, and about how many reads of the daily-target type would cover it. Money paid next month is not counted, so the month two ahead is never over-reported.
 - Shown on Home and on the Moonlights page.
 - Today's target no longer shows "of ₹0" once the goal is reached.
+
+## 2.30.0
+
+- Monthly goal now counts only the target-reads type (the work you control) by default. Other work shows beside it as "+ ₹X other work" and still counts in income and budgets. "The goal counts" in the goal settings switches back to all work.
+- Today's target and the small windows count the same type as the goal.
+- Suggested goal: the smallest goal that covers the budget of the month this work is paid in, after money other work already brings in that month, with a Use button.

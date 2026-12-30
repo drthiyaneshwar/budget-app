@@ -1506,6 +1506,10 @@ body:not([data-page="settings"]) .foot { display: none; }
 .bc-track span { display: block; height: 100%; border-radius: inherit; background: var(--pay-far); transition: width .8s cubic-bezier(.2, .8, .2, 1); }
 .budget-check.bad .bc-track span { background: var(--bad); }
 .mh-budget { padding: 0 16px 12px; }
+.mh-other { font-size: .74rem; color: var(--muted); }
+.pay-split .pay-other { color: var(--muted); }
+.goal-suggest { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; padding: 8px 10px; border-radius: 10px; background: var(--card-raised); font-size: .8rem; font-weight: 400; }
+.goal-suggest .btn { flex: none; }
 .mh-budget .budget-check { margin-top: 0; }
 .bc-note { font-size: .72rem; color: var(--text); opacity: .85; }
 .budget-check.bad .bc-note { color: #A3302B; opacity: 1; font-weight: 600; }
@@ -1851,7 +1855,7 @@ body:not([data-page="settings"]) .foot { display: none; }
 <script>
 'use strict';
 
-const APP_VERSION = '2.29.0';
+const APP_VERSION = '2.30.0';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -3175,7 +3179,14 @@ function moonStats(m, today) {
   const nowKey = monthKey(today);
   const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
   const month = byMonth.get(nowKey) || { reads: 0, net: 0 };
+  // The goal and daily target count only the daily-target type (the work you control), unless set to count all work
+  const goalAll = (m.goals || {}).goalCounts === 'all' || !readType;
+  const inGoal = day => goalAll || day.type === readType.id;
+  const goalMonthNet = m.log.reduce((t, day) => t + (day.date.startsWith(nowKey) && inGoal(day) ? netOf(day) : 0), 0);
+  const goalTodayNet = m.log.reduce((t, day) => t + (!day.whole && day.date === todayKey && inGoal(day) ? netOf(day) : 0), 0);
   return {
+    goalAll, goalMonthNet, goalTodayNet, goalPriorNet: goalMonthNet - goalTodayNet,
+    otherMonthNet: month.net - goalMonthNet,
     todayReads: readsOn(todayKey),
     todayNet: (byDate.get(todayKey) || {}).net || 0,
     streak, bestStreak, newBest,
@@ -3209,7 +3220,7 @@ function moonPlan(m, today) {
   const dayNo = today.getDate();
   // Daily target: what is still needed this month (before today's work) shared over the days left, today included
   const daysFromToday = s.daysInMonth - dayNo + 1;
-  const target = goal ? Math.max(0, (goal - s.priorNet) / daysFromToday) : 0;
+  const target = goal ? Math.max(0, (goal - s.goalPriorNet) / daysFromToday) : 0;
   // Target reads are counted in one fixed-rate work type: the one chosen below, else the one with the most reads.
   // Reads per rupee comes from its pay per read after TDS; with no fixed-rate type, from the mix of work logged.
   const fixedTypes = m.types.filter(t => t.fixed && Number(t.rate) > 0);
@@ -3218,12 +3229,12 @@ function moonPlan(m, today) {
   const readsFor = amount => Math.max(0, Math.ceil(amount * (perRead ? 1 / perRead : s.readsPerRupee)));
   const targetReads = target && (perRead || s.readsPerRupee) ? readsFor(target) : 0;
   // Monthly goal and pace
-  const goalPart = goal ? Math.min(1, s.monthNet / goal) : 0;
+  const goalPart = goal ? Math.min(1, s.goalMonthNet / goal) : 0;
   const daysLeft = s.daysInMonth - dayNo + (s.todayReads ? 0 : 1);
   const goalNote = !goal ? 'Set a monthly goal below'
-    : s.monthNet >= goal ? 'Goal reached this month. Well done!'
-    : daysLeft > 0 ? `${inr(goal - s.monthNet)} to go · ${daysLeft === 1 ? '1 day' : `${daysLeft} days`} left${s.todayReads && daysLeft > 1 ? ` · ${inr((goal - s.monthNet) / daysLeft)} a day` : ''}`
-    : `${inr(goal - s.monthNet)} short of the goal`;
+    : s.goalMonthNet >= goal ? 'Goal reached this month. Well done!'
+    : daysLeft > 0 ? `${inr(goal - s.goalMonthNet)} to go · ${daysLeft === 1 ? '1 day' : `${daysLeft} days`} left${s.todayReads && daysLeft > 1 ? ` · ${inr((goal - s.goalMonthNet) / daysLeft)} a day` : ''}`
+    : `${inr(goal - s.goalMonthNet)} short of the goal`;
   // Month-end forecast: the daily-target type (the regular daily work) is projected at this month's pace;
   // other work (not regular enough to project) counts only as already earned
   const nowKey = monthKey(today);
@@ -3234,7 +3245,8 @@ function moonPlan(m, today) {
 
   const monthName = new Intl.DateTimeFormat('en-IN', { month: 'long' }).format(today);
   const monthEnd = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' }).format(new Date(today.getFullYear(), today.getMonth(), s.daysInMonth));
-  return { s, goals, goal, dayNo, target, fixedTypes, readType, perRead, readsFor, targetReads, goalPart, daysLeft, goalNote, forecast, forecastByPay, monthName, monthEnd };
+  const suggest = suggestedGoal(m, readType, today);
+  return { s, goals, goal, dayNo, target, fixedTypes, readType, perRead, readsFor, targetReads, goalPart, daysLeft, goalNote, forecast, forecastByPay, monthName, monthEnd, suggest };
 }
 
 // Reads are done in sets of 5; 50 sets a day is the ideal
@@ -3257,9 +3269,9 @@ setInterval(() => {
 /* This month's Moonlights by the month the money arrives, and whether the month two ahead is covered.
    Money paid next month is often spent by then, so only money paid in the month two ahead counts for it. */
 const PAY_COLORS = ['var(--pay-far)', 'var(--pay-near)', 'var(--pay-later)'];
-function payMonthParts(s) {
+function payMonthParts(s, goalOnly = false) {
   const byKey = new Map();
-  for (const x of s.netByPay) byKey.set(x.key, (byKey.get(x.key) || 0) + x.net);
+  for (const x of s.netByPay) if (!goalOnly || s.goalAll || x.kind === 'main') byKey.set(x.key, (byKey.get(x.key) || 0) + x.net);
   // Furthest month first: that money is the one that must last
   return [...byKey].filter(([, net]) => net > 0).sort((a, b) => b[0].localeCompare(a[0]))
     .map(([key, net], i) => ({ key, net, color: PAY_COLORS[i] || 'var(--muted)', label: new Intl.DateTimeFormat('en-IN', { month: 'short' }).format(new Date(key + '-01T00:00:00')) }));
@@ -3271,6 +3283,26 @@ function payFillStyle(parts) {
   const stops = parts.map(x => { const from = at; at += x.net / total * 100; return `${x.color} ${from.toFixed(1)}% ${at.toFixed(1)}%`; });
   return `--pay-split: linear-gradient(90deg, ${stops.join(', ')});`;
 }
+// What a month's budget needs from Moonlights: its bills and transfers plus the buffer, less the salary
+function budgetNeedFor(key) {
+  const s = summarize(S.data);
+  const month = upcomingMonths(14).find(x => x.key === key);
+  if (!month) return null;
+  const transfer = s.accounts.reduce((t, row) => t + row.entries.reduce((u, e) => u + monthAmountIn(e, month), 0), 0);
+  return { month, needed: Math.max(0, transfer + s.buffer - s.income) };
+}
+// The smallest goal for the daily-target type that covers the month its work this month is paid in,
+// after the money other work already brings in that month
+function suggestedGoal(m, readType, today) {
+  if (!readType || !S.data) return null;
+  const payKey = addMonths(monthKey(today), Number(readType.delay) || 0);
+  const need = budgetNeedFor(payKey);
+  if (!need) return null;
+  const nowKey = monthKey(today);
+  const other = m.log.reduce((t, day) => t + (payMonth(day) === payKey && !(day.type === readType.id && day.date.startsWith(nowKey)) ? netOf(day) : 0), 0);
+  return { key: payKey, label: need.month.label.split(' ')[0], amount: Math.max(0, Math.ceil((need.needed - other) / 100) * 100), needed: need.needed, other };
+}
+
 function aheadBudget() {
   const s = summarize(S.data);
   const ahead = upcomingMonths(3)[2];
@@ -3279,11 +3311,12 @@ function aheadBudget() {
   const needed = Math.max(0, transfer + s.buffer - s.income);
   return { ahead, paid, needed, short: Math.max(0, needed - paid), monthShort: new Intl.DateTimeFormat('en-IN', { month: 'short' }).format(new Date(ahead.key + '-01T00:00:00')), monthLong: ahead.label.split(' ')[0] };
 }
-function payLegendHtml(s) {
-  const parts = payMonthParts(s);
-  return parts.length ? `<div class="pay-split">${parts.map(x => `<span><i style="background:${x.color}"></i>Paid in ${esc(x.label)} <strong>${inr(x.net)}</strong></span>`).join('')}</div>` : '';
+function payLegendHtml(s, goalOnly = false, other = 0) {
+  const parts = payMonthParts(s, goalOnly);
+  const extra = other >= 1 ? `<span class="pay-other" title="Other work this month: counted in income and budgets, not in the goal">+ ${inr(other)} other work</span>` : '';
+  return parts.length || extra ? `<div class="pay-split">${parts.map(x => `<span><i style="background:${x.color}"></i>Paid in ${esc(x.label)} <strong>${inr(x.net)}</strong></span>`).join('')}${extra}</div>` : '';
 }
-function payMonthsHtml(m, s, readType) { return payLegendHtml(s) + budgetCheckHtml(readType); }
+function payMonthsHtml(m, s, readType) { return payLegendHtml(s, true) + budgetCheckHtml(readType); }
 function budgetCheckHtml(readType, short = false) {
   const b = aheadBudget();
   if (!b.needed && !b.paid) return '';
@@ -3303,9 +3336,9 @@ function moonHomeHtml() {
   const m = moon();
   if (!m.types.length) return '';
   const { s, goal, target, readType, perRead, targetReads, readsFor, goalPart, daysLeft, forecast, forecastByPay, monthEnd } = moonPlan(m, workDate());
-  const todayPart = goal ? (target ? Math.min(1, s.todayNet / target) : 1) : 0;
+  const todayPart = goal ? (target ? Math.min(1, s.goalTodayNet / target) : 1) : 0;
   // Bars and figures move from where they were (or from zero when Home opens) to where they are now
-  const now = { todayPart, goalPart, todayNet: s.todayNet, monthNet: s.monthNet, forecast };
+  const now = { todayPart, goalPart, todayNet: s.goalTodayNet, monthNet: s.goalMonthNet, forecast };
   // Reads on Home are only those of the daily-target work type (money still counts every type).
   // Its reads by day give today's reads, the sets of 5, the best day this month and the streak.
   const todayKey = dateKey(workDate());
@@ -3325,17 +3358,17 @@ function moonHomeHtml() {
   S.mhPrev = now;
   const num = key => `<span class="mh-num" data-from="${roundUp(from[key])}" data-to="${roundUp(now[key])}">${inr(from[key])}</span>`;
   // Bars with slowly moving stripes; the goal bar also has dots at a third and two thirds that light up once passed
-  const split = payFillStyle(payMonthParts(s));
+  const split = payFillStyle(payMonthParts(s, true));
   const bar = (key, done, marks) => `<div class="mh-track"><span class="mh-fill${done ? ' done' : ''}${marks && split ? ' split' : ''}" style="${marks ? split : ''}"width:${(from[key] * 100).toFixed(1)}%" data-w="${(now[key] * 100).toFixed(1)}"></span>${
     marks ? [1 / 3, 2 / 3].map((at, i) => `<i class="mh-mark${now[key] >= at ? ' hit' : ''}${now[key] >= at && from[key] < at ? ' pop' : ''}" style="left:${(at * 100).toFixed(1)}%;--d:${(.7 + i * .25).toFixed(2)}s"></i>`).join('') : ''}</div>`;
-  const reached = goal && s.todayNet >= target;
+  const reached = goal && s.goalTodayNet >= target;
   // The note under today's target takes turns between a few short nudges
   // The line under today's target is only about the daily-target type's reads: done today and still to go
   const name = readType ? `${readType.name} ` : '';
   const tips = !goal ? ['Set a monthly goal in Moonlights']
     : reached ? [`Today's target reached ✓ · ${setReads.toLocaleString('en-IN')} ${name}reads today`]
-    : targetReads ? [`${setReads.toLocaleString('en-IN')} ${name}reads done today`, `${readsFor(target - s.todayNet).toLocaleString('en-IN')} more ${name}reads to reach today's target`]
-    : [`${inr(target - s.todayNet)} to go today`];
+    : targetReads ? [`${setReads.toLocaleString('en-IN')} ${name}reads done today`, `${readsFor(target - s.goalTodayNet).toLocaleString('en-IN')} more ${name}reads to reach today's target`]
+    : [`${inr(target - s.goalTodayNet)} to go today`];
   return `<section class="card moon-home" aria-label="Moonlights">
     <div class="mh-grid">
       <div class="mh-cell">
@@ -3347,11 +3380,11 @@ function moonHomeHtml() {
         <div class="mh-note mh-ticker" aria-live="off">${tips.map((tip, i) => `<span${i ? '' : ' class="on"'}>${esc(tip)}</span>`).join('')}</div>
       </div>
       <div class="mh-cell">
-        <div class="mh-label mh-label-row"><span>Monthly goal</span><button type="button" class="btn link mh-open" data-action="open-moonlights">Moonlights ›</button></div>
+        <div class="mh-label mh-label-row"><span>Monthly goal${!s.goalAll && readType ? ` · ${esc(readType.name)}` : ''}</span><button type="button" class="btn link mh-open" data-action="open-moonlights">Moonlights ›</button></div>
         <div class="mh-value">${num('monthNet')}${goal ? ` <span class="muted">of ${inr(goal)}</span>` : ''}</div>
-        ${goal ? bar('goalPart', s.monthNet >= goal, true) : ''}
-        <div class="mh-note">${!goal ? 'Earned this month' : s.monthNet >= goal ? 'Goal reached ✓' : `${inr(goal - s.monthNet)} to go · ${daysLeft === 1 ? '1 day' : `${daysLeft} days`} left`}</div>
-        ${payLegendHtml(s)}
+        ${goal ? bar('goalPart', s.goalMonthNet >= goal, true) : ''}
+        <div class="mh-note">${!goal ? 'Earned this month' : s.goalMonthNet >= goal ? 'Goal reached ✓' : `${inr(goal - s.goalMonthNet)} to go · ${daysLeft === 1 ? '1 day' : `${daysLeft} days`} left`}</div>
+        ${payLegendHtml(s, true, !s.goalAll ? s.otherMonthNet : 0)}
       </div>
       <div class="mh-cell">
         <div class="mh-label mh-label-row"><span>Month-end forecast</span></div>
@@ -3516,7 +3549,7 @@ function speedLineHtml() {
   const { s, goal, target, readType, readsFor, targetReads } = moonPlan(m, workDate());
   const speed = readSpeed(m, readType);
   if (!speed) return '⚡ Speed shows after a few adds';
-  const left = goal && s.todayNet < target && targetReads ? readsFor(target - s.todayNet) : 0;
+  const left = goal && s.goalTodayNet < target && targetReads ? readsFor(target - s.goalTodayNet) : 0;
   return `⚡ <strong>${Math.round(speed.perHour).toLocaleString('en-IN')} reads/hr</strong>${left && !speed.stale ? ` · target in about ${hoursText(left / speed.perHour)}` : ''}`;
 }
 // Refresh just the speed line in the floating and mini windows every minute; when the Moonlights day
@@ -3548,15 +3581,15 @@ function renderTodayBox(win, root, prevKey) {
   const todayKey = dateKey(workDate());
   const targetTypeReads = m.log.reduce((t, day) => t + (day.date === todayKey && !day.whole && (!readType || day.type === readType.id) ? Number(day.reads) || 0 : 0), 0);
   const sets = Math.floor(targetTypeReads / READ_SET);
-  const part = goal ? (target ? Math.min(1, s.todayNet / target) : 1) : 0;
-  const reached = goal && s.todayNet >= target;
+  const part = goal ? (target ? Math.min(1, s.goalTodayNet / target) : 1) : 0;
+  const reached = goal && s.goalTodayNet >= target;
   const prev = S[prevKey] || { part: 0, net: 0, sets };
-  S[prevKey] = { part, net: s.todayNet, sets };
+  S[prevKey] = { part, net: s.goalTodayNet, sets };
   // Short: reads done / reads needed today (done + still to go), and how many are left
-  const toGo = goal && !reached && targetReads ? readsFor(target - s.todayNet) : 0;
+  const toGo = goal && !reached && targetReads ? readsFor(target - s.goalTodayNet) : 0;
   const note = !goal ? 'Set a monthly goal in Moonlights'
     : reached ? `<strong>${targetTypeReads.toLocaleString('en-IN')} reads</strong> · target reached ✓`
-    : targetReads ? `<strong>${targetTypeReads.toLocaleString('en-IN')} / ${(targetTypeReads + toGo).toLocaleString('en-IN')} reads</strong> · ${toGo.toLocaleString('en-IN')} to go` : `${inr(target - s.todayNet)} to go today`;
+    : targetReads ? `<strong>${targetTypeReads.toLocaleString('en-IN')} / ${(targetTypeReads + toGo).toLocaleString('en-IN')} reads</strong> · ${toGo.toLocaleString('en-IN')} to go` : `${inr(target - s.goalTodayNet)} to go today`;
   const speedHtml = speedLineHtml();
   // Daily read steps the user set (kept in the encrypted budget), done one after another: the first step's
   // reads, then the next step's, and so on. Each shows its own progress until done, then disappears.
@@ -3625,12 +3658,12 @@ function renderTodayBox(win, root, prevKey) {
   if (gain && !still && fill && button) win.requestAnimationFrame(() => {
     if (fill.isConnected) coinShow(win, root.querySelector('.pip-card'), button, fill, part, gain, true);
   });
-  if (still || prev.net === s.todayNet) { net.textContent = inr(s.todayNet); return; }
+  if (still || prev.net === s.goalTodayNet) { net.textContent = inr(s.goalTodayNet); return; }
   // Time with the wall clock: the two windows give different frame times
   const startAt = Date.now();
   const step = time => {
     const t = Math.max(0, Math.min(1, (Date.now() - startAt) / 900));
-    net.textContent = inr(prev.net + (s.todayNet - prev.net) * (1 - Math.pow(1 - t, 3)));
+    net.textContent = inr(prev.net + (s.goalTodayNet - prev.net) * (1 - Math.pow(1 - t, 3)));
     if (t < 1) win.requestAnimationFrame(step);
   };
   win.requestAnimationFrame(step);
@@ -3817,19 +3850,19 @@ function addQuickReads(input) {
 }
 
 function moonCardHtml(m, today) {
-  const { s, goal, target, fixedTypes, readType, perRead, readsFor, targetReads, goalPart, goalNote, forecast, forecastByPay, monthName, monthEnd } = moonPlan(m, today);
+  const { s, goal, target, fixedTypes, readType, perRead, readsFor, targetReads, goalPart, goalNote, forecast, forecastByPay, monthName, monthEnd, suggest } = moonPlan(m, today);
   const weekday = key => new Intl.DateTimeFormat('en-IN', { weekday: 'long' }).format(new Date(key + 'T00:00:00'));
   const count = (value, money) => `<span data-count="${money ? roundUp(value) : Math.round(value)}"${money ? ' data-money="1"' : ''}>${money ? inr(value) : Math.round(value).toLocaleString('en-IN')}</span>`;
 
   // Today's ring
   const ringLength = 377;   // 2πr for r = 60
-  const ringPart = target ? Math.min(1, s.todayNet / target) : goal ? 1 : 0;
-  const reached = goal && s.todayNet >= target;
+  const ringPart = target ? Math.min(1, s.goalTodayNet / target) : goal ? 1 : 0;
+  const reached = goal && s.goalTodayNet >= target;
   const todayNote = !goal ? 'Set a monthly goal below to get a daily target'
     : reached ? '<span class="moon-chip good">Today\'s target reached ✓</span>'
-    : `${inr(target - s.todayNet)} to go today${targetReads ? ` · about ${readsText(Math.max(1, readsFor(target - s.todayNet)))}` : ''}`;
+    : `${inr(target - s.goalTodayNet)} to go today${targetReads ? ` · about ${readsText(Math.max(1, readsFor(target - s.goalTodayNet)))}` : ''}`;
 
-  const confetti = goal && s.monthNet >= goal
+  const confetti = goal && s.goalMonthNet >= goal
     ? `<span class="moon-confetti" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="--x:${(i * 7 + 4) % 100}%;--d:${(i % 5) * .12}s;--c:var(${['--seg-expense', '--seg-saving', '--seg-left', '--seg-aside'][i % 4]})"></i>`).join('')}</span>` : '';
 
   const goalsOpen = S.open.has('earn-goals') || !goal;
@@ -3837,9 +3870,9 @@ function moonCardHtml(m, today) {
 
   return `<div class="card moon-card${S.moonAnim ? ' moon-anim' : ''}" id="moon-card">
     <div class="moon-top">
-      <div class="moon-ring" role="img" aria-label="${inr(s.todayNet)} earned today${goal ? ` of a ${inr(target)} daily target` : ''}">
+      <div class="moon-ring" role="img" aria-label="${inr(s.goalTodayNet)} earned today${goal ? ` of a ${inr(target)} daily target` : ''}">
         <svg viewBox="0 0 140 140" aria-hidden="true"><circle class="moon-ring-bg" cx="70" cy="70" r="60"/><circle class="moon-ring-fg${reached ? ' done' : ''}" cx="70" cy="70" r="60" style="stroke-dasharray:${ringLength};stroke-dashoffset:${(ringLength * (1 - ringPart)).toFixed(1)}"/></svg>
-        <div class="moon-ring-text"><b>${count(s.todayNet, true)}</b><span>${goal ? `of ${inr(target)}` : 'earned'} today</span></div>
+        <div class="moon-ring-text"><b>${count(s.goalTodayNet, true)}</b><span>${goal ? `of ${inr(target)}` : 'earned'} today</span></div>
       </div>
       <div class="moon-side">
         <div><span class="muted small">Reads today</span><div class="moon-big">${count(s.todayReads)} <span class="moon-unit">${s.todayReads === 1 ? 'read' : 'reads'}</span></div></div>
@@ -3853,9 +3886,10 @@ function moonCardHtml(m, today) {
       <div><strong>New best day!</strong><div class="small">${readsText(s.newBest.reads)} on ${esc(weekday(s.newBest.date))}, ${s.newBest.reads - s.newBest.old} more than your old record of ${s.newBest.old}.</div></div></div>` : ''}
     <div class="moon-sec moon-goal">
       ${confetti}
-      <div class="moon-sec-head"><span>Monthly goal</span><span class="small"><strong>${count(s.monthNet, true)}</strong>${goal ? ` <span class="muted">of ${inr(goal)}</span>` : ''}</span></div>
-      <div class="moon-track"><span class="moon-fill${goal && s.monthNet >= goal ? ' done' : ''}${payFillStyle(payMonthParts(s)) ? ' split' : ''}" style="${payFillStyle(payMonthParts(s))}width:${(goalPart * 100).toFixed(1)}%"></span>${goal ? '<i style="left:33.3%"></i><i style="left:66.6%"></i>' : ''}</div>
+      <div class="moon-sec-head"><span>Monthly goal${!s.goalAll && readType ? ` <span class="muted small">· ${esc(readType.name)} only</span>` : ''}</span><span class="small"><strong>${count(s.goalMonthNet, true)}</strong>${goal ? ` <span class="muted">of ${inr(goal)}</span>` : ''}</span></div>
+      <div class="moon-track"><span class="moon-fill${goal && s.goalMonthNet >= goal ? ' done' : ''}${payFillStyle(payMonthParts(s, true)) ? ' split' : ''}" style="${payFillStyle(payMonthParts(s, true))}width:${(goalPart * 100).toFixed(1)}%"></span>${goal ? '<i style="left:33.3%"></i><i style="left:66.6%"></i>' : ''}</div>
       <div class="muted small">${goalNote}</div>
+      ${!s.goalAll && s.otherMonthNet >= 1 ? `<div class="muted small mh-other">+ ${inr(s.otherMonthNet)} from other work this month, not in the goal</div>` : ''}
       ${payMonthsHtml(m, s, readType)}
     </div>
     <button class="moon-goals-head" data-action="toggle-group" data-id="earn-goals" aria-expanded="${goalsOpen}" aria-controls="earn-goals">
@@ -3865,8 +3899,12 @@ function moonCardHtml(m, today) {
     ${goalsOpen ? `<div class="moon-goals" id="earn-goals">
       <label>Daily read steps <input data-moon-milestones type="text" inputmode="numeric" placeholder="For example 10, 40, 50" value="${esc(((m.goals || {}).milestones || []).join(', '))}">
         <span class="hint">Reads in each step, in order, separated by commas: 10, 40, 50 means the first 10 reads, then the next 40, then the next 50. The small windows show each step until it is done that day.</span></label>
-      <label>Monthly goal, after TDS (₹) <input data-moon-goal="amount" type="number" inputmode="decimal" min="0" step="any" placeholder="Not set" value="${goal || ''}"></label>
+      <label>Monthly goal, after TDS (₹) <input data-moon-goal="amount" type="number" inputmode="decimal" min="0" step="any" placeholder="Not set" value="${goal || ''}">
+        ${suggest && suggest.amount >= 1 && Math.abs(suggest.amount - goal) >= 100 ? `<span class="goal-suggest"><span>Suggested <strong>${inr(suggest.amount)}</strong>: covers ${esc(suggest.label)}'s budget (${inr(suggest.needed)} needed${suggest.other >= 1 ? `, ${inr(suggest.other)} already coming from other work` : ''})</span><button type="button" class="btn small" data-action="use-goal" data-id="${suggest.amount}">Use</button></span>`
+        : suggest && suggest.amount >= 1 ? `<span class="hint">This goal covers ${esc(suggest.label)}'s budget.</span>` : ''}</label>
       ${fixedTypes.length ? `<label>Count target reads in <select data-moon-goal="readType">${fixedTypes.map(t => `<option value="${esc(t.id)}"${t === readType ? ' selected' : ''}>${esc(t.name)} · ${Number(t.tds) ? `${inr(afterTds(Number(t.rate), t.tds))} a read after ${Number(t.tds)}% TDS` : `${inr(Number(t.rate))} a read`}</option>`).join('')}</select></label>` : ''}
+      ${fixedTypes.length ? `<label>The goal counts <select data-moon-goal="goalCounts"><option value="type"${s.goalAll ? '' : ' selected'}>Only the target-reads type</option><option value="all"${(m.goals || {}).goalCounts === 'all' ? ' selected' : ''}>All work</option></select>
+        <span class="hint">Choose only the type whose reads you control. Other work still counts in your income and in each month's budget.</span></label>` : ''}
       <p class="muted small">The daily target is what is left of the goal shared over the days left this month, so it goes down on good days and up after a missed day.</p>
     </div>` : ''}
   </div>`;
@@ -6574,6 +6612,7 @@ const actions = {
   },
   'add-sub'() { S.newSub = true; openEntryDialog(null, (S.data.sections[0] || {}).id); },
   'open-moonlights'() { go('earnings'); },
+  'use-goal'(id) { const amount = Math.max(0, Number(id) || 0); if (!amount) return; setMoon({ goals: { ...moon().goals, amount } }); changed(); render(); toast(`Monthly goal set to ${inr(amount)}`); },
   'pop-out-today'() { popOutToday(); },
   'open-mini'() {
     const win = window.open('./?mini', 'budget-mini', `popup=yes,width=380,height=${getPopupStyle() === 'cat' ? 430 : 370}`);
@@ -6912,7 +6951,7 @@ function handlePageChange(event) {
     return;
   }
   if (input.dataset.moonGoal) {
-    const value = input.dataset.moonGoal === 'readType' ? input.value : Math.max(0, Number(input.value) || 0);
+    const value = input.dataset.moonGoal === 'readType' ? input.value : input.dataset.moonGoal === 'goalCounts' ? (input.value === 'all' ? 'all' : '') : Math.max(0, Number(input.value) || 0);
     const goals = { ...moon().goals };
     if (value) goals[input.dataset.moonGoal] = value; else delete goals[input.dataset.moonGoal];
     setMoon({ goals });
