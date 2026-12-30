@@ -1818,6 +1818,23 @@ body:not([data-page="settings"]) .foot { display: none; }
 .dm-body .due-toggle-open .chev, .dm-body .due-toggle-month { display: none; }
 .dm-body .due-toggle-open { justify-content: flex-end; }
 .dm-body .due-toggle-open strong::before { content: 'Bills due '; font-weight: 500; font-size: .85rem; color: var(--muted); }
+/* Spends and Investments pages: polish */
+.page-sub strong { color: var(--text); font-weight: 700; }
+.ps-dot { margin: 0 4px; opacity: .6; }
+.h-block-title.sec-title { flex-wrap: nowrap; }
+.h-invest .h-block { box-shadow: inset 3px 0 0 var(--seg-saving, var(--good)); }
+.h-block:hover { border-color: color-mix(in srgb, var(--text) 22%, var(--line)); }
+.list-side > .card { border: 1px solid var(--line); border-radius: 14px; background: var(--card); overflow: hidden; margin: 0; }
+.list-side > .card > .card-head { padding: 14px 16px 12px; border-bottom: 1px solid var(--line); }
+.list-side .rc-grid { padding-top: 12px; }
+.list-side .summary-toggle .chev { transform: rotate(90deg); }
+.list-side .summary-toggle[aria-expanded="true"] .chev { transform: rotate(-90deg); }
+.list-side .sub-list { margin: 0; }
+.list-side .soon-row:last-child { border-bottom: 0; }
+.soon-more { display: block; width: 100%; padding: 10px 16px; border: 0; border-top: 1px solid var(--line); background: none; font: inherit; font-size: .85rem; font-weight: 600; color: var(--accent); text-align: left; cursor: pointer; }
+.soon-more:hover { background: var(--hover); }
+.soon-more:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+@media (min-width: 1000px) { .list-side:not(.two) .sub-list { column-gap: 0; } .list-side:not(.two) .soon-row { padding-left: 16px; padding-right: 16px; } }
 </style>
 </head>
 <body>
@@ -2195,7 +2212,7 @@ body:not([data-page="settings"]) .foot { display: none; }
 <script>
 'use strict';
 
-const APP_VERSION = '2.42.0';
+const APP_VERSION = '2.42.1';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -6210,7 +6227,8 @@ function entriesSoonHtml(invest = false) {
         <span><span class="summary-title">Next 30 days</span><span class="subtotals" style="display:block">${soon.length} payment${soon.length === 1 ? '' : 's'} · ${inr(sum)}</span></span>
         <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
       </button>
-      ${open ? `<ul class="sub-list">${soon.map(x => soonRowHtml(x, true)).join('')}</ul>` : ''}
+      <ul class="sub-list">${(open ? soon : soon.slice(0, 3)).map(x => soonRowHtml(x, true)).join('')}</ul>
+      ${soon.length > 3 ? `<button type="button" class="soon-more" data-action="toggle-group" data-id="${openId}" aria-expanded="${open}">${open ? 'Show less' : `Show all ${soon.length}`}</button>` : ''}
     </div>`;
 }
 
@@ -6256,9 +6274,9 @@ function renderEntries() {
         <span class="h-block-year">${inr(monthly * 12)} a year</span>
       </button>${many ? `<button type="button" class="drag-handle h-drag" aria-label="Drag to move ${esc(section.name)}" title="Drag to reorder"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 6h12M4 10h12M4 14h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>` : ''}</div>`;
   }).join('');
-  const cards = blocks ? `<div class="h-grid drag-list drag-grid" data-kind="headings">${blocks}</div>` : '';
+  const cards = blocks ? `<div class="h-grid drag-list drag-grid${invest ? ' h-invest' : ''}" data-kind="headings">${blocks}</div>` : '';
   $('page').innerHTML = `
-    <div class="page-head"><div><h2>${invest ? 'Investments' : 'Spends'}</h2>${(() => { const ids = new Set(sections.map(x => x.id)); const total = S.data.entries.filter(e => ids.has(e.section) && !isStopped(e)).reduce((t, e) => t + monthlyEquivalent(e), 0); return total >= 1 ? `<div class="page-sub">${inr(total)} a month · ${inr(total * 12)} a year</div>` : ''; })()}</div>${invest ? spendOnlyBtn() : ''}<button class="btn primary head-add" data-action="add-section" aria-label="Add heading" title="Add heading"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="head-add-text">Add heading</span></button></div>
+    <div class="page-head"><div><h2>${invest ? 'Investments' : 'Spends'}</h2>${(() => { const ids = new Set(sections.map(x => x.id)); const total = S.data.entries.filter(e => ids.has(e.section) && !isStopped(e)).reduce((t, e) => t + monthlyEquivalent(e), 0); return total >= 1 ? `<div class="page-sub"><strong>${inr(total)}</strong> a month <span class="ps-dot">·</span> ${inr(total * 12)} a year</div>` : ''; })()}</div>${invest ? spendOnlyBtn() : ''}<button class="btn primary head-add" data-action="add-section" aria-label="Add heading" title="Add heading"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="head-add-text">Add heading</span></button></div>
     ${!S.data.accounts.length ? '<div class="notice">Add an account in Settings, under Accounts, before adding entries.</div>' : ''}
     <label class="search-box"><span class="sr-only">Search entries</span>
       <input id="entry-search" type="search" placeholder="Search ${invest ? 'investments' : 'spends'}" value="${esc(S.search || '')}" autocomplete="off">

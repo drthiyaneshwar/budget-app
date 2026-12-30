@@ -420,3 +420,11 @@ A fresh start: this is the first published version. It includes:
   - The window shows the bills due (tick and exclude still work) and the Money needed box.
   - ‹ › arrows step between months. Close (or Escape) returns you to the bars.
 - Home: the Moonlights card (Today's reads) now sits above Coming up, because you use it every day.
+
+## 2.42.1
+
+- Investments and Spends pages, polished:
+  - the page total shows the monthly amount in bold, with the yearly amount lighter
+  - investment heading tiles have a thin green edge, and the count always stays beside the name, even for long names
+  - Reallocations and Next 30 days sit in matching framed panels
+  - Next 30 days shows the next 3 payments straight away, with "Show all N" and "Show less"
