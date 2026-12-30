@@ -409,3 +409,7 @@ A fresh start: this is the first published version. It includes:
 - Coming up on Home: only the bars show by default, with the hint "Tap a month to see its bills and money needed".
 - Tap a bar to open that month just below, with the bar outlined. Tap another to switch. Tap the same bar (or the month heading) to close it.
 - The fixed next-month row and the "Another month" list are gone. The big card already shows those months, so Home is shorter.
+
+## 2.41.1
+
+- Due soon no longer disappears when nothing is due or every bill is ticked. It becomes a slim green line, "Nothing due in the next N days", and keeps the calendar icon, so the month's payments are always one tap away.
