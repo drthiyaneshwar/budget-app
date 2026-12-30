@@ -361,3 +361,10 @@ A fresh start: this is the first published version. It includes:
   - the Money needed box (its Savings and investments line, and the amount paid out)
   - the account breakdown for the start of a month
 - A changed payment shows the new amount, with the usual amount crossed out underneath.
+
+## 2.37.0
+
+- Big card on Home: a line above the bar shows Income (salary + Moonlights paid that month) on the left and Needed on the right. It says "Needed + buffer" when you keep a buffer. The bar now reads as income against need.
+- The reallocation tag is shorter ("✎ Reallocated −₹X").
+- Fixed: "incl. ₹X one-time" on the big card and on the Transfers total no longer changes when you reallocate investing.
+- Computers: the legend fits on one line, and Home still fits on one screen.

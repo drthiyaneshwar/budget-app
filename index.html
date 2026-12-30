@@ -1695,6 +1695,12 @@ body:not([data-page="settings"]) .foot { display: none; }
   .home-grid .m3-strip { margin-top: 3px; }
   .home-grid .m3 { padding-top: 4px; padding-bottom: 4px; }
 }
+.hf-head { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 5px; font-size: .78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.hf-head strong { color: var(--text); font-weight: 700; font-size: .86rem; margin-left: 3px; }
+@media (min-width: 1100px) {
+  .home-grid .hf-legend { gap: 3px 11px; font-size: .74rem; }
+  .home-grid .hero-si { flex-wrap: wrap; row-gap: 2px; }
+}
 </style>
 </head>
 <body>
@@ -2054,7 +2060,7 @@ body:not([data-page="settings"]) .foot { display: none; }
 <script>
 'use strict';
 
-const APP_VERSION = '2.36.3';
+const APP_VERSION = '2.37.0';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -4496,7 +4502,8 @@ function renderHome() {
   const usualTransfer = s.totalTransfer;
   for (const row of s.accounts) row.total = row.entries.reduce((total, e) => total + monthAmount(e), 0);
   s.totalTransfer = s.accounts.reduce((total, row) => total + row.total, 0);
-  const dueExtra = s.totalTransfer - usualTransfer;
+  // One-time costs only: a reallocation's change to investing is not counted here
+  const dueExtra = s.totalTransfer - (investIn(nowMonth) - baseInvestIn(nowMonth)) - usualTransfer;
   // Needed this month: the transfer plus the part of bills due now that was saved in earlier months
   const need = monthNeed(nowMonth);
   s.left = s.income - s.totalTransfer;
@@ -4645,7 +4652,7 @@ function renderHome() {
     const moonPaid = earningsPaidIn(heroMonth.key);
     const income = salary + moonPaid;
     hero = { label: `Needed in ${heroMonth.label}`, total: transfer + hNeed.fromSaved, fromSalary: transfer, fromSaved: hNeed.fromSaved,
-      income, salary, moonPaid, transfer, usual: usualTransfer, extra: transfer - usualTransfer, left: income - transfer, ahead: true };
+      income, salary, moonPaid, transfer, usual: usualTransfer, extra: transfer - (investIn(heroMonth) - baseInvestIn(heroMonth)) - usualTransfer, left: income - transfer, ahead: true };
   }
   hero.bufferOk = hero.left >= s.buffer;
   hero.invest = investIn(heroMonth);
@@ -4693,6 +4700,7 @@ function renderHome() {
   const split = gapSplit(hero.transfer, hero.invest, s.buffer, hero.income);
   const billsAt = hero.invest >= 1 && heroGap > 0 ? hero.spend + s.buffer : 0;
   const heroFlow = `<div class="hero-flow">
+      <div class="hf-head" title="Expected income in ${esc(heroMonth.label)}: salary plus the Moonlights already earned that are paid then"><span>Income <strong>${inr(hero.salary + hero.moonPaid)}</strong></span><span${s.buffer >= 1 ? ` title="${inr(hero.transfer)} needed + ${inr(s.buffer)} buffer"` : ''}>${s.buffer >= 1 ? 'Needed + buffer' : 'Needed'} <strong>${inr(heroNeed)}</strong></span></div>
       <div class="hf-bar" role="img" aria-label="Salary ${inr(hero.salary)}, Moonlights ${inr(hero.moonPaid)}, needed ${inr(heroNeed)}${heroGap > 0 ? `, short ${inr(heroGap)}` : `, spare ${inr(-heroGap)}`}">
         <span class="hf-salary" style="width:${pct(hero.salary)}"></span><span class="hf-moon" style="width:${pct(hero.moonPaid)}"></span>${heroGap > 0 ? `<span class="hf-short" style="width:${pct(heroGap)}"></span>` : `<i class="hf-need" style="left:${pct(heroNeed)}"></i>`}${billsAt ? `<i class="hf-bills" style="left:${pct(billsAt)}" title="Bills${s.buffer >= 1 ? ' and buffer' : ''} end here: ${inr(billsAt)}"></i>` : ''}
       </div>
@@ -4724,7 +4732,7 @@ function renderHome() {
       ${(() => {
         const main = hero.invest >= 1 || reallocFor(heroMonth.key).length ? [`Spend <strong>${inr(hero.spend + hero.fromSaved)}</strong>`, `Invest <strong>${inr(hero.invest)}</strong>`] : [];
         const rDiff = reallocFor(heroMonth.key).length ? hero.invest - baseInvestIn(heroMonth) : 0;
-        if (Math.abs(rDiff) >= 1) main.push(`<button type="button" class="hero-rtag" data-action="go-page" data-id="invest" title="Investing for ${esc(heroMonth.label)} was reallocated. Open Investments to edit it">✎ Invest changed ${rDiff < 0 ? '−' : '+'}${inr(Math.abs(rDiff))}</button>`);
+        if (Math.abs(rDiff) >= 1) main.push(`<button type="button" class="hero-rtag" data-action="go-page" data-id="invest" title="Investing for ${esc(heroMonth.label)} was reallocated. Open Investments to edit it">✎ Reallocated ${rDiff < 0 ? '−' : '+'}${inr(Math.abs(rDiff))}</button>`);
         const more = [];
         if (hero.extra >= 1) more.push(`<span title="Usual month ${inr(hero.usual)}">incl. ${inr(hero.extra)} one-time</span>`);
         if (hero.fromSaved >= 1) more.push(`<span title="${inr(hero.fromSalary)} from salary, ${inr(hero.fromSaved)} from money saved earlier for bills due then">${inr(hero.fromSaved)} from savings</span>`);
