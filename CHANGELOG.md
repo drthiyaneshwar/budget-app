@@ -297,3 +297,11 @@ A fresh start: this is the first published version. It includes:
 - Home big card, simpler: the result sits top right (red "−₹X short · ≈N reads" or green "₹X spare"). One bar shows salary and Moonlights against what is needed, with a striped red part for the gap. The pill, the sentence and the Income / Left rows are gone.
 - Moonlights on Home: shorter labels ("Today", "Month" with the counted types as a small tag), "₹X / ₹Y", "N reads to go". Pop out and Mini window are now small icons beside "Today".
 - Fixed a stray quote in the goal bar's style.
+
+## 2.33.0
+
+- Home big card: three months at a glance under the bar, from the month two ahead. Green ✓ means covered, red −₹X means short, and a plain ₹X is what a later month still needs from work not started yet.
+- Subscriptions marked "Lowest" more than six months ago show an amber "Check price" tag, and appear in the Inbox under "Check prices again" with "Still lowest" and Edit.
+- Due soon: tick a payment to clear it. It clears in the Inbox too and can be brought back there.
+- Due soon cards sit in an even grid on computers.
+- Contrast fixes: "next N days" on Due soon, and empty rows in the subscription states list.

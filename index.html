@@ -804,8 +804,11 @@ input[readonly] { background: var(--card-raised); }
   .due-soon { margin-bottom: 12px; }
   .due-soon .card-head { padding: 7px 16px; border-bottom: 0; }
   .due-soon .card-head h3 { font-size: .95rem; }
-  .due-soon .sub-list { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 12px 10px; background: var(--warn-bg); }
-  .due-soon .sub-row { flex: 0 1 auto; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--card); padding: 6px 12px; gap: 14px; }
+  .due-soon .sub-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 8px; padding: 0 12px 10px; background: var(--warn-bg); }
+  .due-soon .sub-row { min-width: 0; }
+  .due-soon .sub-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .due-soon .tick { width: 24px; height: 24px; flex: none; }
+  .due-soon .sub-row { flex: 0 1 auto; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--card); padding: 6px 12px; gap: 10px; }
   .due-soon .sub-row:last-child { border-bottom: 1px solid var(--line); }
   .due-soon .sub-name { font-size: .9rem; }
   .due-soon .sub-meta { font-size: .78rem; }
@@ -1172,7 +1175,9 @@ dialog { padding: 24px; border-radius: var(--radius); }
 .state-list .sl-amt { text-align: right; white-space: nowrap; color: var(--muted); font-size: .78rem; font-variant-numeric: tabular-nums; }
 .state-list .sl-amt strong { color: var(--text); font-size: .95rem; }
 .state-list .sl-off .sl-amt strong { color: var(--good); }
-.state-list .sl-none { opacity: .55; }
+.state-list .sl-none { opacity: 1; }
+.state-list .sl-none .sl-label strong, .state-list .sl-none .sl-label span { color: var(--muted); font-weight: 500; }
+.state-list .sl-none .sg-dot { opacity: .45; }
 
 /* Drag handle (≡) to reorder rows */
 .drag-cell { width: 1%; padding-left: 0 !important; text-align: right; }
@@ -1554,6 +1559,24 @@ body:not([data-page="settings"]) .foot { display: none; }
 .mh-icon:hover { background: var(--line); color: var(--text); }
 .mh-icon svg { width: 15px; height: 15px; }
 .mh-of { font-size: .85rem; font-weight: 500; color: var(--muted); }
+
+/* Three months at a glance under the big card's bar */
+.m3-strip { display: flex; gap: 6px; list-style: none; margin: 12px 0 0; padding: 0; }
+.m3 { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 1px; padding: 6px 10px; border-radius: 9px; background: var(--card); border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.m3-name { font-size: .68rem; font-weight: 650; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.m3-val { font-size: .85rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.m3.good .m3-val { color: var(--good); }
+.m3.bad { border-color: color-mix(in srgb, var(--bad) 35%, var(--line)); }
+.m3.bad .m3-val, .m3.bad .m3-val .cur { color: var(--bad); }
+.m3.todo .m3-val { color: var(--text); }
+/* Subscriptions marked lowest long ago */
+.due-soon .card-head .subtotals { color: #6B4A1E; }
+:root[data-theme="dark"] .due-soon .card-head .subtotals { color: var(--muted); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .due-soon .card-head .subtotals { color: var(--muted); } }
+.best-tag.stale { background: color-mix(in srgb, #C77700 16%, transparent); color: #8A5200; }
+:root[data-theme="dark"] .best-tag.stale { color: #F0B35A; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .best-tag.stale { color: #F0B35A; } }
+.price-acts { display: inline-flex; gap: 6px; flex: none; }
 </style>
 </head>
 <body>
@@ -1894,7 +1917,7 @@ body:not([data-page="settings"]) .foot { display: none; }
 <script>
 'use strict';
 
-const APP_VERSION = '2.32.0';
+const APP_VERSION = '2.33.0';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -4493,11 +4516,27 @@ function renderHome() {
   const heroStatus = heroGap > 0
     ? `<div class="hero-status bad" title="Short${bufferNote}"><span class="hs-amount">−${money(heroGap)}</span><span class="hs-sub">short${heroReads ? ` · ≈${heroReads.toLocaleString('en-IN')} reads` : ''}</span></div>`
     : `<div class="hero-status good" title="Spare after transfers${bufferNote}"><span class="hs-amount">${money(-heroGap)}</span><span class="hs-sub">✓ spare</span></div>`;
+  // The next three months that this and the coming months' Moonlights pay for, at a glance
+  const goalType = (() => { try { return moon().types.length ? targetReadType(moon()) : null; } catch { return null; } })();
+  const workDelay = goalType ? Number(goalType.delay) || 0 : 2;
+  const nowKey3 = upcomingMonths(1)[0].key;
+  const strip = upcomingMonths(5).slice(2).map(month => {
+    const transfer = s.accounts.reduce((total, row) => total + row.entries.reduce((t, e) => t + monthAmountIn(e, month), 0), 0);
+    const gap = transfer + s.buffer - salary - earningsPaidIn(month.key);
+    // Work for that month not started yet: what it still needs, not a shortfall
+    const later = addMonths(month.key, -workDelay) > nowKey3;
+    const name = month.label.split(' ')[0].slice(0, 3);
+    const state = gap <= 0 ? 'good' : later ? 'todo' : 'bad';
+    const text = gap <= 0 ? '✓' : later ? inr(gap) : `−${inr(gap)}`;
+    const tip = gap <= 0 ? `${month.label}: covered, ${inr(-gap)} spare` : later ? `${month.label}: needs ${inr(gap)} from Moonlights paid then (that work has not started yet)` : `${month.label}: short ${inr(gap)}`;
+    return `<li class="m3 ${state}" title="${esc(tip)}"><span class="m3-name">${esc(name)}</span><span class="m3-val">${text}</span></li>`;
+  }).join('');
   const heroFlow = `<div class="hero-flow">
       <div class="hf-bar" role="img" aria-label="Salary ${inr(hero.salary)}, Moonlights ${inr(hero.moonPaid)}, needed ${inr(heroNeed)}${heroGap > 0 ? `, short ${inr(heroGap)}` : `, spare ${inr(-heroGap)}`}">
         <span class="hf-salary" style="width:${pct(hero.salary)}"></span><span class="hf-moon" style="width:${pct(hero.moonPaid)}"></span>${heroGap > 0 ? `<span class="hf-short" style="width:${pct(heroGap)}"></span>` : `<i class="hf-need" style="left:${pct(heroNeed)}"></i>`}
       </div>
       <div class="hf-legend"><span><i class="hf-salary"></i>Salary <strong>${inr(hero.salary)}</strong></span>${hero.moonPaid >= 1 || hero.ahead ? `<span><i class="hf-moon"></i>Moonlights <strong>${inr(hero.moonPaid)}</strong></span>` : ''}${heroGap > 0 ? `<span><i class="hf-short"></i>Short <strong>${inr(heroGap)}</strong></span>` : ''}</div>
+      <ul class="m3-strip" aria-label="Next three months">${strip}</ul>
     </div>`;
   const heroSwitch = `<div class="hero-switch" role="group" aria-label="Month shown">
       <button type="button" class="${showAhead ? '' : 'on'}" data-action="hero-month" data-id="now" aria-pressed="${!showAhead}">${esc(months3[0].label.split(' ')[0])}</button>
@@ -4557,7 +4596,9 @@ function dueSoon() {
 }
 
 function dueSoonHtml() {
-  const list = dueSoon();
+  // A payment ticked here is cleared, the same as in the Inbox (bring it back there)
+  const cleared = inboxCleared();
+  const list = dueSoon().filter(x => !cleared.has(inboxId(x)));
   if (!list.length) return '';
   const today = startOfDay(new Date());
   const accountName = id => (S.data.accounts.find(a => a.id === id) || {}).name || '';
@@ -4566,7 +4607,7 @@ function dueSoonHtml() {
       <ul class="sub-list">${list.map(({ e, date, trial }) => {
         const d = Math.round((date - today) / 86400000);
         const when = d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : `In ${d} days, ${fmtDay(date)}`;
-        return `<li class="sub-row"><span class="sub-main"><span class="sub-name">${esc(e.item)}${trial ? '<span class="trial-tag">Free trial ends</span>' : ''}</span>
+        return `<li class="sub-row"><button type="button" class="tick" data-action="due-clear" data-id="${esc(inboxId({ e, date, trial }))}" aria-pressed="false" aria-label="Clear: ${esc(e.item)}" title="Clear">${TICK}</button><span class="sub-main"><span class="sub-name">${esc(e.item)}${trial ? '<span class="trial-tag">Free trial ends</span>' : ''}</span>
           <span class="sub-meta" style="display:block">${when}${trial ? ' · cancel before then if you do not want it' : isManual(e) ? ' · no auto-debit, pay it yourself' : ` · keep it ready in ${esc(accountName(e.account))}`}</span></span>
           ${trial ? '' : `<span class="sub-amt"><strong>${inr(Number(e.amount) || 0)}</strong></span>`}</li>`;
       }).join('')}</ul>
@@ -4581,9 +4622,10 @@ async function notifyDueSoon() {
   const todayKey = dateKey(new Date());
   for (const k of Object.keys(sent)) if (sent[k] < todayKey) delete sent[k];
   const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null;
+  const cleared = inboxCleared();
   for (const { e, date, trial } of dueSoon()) {
     const key = `${e.id}|${dateKey(date)}|${trial ? 't' : 'p'}`;
-    if (sent[key]) continue;
+    if (sent[key] || cleared.has(key)) continue;
     const d = Math.round((date - startOfDay(new Date())) / 86400000);
     const when = d === 0 ? 'today' : d === 1 ? 'tomorrow' : `on ${fmtDay(date)}`;
     const title = trial ? `Free trial ends ${when}` : `${e.item}: ${inr(Number(e.amount) || 0)} due ${when}`;
@@ -5056,6 +5098,14 @@ const dayIn = (year, month0, day) => new Date(year, month0, Math.min(day, new Da
 // Yearly cost of an entry, and whether it is part of the regular totals
 const yearlyCost = e => monthlyEquivalent(e) * 12;
 const isSub = e => Boolean(e.sub) && !isOnce(e);
+// A subscription marked lowest price more than six months ago is due a fresh price check
+const PRICE_CHECK_DAYS = 182;
+const priceStale = e => Boolean(e.bestPrice && e.bestPriceDate && counts(e) && isSub(e))
+  && (startOfDay(new Date()) - new Date(e.bestPriceDate + 'T00:00:00')) / 86400000 > PRICE_CHECK_DAYS;
+const staleSubs = () => inEntriesOrder(S.data.entries.filter(priceStale));
+const bestTag = e => !e.bestPrice ? ''
+  : priceStale(e) ? `<span class="best-tag stale" title="Marked lowest on ${esc(fmtDay(new Date(e.bestPriceDate + 'T00:00:00')))}. Prices change, check again">Check price</span>`
+  : '<span class="best-tag" title="Lowest price, after comparing">✓ Lowest</span>';
 
 // Every payment in the next `days` days, soonest first. A dated payment has an exact day;
 // a yearly or quarterly bill with no day shows for its month. Free trials ending are included.
@@ -5136,7 +5186,7 @@ function setInboxCleared(ids, cleared) {
 
 function updateInboxCount() {
   const cleared = inboxCleared();
-  const n = inboxItems().filter(x => !cleared.has(inboxId(x))).length;
+  const n = inboxItems().filter(x => !cleared.has(inboxId(x))).length + staleSubs().length;
   S.inboxDay = dateKey(new Date());
   const badge = $('inbox-count');
   badge.hidden = !n;
@@ -5185,8 +5235,14 @@ function renderInbox() {
   $('page').innerHTML = `
     <div class="page-head"><div><h2>Inbox</h2><div class="page-sub">Tomorrow's renewals, and yearly ones a week ahead</div></div>${waiting.length > 1 ? '<button class="btn inbox-all" data-action="inbox-clear-all">Clear all</button>' : ''}</div>
     ${now.length ? box('Today, not cleared yet', now, '') : ''}
-    ${!now.length && !tomorrow.length && !later.length ? emptyState('done', clearedTomorrow ? 'All cleared' : 'You are all caught up', `Nothing renews tomorrow, ${esc(fmtDay(next))}.`) : box(`Tomorrow, ${fmtDay(next)}`, tomorrow, clearedTomorrow ? 'All cleared for tomorrow.' : 'Nothing renews tomorrow.')}
+    ${!now.length && !tomorrow.length && !later.length && !staleSubs().length ? emptyState('done', clearedTomorrow ? 'All cleared' : 'You are all caught up', `Nothing renews tomorrow, ${esc(fmtDay(next))}.`) : box(`Tomorrow, ${fmtDay(next)}`, tomorrow, clearedTomorrow ? 'All cleared for tomorrow.' : 'Nothing renews tomorrow.')}
     ${later.length ? box('Yearly, in the next 7 days', later, '') : ''}
+    ${(() => { const stale = staleSubs(); return stale.length ? `<div class="card">
+      <div class="card-head"><h3>Check prices again</h3><span class="subtotals">Marked lowest over 6 months ago</span></div>
+      <ul class="sub-list">${stale.map(e => `<li class="sub-row price-row"><span class="sub-main"><span class="sub-name">${esc(e.item)}</span>
+          <span class="sub-meta" style="display:block">${inr(Number(e.amount) || 0)} · checked ${esc(fmtDay(new Date(e.bestPriceDate + 'T00:00:00')))}</span></span>
+          <span class="price-acts"><button type="button" class="btn small" data-action="price-still" data-id="${esc(e.id)}">Still lowest</button><button type="button" class="btn small link" data-action="edit-entry" data-id="${esc(e.id)}">Edit</button></span></li>`).join('')}</ul>
+    </div>` : ''; })()}
     ${waiting.some(x => isSub(x.e)) ? '<p class="inbox-note">The switch turns auto-renew off in this app only. Cancel with the service too, or it can still charge you.</p>' : ''}
     ${done.length ? `<div class="card">
       <button class="card-head summary-toggle" data-action="toggle-group" data-id="inbox-cleared" aria-expanded="${open}">
@@ -5461,7 +5517,7 @@ function renderSubs() {
   };
   const monthlyRows = monthly.map(e => `<li class="sub-row">
       <span class="sub-main">
-        <span class="sub-name">${esc(e.item)}${e.bestPrice ? '<span class="best-tag" title="Lowest price, after comparing">✓ Lowest</span>' : ''}${infoBtn(e)}</span>
+        <span class="sub-name">${esc(e.item)}${bestTag(e)}${infoBtn(e)}</span>
         <span class="sub-meta" style="display:block">${whenText(e) ? `Renews ${esc(whenText(e))}` : 'Every month'}${fromText(e) ? ` · <span class="from-tag">${esc(fromText(e))}</span>` : ''}</span>
       </span>
       <span class="sub-amt"><strong>${inr(Number(e.amount) || 0)}</strong></span>
@@ -5469,7 +5525,7 @@ function renderSubs() {
     </li>`).join('');
   const yearlyRows = yearly.map(e => `<li class="sub-row">
       <span class="sub-main">
-        <span class="sub-name">${esc(e.item)}${e.bestPrice ? '<span class="best-tag" title="Lowest price, after comparing">✓ Lowest</span>' : ''}${infoBtn(e)}</span>
+        <span class="sub-name">${esc(e.item)}${bestTag(e)}${infoBtn(e)}</span>
         <span class="sub-meta" style="display:block">${whenText(e) ? `Renews ${esc(whenText(e))}` : 'Renewal month not set'}${e.frequency === 'Quarterly' ? ' · every 3 months' : ''}${fromText(e) ? ` · <span class="from-tag">${esc(fromText(e))}</span>` : ''}</span>
       </span>
       <span class="sub-amt"><strong>${inr(Number(e.amount) || 0)}</strong></span>
@@ -5499,7 +5555,7 @@ function renderSubs() {
     </div>
     ${review.length ? `<div class="card">
       <div class="card-head"><h3>Could cancel</h3><span class="subtotals">${review.length}</span></div>
-      <ul class="sub-list">${review.map(e => `<li class="sub-row"><span class="sub-main"><span class="sub-name">${esc(e.item)}${e.bestPrice ? '<span class="best-tag" title="Lowest price, after comparing">✓ Lowest</span>' : ''}${infoBtn(e)}</span><span class="sub-meta" style="display:block">${[e.review ? 'Thinking of cancelling' : '', e.unused ? 'Not used lately' : ''].filter(Boolean).join(' · ')} · ${esc(e.frequency)}${whenText(e) ? ` · renews ${esc(whenText(e))}` : ''}</span>${sourceOf(e) ? `<span class="sub-meta" style="display:block">Cancel it where it is paid: ${esc(sourceOf(e).name)}${sourceOf(e).note ? `, ${esc(sourceOf(e).note)}` : ''}</span>` : ''}</span><span class="sub-amt"><strong>${inr(yearlyCost(e))}</strong><span>a year</span></span>${editBtn(e)}</li>`).join('')}</ul>
+      <ul class="sub-list">${review.map(e => `<li class="sub-row"><span class="sub-main"><span class="sub-name">${esc(e.item)}${bestTag(e)}${infoBtn(e)}</span><span class="sub-meta" style="display:block">${[e.review ? 'Thinking of cancelling' : '', e.unused ? 'Not used lately' : ''].filter(Boolean).join(' · ')} · ${esc(e.frequency)}${whenText(e) ? ` · renews ${esc(whenText(e))}` : ''}</span>${sourceOf(e) ? `<span class="sub-meta" style="display:block">Cancel it where it is paid: ${esc(sourceOf(e).name)}${sourceOf(e).note ? `, ${esc(sourceOf(e).note)}` : ''}</span>` : ''}</span><span class="sub-amt"><strong>${inr(yearlyCost(e))}</strong><span>a year</span></span>${editBtn(e)}</li>`).join('')}</ul>
       <div class="save-box">Cancelling these would save ${inr(reviewMonthly)} a month, ${inr(reviewMonthly * 12)} a year</div>
     </div>` : ''}
     ${sourcesCardHtml(live)}
@@ -5537,7 +5593,7 @@ function renderSubs() {
       <div class="card-head"><h3>Cancelled, auto-renew off</h3><span class="subtotals">${stopped.length}</span></div>
       <ul class="sub-list">${stopped.map(e => `<li class="sub-row is-off">
         <span class="sub-main">
-          <span class="sub-name">${esc(e.item)}${e.bestPrice ? '<span class="best-tag" title="Lowest price, after comparing">✓ Lowest</span>' : ''}${infoBtn(e)}</span>
+          <span class="sub-name">${esc(e.item)}${bestTag(e)}${infoBtn(e)}</span>
           <span class="sub-meta" style="display:block">${esc(endText(e))}</span>
         </span>
         <span class="sub-amt"><strong>${inr(Number(e.amount) || 0)}</strong></span>
@@ -6710,6 +6766,10 @@ const actions = {
     render();
     changed();
   },
+  'due-clear'(id) {
+    setInboxCleared([id], true);
+    toast('Cleared. Bring it back from the Inbox, under Cleared.');
+  },
   'inbox-tick'(id) {
     const wasCleared = inboxCleared().has(id);
     const at = [...document.querySelectorAll('.inbox-row .tick')].findIndex(b => b.dataset.id === id);
@@ -6768,6 +6828,14 @@ const actions = {
     S.data.done = { ...S.data.done, [key]: { ...month, skip: [] } };
     render();
     changed();
+  },
+  'price-still'(id) {
+    const e = S.data.entries.find(x => x.id === id);
+    if (!e) return;
+    e.bestPriceDate = dateKey(new Date());
+    changed();
+    render();
+    toast(`${e.item}: marked lowest again today.`);
   },
   'edit-entry'(id) { openEntryDialog(S.data.entries.find(e => e.id === id)); },
   'move-entry'(id) {
