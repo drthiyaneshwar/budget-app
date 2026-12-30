@@ -399,3 +399,7 @@ A fresh start: this is the first published version. It includes:
   - excluded payments show in red, with the amount crossed out
   - the switch shows only this month and next month
   - past and ticked payments are greyed (easier to read than faded)
+
+## 2.40.2
+
+- Payments for the month: unticking a payment says "back in Due soon on Home" only when it falls in the Due soon days. Later payments just say "Unticked".

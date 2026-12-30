@@ -2162,7 +2162,7 @@ body:not([data-page="settings"]) .foot { display: none; }
 <script>
 'use strict';
 
-const APP_VERSION = '2.40.1';
+const APP_VERSION = '2.40.2';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -7748,7 +7748,9 @@ function start() {
     showMonthPays(S.mpMonth);
     const again = [...document.querySelectorAll('#mp-list button[data-mp-tick]')].find(x => x.dataset.mpTick === id);
     if (again) again.focus();
-    toast(on ? 'Ticked: cleared from Due soon.' : 'Unticked: back in Due soon.');
+    // Unticked: back on Home only if it falls in the Due soon days; later ones just stay unticked
+    const inDueSoon = dueSoon().some(x => inboxId(x) === id);
+    toast(on ? 'Ticked: cleared from Due soon.' : inDueSoon ? 'Unticked: back in Due soon on Home.' : 'Unticked.');
   });
   $('r-month').addEventListener('change', fillReallocList);
   $('r-list').addEventListener('input', reallocPreview);
