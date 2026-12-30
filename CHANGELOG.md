@@ -322,3 +322,9 @@ A fresh start: this is the first published version. It includes:
 - Home big card switches between next month and the month two ahead (for example January | February) instead of this month.
 - Tidier card: one line under the amount for Spend · Invest, and a smaller muted line for one-time and from-savings amounts. The bills state is a small tag under the short amount ("bills covered ✓" or "bills short ₹X") instead of a separate box. The "bills end" mark on the bar shows only when the month is short, and is explained in the legend instead of a floating label.
 - The reads estimate shows only for the month that today's work is paid in.
+
+## 2.35.1
+
+- Transfers on Home: the total no longer spills out of the card. It shows Spend · Invest on one line and the yearly-bills note under it.
+- Computers: account names get the full row and the role shows on hover. Phones: the name and role each stay on one line.
+- Where your income goes: parts at ₹0 are hidden, tiny shares show "<1%", and on phones the legend sits in two columns.

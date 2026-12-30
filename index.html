@@ -1623,6 +1623,30 @@ body:not([data-page="settings"]) .foot { display: none; }
 .hf-key-bills { color: var(--muted); }
 .hf-key-bills i { width: 2px !important; height: 11px !important; border-radius: 1px !important; background: var(--text); opacity: .75; }
 .hero-line { gap: 4px 14px; }
+
+/* Transfers card tidy-up: names get the room, roles show on hover; the total wraps inside the card */
+@media (min-width: 1100px) {
+  .home-grid .pay-role { display: none; }
+  .home-grid .pay-name { flex: 1 1 auto; max-width: 100%; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+}
+.pay-total { align-items: center; }
+.pt-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
+.pt-title { font-weight: 650; }
+.pt-split { display: flex; flex-wrap: wrap; gap: 0; font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pt-split > span + span::before { content: '·'; margin: 0 7px; opacity: .6; }
+.pt-split strong { color: var(--text); font-weight: 650; }
+.pt-note { font-size: .72rem; color: var(--muted); white-space: normal; }
+.pay-total .pay-amount { flex: none; }
+.split-legend dd span { color: var(--muted); font-weight: 500; }
+
+/* Phones: one line each for the account name and its role; income split in two neat columns */
+@media (max-width: 1099px) {
+  .pay-name, .pay-role { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+}
+@media (max-width: 640px) {
+  .split-legend { grid-template-columns: 1fr 1fr; gap: 8px 14px; }
+  .split-legend dd span { display: inline; margin-left: 6px; }
+}
 </style>
 </head>
 <body>
@@ -1964,7 +1988,7 @@ body:not([data-page="settings"]) .foot { display: none; }
 <script>
 'use strict';
 
-const APP_VERSION = '2.35.0';
+const APP_VERSION = '2.35.1';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -4433,7 +4457,7 @@ function renderHome() {
       <button type="button" class="tick pay-tick" data-action="tick-sent" data-id="${esc(id)}" aria-pressed="${sent}" aria-label="${sent ? 'Sent' : 'Mark as sent'}: ${esc(row.account.name)}">${TICK}</button>
       <button class="pay-row" data-action="toggle-account" data-id="${esc(id)}" aria-expanded="${isOpen}" aria-controls="pay-${esc(id)}">
         ${row.account.logo || row.account.logoUrl ? `<span class="avatar avatar-logo" aria-hidden="true">${accountMark(row.account, 38)}</span>` : `<span class="avatar" style="background:${typeColor[row.account.type] || 'var(--muted)'}" aria-hidden="true">${esc(initial)}</span>`}
-        <span class="pay-text"><span class="pay-name">${esc(row.account.name)}</span>${row.account.role ? `<span class="pay-role">${esc(row.account.role)}</span>` : ''}</span>
+        <span class="pay-text"><span class="pay-name"${row.account.role ? ` title="${esc(row.account.name)} · ${esc(row.account.role)}"` : ''}>${esc(row.account.name)}</span>${row.account.role ? `<span class="pay-role">${esc(row.account.role)}</span>` : ''}</span>
         <span class="pay-amount">${money(row.total)}</span>
         <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
       </button>
@@ -4467,6 +4491,7 @@ function renderHome() {
   ];
   const splitTotal = splitParts.reduce((total, part) => total + part.amount, 0);
   const share = part => Math.round(part.amount / splitTotal * 100);
+  const shareText = part => { const pc = part.amount / splitTotal * 100; return pc > 0 && pc < 1 ? '<1%' : `${Math.round(pc)}%`; };
   const splitCard = splitTotal > 0 ? `<div class="card">
       <div class="card-head"><h3>Where your income goes</h3></div>
       <div class="card-body">
@@ -4474,7 +4499,7 @@ function renderHome() {
           ${splitParts.filter(part => part.amount > 0).map(part => `<div class="split-seg" style="flex:${part.amount} 1 0;background:${part.color}" title="${part.label}: ${inr(part.amount)} (${share(part)}%)"></div>`).join('')}
         </div>
         <dl class="split-legend">
-          ${splitParts.map(part => `<div><dt><span class="split-dot" style="background:${part.color}"></span>${part.label}</dt><dd>${inr(part.amount)} <span>${share(part)}%</span></dd></div>`).join('')}
+          ${splitParts.filter(part => part.amount >= 1).map(part => `<div><dt><span class="split-dot" style="background:${part.color}"></span>${part.label}</dt><dd>${inr(part.amount)} <span>${shareText(part)}</span></dd></div>`).join('')}
         </dl>
       </div>
     </div>` : '';
@@ -4644,7 +4669,7 @@ function renderHome() {
     <div class="card">
       <div class="card-head"><h3>Transfers this month</h3><span class="subtotals">${sentCount ? `${sentCount} of ${payCount} sent` : 'Tick each one once sent'}</span></div>
       ${payRows ? `<ul class="pay-list">${payRows}</ul>
-        <div class="pay-total"><span>Total to transfer<span class="pay-role">${(() => { const inv = investIn(upcomingMonths(1)[0]); return inv >= 1 ? `Spend ${inr(s.totalTransfer - inv)} + Invest ${inr(inv)} · ` : ''; })()}${Math.abs(dueExtra) >= 1 ? `This month, with one-time expenses · usual month ${inr(usualTransfer)}` : `Includes ${inr(s.totals.yearlyPerMonth)} a month for yearly bills (${inr(s.totals.yearlyRouted)} a year)`}</span></span><span class="pay-amount">${money(s.totalTransfer)}</span></div>`
+        <div class="pay-total"><span class="pt-text"><span class="pt-title">Total to transfer</span>${(() => { const inv = investIn(upcomingMonths(1)[0]); return inv >= 1 ? `<span class="pt-split"><span>Spend <strong>${inr(s.totalTransfer - inv)}</strong></span><span>Invest <strong>${inr(inv)}</strong></span></span>` : ''; })()}<span class="pt-note">${Math.abs(dueExtra) >= 1 ? `With one-time expenses · usual month ${inr(usualTransfer)}` : `Includes ${inr(s.totals.yearlyPerMonth)} a month for yearly bills`}</span></span><span class="pay-amount">${money(s.totalTransfer)}</span></div>`
         : `<p class="empty">${s.accounts.length ? 'No transfers yet. Add entries on the Spends page.' : 'No accounts yet. Add one in Settings, under Accounts.'}</p>`}
     </div>
     ${summaryHtml}
