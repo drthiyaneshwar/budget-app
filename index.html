@@ -1765,7 +1765,7 @@ body:not([data-page="settings"]) .foot { display: none; }
 .mp-ul .soon-row { padding-top: 8px; padding-bottom: 8px; }
 .mp-ul .sub-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mp-ul .sub-main { min-width: 0; }
-.mp-past { opacity: .62; }
+.mp-past .sub-name, .mp-past .sub-amt strong, .mp-past .soon-date b { color: var(--muted); font-weight: 600; }
 .mp-tag { display: inline-block; margin-left: 8px; padding: 0 7px; border-radius: 99px; font-size: .68rem; font-weight: 650; background: color-mix(in srgb, var(--text) 9%, transparent); color: var(--muted); vertical-align: 1px; }
 .mp-tag.ok { background: var(--good-bg); color: #1F5C3C; }
 :root[data-theme="dark"] .mp-tag.ok { color: var(--good); }
@@ -1785,6 +1785,16 @@ body:not([data-page="settings"]) .foot { display: none; }
 .hero-so svg { width: 14px; height: 14px; }
 :root[data-theme="dark"] .hero-so { color: #9CC3F0; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .hero-so { color: #9CC3F0; } }
+.mp-tag.skip { background: var(--bad-bg, #ffe2dd); color: #A3302B; }
+:root[data-theme="dark"] .mp-tag.skip { color: #FF9C94; background: rgba(255,120,110,.16); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .mp-tag.skip { color: #FF9C94; background: rgba(255,120,110,.16); } }
+.mp-skip .sub-name, .mp-skip .sub-amt strong { color: #A3302B; }
+.mp-skip .sub-amt strong { text-decoration: line-through; }
+:root[data-theme="dark"] .mp-skip .sub-name, :root[data-theme="dark"] .mp-skip .sub-amt strong { color: #FF9C94; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .mp-skip .sub-name, :root:not([data-theme="light"]) .mp-skip .sub-amt strong { color: #FF9C94; } }
+.mp-ul .soon-row > .tick { flex: none; margin-right: 2px; }
+.mp-tick-gap { flex: none; width: 26px; margin-right: 2px; }
+.mp-seg { display: flex; } .mp-seg button { flex: 1; }
 </style>
 </head>
 <body>
@@ -2152,7 +2162,7 @@ body:not([data-page="settings"]) .foot { display: none; }
 <script>
 'use strict';
 
-const APP_VERSION = '2.40.0';
+const APP_VERSION = '2.40.1';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -6033,7 +6043,7 @@ function monthPayments(m) {
   return out.sort((a, b) => (a.date ? a.date.getDate() : 99) - (b.date ? b.date.getDate() : 99));
 }
 function showMonthPays(key) {
-  const months = upcomingMonths(3);
+  const months = upcomingMonths(2);
   const m = months.find(x => x.key === key) || months[0];
   S.mpMonth = m.key;
   $('mp-seg').innerHTML = months.map(x => `<button type="button" role="radio" aria-checked="${x.key === m.key}" class="${x.key === m.key ? 'on' : ''}" data-v="${x.key}">${esc(x.label.split(' ')[0])}</button>`).join('');
@@ -6046,11 +6056,17 @@ function showMonthPays(key) {
   $('mp-sum').innerHTML = list.length ? `<span><strong>${live.length}</strong> payment${live.length === 1 ? '' : 's'}</span><span>Total <strong>${inr(total)}</strong></span>${left === 0 && total > 0 ? '<span>Nothing left to pay</span>' : left !== total ? `<span>Still to go <strong>${inr(left)}</strong></span>` : ''}` : '';
   const accountName = id => (S.data.accounts.find(a => a.id === id) || {}).name || '';
   const fmt = new Intl.DateTimeFormat('en-IN', { month: 'short' });
+  // The tick is the same as Due soon on Home: ticked here clears it there, unticked brings it back
+  const cleared = inboxCleared();
   $('mp-list').innerHTML = list.length ? `<ul class="sub-list mp-ul">${list.map(x => {
     const past = x.date && x.date < today;
-    const tag = x.skip ? '<span class="mp-tag">Excluded</span>' : x.paid ? '<span class="mp-tag ok">Paid</span>' : '';
-    return `<li class="sub-row soon-row${past || x.paid ? ' mp-past' : ''}${x.skip ? ' is-skipped' : ''}">
-        <span class="soon-date">${x.date ? `<b>${x.date.getDate()}</b><span>${fmt.format(x.date)}</span>` : '<b>–</b><span>Any day</span>'}</span>
+    const tag = x.skip ? '<span class="mp-tag skip">Excluded</span>' : x.paid ? '<span class="mp-tag ok">Paid</span>' : '';
+    const tid = x.date ? inboxId({ e: x.e, date: x.date }) : '';
+    const ticked = Boolean(tid) && cleared.has(tid);
+    const tick = x.skip || !x.date ? '<span class="mp-tick-gap" aria-hidden="true"></span>'
+      : `<button type="button" class="tick" data-mp-tick="${esc(tid)}" aria-pressed="${ticked}" aria-label="${ticked ? 'Ticked, tap to bring back to Due soon' : 'Tick to clear from Due soon'}: ${esc(x.e.item)}" title="${ticked ? 'Untick' : 'Tick'}">${TICK}</button>`;
+    return `<li class="sub-row soon-row${past || x.paid || ticked ? ' mp-past' : ''}${x.skip ? ' mp-skip' : ''}${ticked ? ' is-paid' : ''}">
+        ${tick}<span class="soon-date">${x.date ? `<b>${x.date.getDate()}</b><span>${fmt.format(x.date)}</span>` : '<b>–</b><span>Any day</span>'}</span>
         <span class="sub-main"><span class="sub-name">${esc(x.e.item)}${tag}</span><span class="sub-meta" style="display:block">${isManual(x.e) ? 'Pay it yourself' : `From ${esc(accountName(x.e.account))}`}</span></span>
         ${payAmt(x)}
       </li>`;
@@ -7723,6 +7739,17 @@ function start() {
   $('heading-form').addEventListener('submit', handleHeadingSubmit);
   $('realloc-form').addEventListener('submit', handleReallocSubmit);
   $('mp-seg').addEventListener('click', event => { const b = event.target.closest('button[data-v]'); if (b) showMonthPays(b.dataset.v); });
+  $('mp-list').addEventListener('click', event => {
+    const b = event.target.closest('button[data-mp-tick]');
+    if (!b) return;
+    const id = b.dataset.mpTick;
+    const on = !inboxCleared().has(id);
+    setInboxCleared([id], on);
+    showMonthPays(S.mpMonth);
+    const again = [...document.querySelectorAll('#mp-list button[data-mp-tick]')].find(x => x.dataset.mpTick === id);
+    if (again) again.focus();
+    toast(on ? 'Ticked: cleared from Due soon.' : 'Unticked: back in Due soon.');
+  });
   $('r-month').addEventListener('change', fillReallocList);
   $('r-list').addEventListener('input', reallocPreview);
   $('r-share').addEventListener('click', shareOutTotal);

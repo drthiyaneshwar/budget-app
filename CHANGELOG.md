@@ -391,3 +391,11 @@ A fresh start: this is the first published version. It includes:
   - the Investments page shows a note with a Show investments button, and its heading tiles get a dashed border
   - the big card on Home shows an "Investments hidden" tag (tap it to show them again)
 - The switch is saved on this device only. Your entries and the CSV export are not changed.
+
+## 2.40.1
+
+- Payments for the month (the calendar icon on Due soon):
+  - each payment has a tick, the same as Due soon on Home: tick it to clear it there, untick to bring it back
+  - excluded payments show in red, with the amount crossed out
+  - the switch shows only this month and next month
+  - past and ticked payments are greyed (easier to read than faded)
