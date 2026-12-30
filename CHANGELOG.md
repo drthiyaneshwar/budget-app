@@ -368,3 +368,11 @@ A fresh start: this is the first published version. It includes:
 - The reallocation tag is shorter ("✎ Reallocated −₹X").
 - Fixed: "incl. ₹X one-time" on the big card and on the Transfers total no longer changes when you reallocate investing.
 - Computers: the legend fits on one line, and Home still fits on one screen.
+
+## 2.38.0
+
+- Investments and Spends pages: your headings come first. On a computer, Reallocations and Next 30 days sit side by side below them. On Spends, the Next 30 days list shows in two columns.
+- Reallocations redesigned: each month is a tile with the new total, the change, a bar of how much of the usual investing remains, the usual amount, and up to four changed investments ("+N more" opens the rest). Edit and delete are quiet icons on the tile.
+- With no reallocations yet, the card shows one dashed "Reallocate a month" button.
+- Next 30 days rows are more compact and stay on one line.
+- Heading tiles: the count stays next to the name, and "a month" stays next to the amount on phones.
