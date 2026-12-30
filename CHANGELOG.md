@@ -351,3 +351,13 @@ A fresh start: this is the first published version. It includes:
 
 - Home strip of the next three months now has a title, "Still needed from Moonlights", and says that work is paid two months later (or whatever delay your type has).
 - Later months say which month's work pays them, for example "from Jan work" instead of "to earn".
+
+## 2.36.3
+
+- Reallocations now show in every list of payments, not only in month totals:
+  - Next 30 days on Spends and Investments
+  - Due soon, its reminders and the Inbox
+  - the bill lists in Coming up
+  - the Money needed box (its Savings and investments line, and the amount paid out)
+  - the account breakdown for the start of a month
+- A changed payment shows the new amount, with the usual amount crossed out underneath.

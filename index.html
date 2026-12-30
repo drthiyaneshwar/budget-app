@@ -1689,6 +1689,12 @@ body:not([data-page="settings"]) .foot { display: none; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .hero-rtag { color: #9CC3F0; } }
 .hero-si > span:has(> .hero-rtag)::before { content: ''; margin: 0 4px; }
 .m3-pen { color: var(--accent); font-weight: 700; }
+.pay-was { display: block; font-size: .7rem; font-weight: 400; color: var(--muted); text-decoration: line-through; text-align: right; font-variant-numeric: tabular-nums; }
+@media (min-width: 1100px) {
+  .home-grid .m3-cap { margin-top: 7px; }
+  .home-grid .m3-strip { margin-top: 3px; }
+  .home-grid .m3 { padding-top: 4px; padding-bottom: 4px; }
+}
 </style>
 </head>
 <body>
@@ -2048,7 +2054,7 @@ body:not([data-page="settings"]) .foot { display: none; }
 <script>
 'use strict';
 
-const APP_VERSION = '2.36.2';
+const APP_VERSION = '2.36.3';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -4769,12 +4775,12 @@ function dueSoonHtml() {
   const accountName = id => (S.data.accounts.find(a => a.id === id) || {}).name || '';
   return `<div class="card due-soon">
       <div class="card-head"><h3>🔔 Due soon</h3><span class="subtotals">next ${remindDays() + 1} day${remindDays() ? 's' : ''}</span></div>
-      <ul class="sub-list">${list.map(({ e, date, trial }) => {
+      <ul class="sub-list">${list.map(({ e, date, trial, amount }) => {
         const d = Math.round((date - today) / 86400000);
         const when = d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : `In ${d} days, ${fmtDay(date)}`;
         return `<li class="sub-row"><button type="button" class="tick" data-action="due-clear" data-id="${esc(inboxId({ e, date, trial }))}" aria-pressed="false" aria-label="Clear: ${esc(e.item)}" title="Clear">${TICK}</button><span class="sub-main"><span class="sub-name">${esc(e.item)}${trial ? '<span class="trial-tag">Free trial ends</span>' : ''}</span>
           <span class="sub-meta" style="display:block">${when}${trial ? ' · cancel before then if you do not want it' : isManual(e) ? ' · no auto-debit, pay it yourself' : ` · keep it ready in ${esc(accountName(e.account))}`}</span></span>
-          ${trial ? '' : `<span class="sub-amt"><strong>${inr(Number(e.amount) || 0)}</strong></span>`}</li>`;
+          ${trial ? '' : payAmt({ e, amount })}</li>`;
       }).join('')}</ul>
     </div>`;
 }
@@ -4788,12 +4794,12 @@ async function notifyDueSoon() {
   for (const k of Object.keys(sent)) if (sent[k] < todayKey) delete sent[k];
   const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null;
   const cleared = inboxCleared();
-  for (const { e, date, trial } of dueSoon()) {
+  for (const { e, date, trial, amount } of dueSoon()) {
     const key = `${e.id}|${dateKey(date)}|${trial ? 't' : 'p'}`;
     if (sent[key] || cleared.has(key)) continue;
     const d = Math.round((date - startOfDay(new Date())) / 86400000);
     const when = d === 0 ? 'today' : d === 1 ? 'tomorrow' : `on ${fmtDay(date)}`;
-    const title = trial ? `Free trial ends ${when}` : `${e.item}: ${inr(Number(e.amount) || 0)} due ${when}`;
+    const title = trial ? `Free trial ends ${when}` : `${e.item}: ${inr(amount ?? (Number(e.amount) || 0))} due ${when}`;
     const body = trial ? `${e.item}. Cancel before then if you do not want to pay ${inr(Number(e.amount) || 0)}.` : isManual(e) ? 'No auto-debit: pay it yourself if you want it.' : 'Make sure the money is in the account.';
     try {
       if (reg) await reg.showNotification(title, { body, icon: 'icon-192.png', tag: key });
@@ -4892,14 +4898,14 @@ function billsHtml() {
       <p class="empty">Add a due month to your yearly and quarterly entries to see when each one is paid. Edit the entry on the Spends or Investments page to add it.</p></div>`;
   }
   // Each month: bills that will be paid, then set-aside costs that may happen
-  const sumOf = (list, key) => list.reduce((sum, e) => sum + (key && isDone(key, 'skip', e.id) ? 0 : Number(e.amount) || 0), 0);
+  const sumOf = (list, key) => list.reduce((sum, e) => sum + (key && isDone(key, 'skip', e.id) ? 0 : payAmount(e, key)), 0);
   const billList = (list, key) => `<ul class="due-bills">${[...list].sort((a, b) => (dayOf(a) || 32) - (dayOf(b) || 32)).map(e => {
     const skip = isDone(key, 'skip', e.id);
     const paid = !skip && isDone(key, 'paid', e.id);
     return `<li class="${paid ? 'is-paid' : ''}${skip ? ' is-skipped' : ''}">
         <button type="button" class="tick" data-action="tick-paid" data-id="${esc(key)}|${esc(e.id)}" aria-pressed="${paid}" aria-label="${paid ? 'Paid' : 'Mark as paid'}: ${esc(e.item)}"${skip ? ' disabled' : ''}>${TICK}</button>
         <span class="due-item">${esc(e.item)}${isOnce(e) ? ' <span class="once-tag">One time</span>' : ''} <span class="muted">${dayOf(e) ? `on the ${ordinal(dayOf(e))} ` : ''}from ${esc(accountName(e.account))}</span></span>
-        <span class="num">${inr(Number(e.amount) || 0)}</span>
+        <span class="num">${inr(payAmount(e, key))}${Math.abs(payAmount(e, key) - (Number(e.amount) || 0)) >= 1 ? `<span class="pay-was" title="Changed by a reallocation">usual ${inr(Number(e.amount) || 0)}</span>` : ''}</span>
         <button type="button" class="skip-btn" data-action="tick-skip" data-id="${esc(key)}|${esc(e.id)}" aria-pressed="${skip}" aria-label="${skip ? 'Include again' : 'Exclude this month'}: ${esc(e.item)}" title="${skip ? 'Excluded this month. Tap to include again.' : 'Exclude from this month'}">✕</button>
       </li>`;
   }).join('')}</ul>`;
@@ -5147,6 +5153,16 @@ const monthAmountIn = (e, m) => {
   return map && e.id in map ? map[e.id] : base;
 };
 // Investing in a month before any reallocation, for the "changed" notes
+// One payment of an entry in a month, after any reallocation for that month (its usual amount otherwise)
+function payAmount(e, key) {
+  const usual = Number(e.amount) || 0;
+  if (!key || !(S.data.realloc || []).length) return usual;
+  const m = { key, month: Number(key.slice(5, 7)) };
+  const map = reallocMap(m);
+  if (!map || !(e.id in map)) return usual;
+  const base = baseMonthAmountIn(e, m);
+  return base > 0 ? Math.round(usual * map[e.id] / base * 100) / 100 : map[e.id];
+}
 const baseInvestIn = m => investEntries().reduce((t, e) => t + (isDone(m.key, 'skip', e.id) ? 0 : baseMonthAmountIn(e, m)), 0);
 
 // How many monthly shares of a yearly or quarterly bill are saved after month m's transfer:
@@ -5188,18 +5204,20 @@ function monthNeed(m) {
   const isSaving = e => (S.data.sections.find(section => section.id === e.section) || {}).kind === 'savings';
   const recurring = e => !e.setAside && (e.frequency === 'Yearly' || e.frequency === 'Quarterly');
   const isDue = e => hasDue(e) && isDueIn(e, m);
-  const amount = e => Number(e.amount) || 0;
+  // A reallocation for this month changes the investments' amounts here too
+  const amount = e => payAmount(e, m.key);
+  const share = e => (isSaving(e) ? monthAmountIn(e, m) : monthlyEquivalent(e));
   const sum = (test, value) => live.filter(test).reduce((total, e) => total + value(e), 0);
   const regular = sum(e => !e.setAside && e.frequency === 'Monthly' && !isSaving(e), amount);
   const invest = sum(e => !e.setAside && e.frequency === 'Monthly' && isSaving(e), amount);
   const once = sum(e => !e.setAside && isOnce(e) && isDueIn(e, m), amount);
   const dueFull = sum(e => recurring(e) && isDue(e), amount);
-  const dueShare = sum(e => recurring(e) && isDue(e), monthlyEquivalent);
-  const laterShares = sum(e => recurring(e) && !isDue(e), monthlyEquivalent);
+  const dueShare = sum(e => recurring(e) && isDue(e), share);
+  const laterShares = sum(e => recurring(e) && !isDue(e), share);
   const aside = sum(e => e.setAside, e => monthAmountIn(e, m));
   const transfer = sum(() => true, e => monthAmountIn(e, m));
   const fromSaved = dueFull - dueShare;
-  const skippedTotal = skipped.reduce((total, e) => total + amount(e), 0);
+  const skippedTotal = skipped.reduce((total, e) => total + (Number(e.amount) || 0), 0);
   return { regular, invest, once, dueFull, dueShare, laterShares, aside, transfer, fromSaved, needed: transfer + fromSaved, skipped, skippedTotal };
 }
 
@@ -5213,7 +5231,7 @@ function renderStartMonth() {
   const short = key => MONTHS[key - 1].slice(0, 3);
   const rows = S.data.accounts.map(account => {
     const entries = inEntriesOrder(S.data.entries.filter(e => e.account === account.id && counts(e)));
-    const sumOf = list => list.reduce((total, e) => total + (Number(e.amount) || 0), 0);
+    const sumOf = list => list.reduce((total, e) => total + payAmount(e, m.key), 0);
     const monthly = entries.filter(e => e.frequency === 'Monthly');
     const spend = [
       ['Monthly expenses', sumOf(monthly.filter(e => kindOf(e.section) !== 'savings' && !e.setAside))],
@@ -5349,9 +5367,9 @@ function upcomingPayments(entries, days) {
       if (!due) continue;
       if (day) {
         const date = dayIn(first.getFullYear(), first.getMonth(), day);
-        if (date >= today && date < end) out.push({ e, date, exact: true });
+        if (date >= today && date < end) out.push({ e, date, exact: true, amount: payAmount(e, key) });
       } else if (first < end && (first >= today || i === 0)) {
-        out.push({ e, date: i === 0 ? today : first, exact: false });
+        out.push({ e, date: i === 0 ? today : first, exact: false, amount: payAmount(e, key) });
       }
     }
     if (e.trialEnd && counts(e)) {
@@ -5363,7 +5381,15 @@ function upcomingPayments(entries, days) {
 }
 
 // One row of a "coming up" list
-function soonRowHtml({ e, date, exact, trial }, withAccount) {
+// A payment's amount, with its usual amount underneath when a reallocation changed it
+const payAmt = (x) => {
+  const usual = Number(x.e.amount) || 0, amount = x.amount ?? usual;
+  return Math.abs(amount - usual) >= 1
+    ? `<span class="sub-amt"><strong>${inr(amount)}</strong><span class="pay-was" title="Changed by a reallocation">usual ${inr(usual)}</span></span>`
+    : `<span class="sub-amt"><strong>${inr(usual)}</strong></span>`;
+};
+const xAmount = x => (x.trial ? 0 : x.amount ?? (Number(x.e.amount) || 0));
+function soonRowHtml({ e, date, exact, trial, amount }, withAccount) {
   const today = startOfDay(new Date());
   const inDays = Math.round((date - today) / 86400000);
   const when = !exact ? `Sometime in ${MONTHS[date.getMonth()]}` : inDays === 0 ? 'Today' : inDays === 1 ? 'Tomorrow' : `In ${inDays} days`;
@@ -5375,7 +5401,7 @@ function soonRowHtml({ e, date, exact, trial }, withAccount) {
         <span class="sub-name">${esc(e.item)}${trial ? '<span class="trial-tag">Free trial ends</span>' : ''}</span>
         <span class="sub-meta" style="display:block">${trial ? `${when}. Cancel before then if you do not want to pay ${inr(Number(e.amount) || 0)}.` : `${when}${account ? ` · from ${esc(account)}` : ''}${manual}`}</span>
       </span>
-      ${trial ? '' : `<span class="sub-amt"><strong>${inr(Number(e.amount) || 0)}</strong></span>`}
+      ${trial ? '' : payAmt({ e, amount })}
     </li>`;
 }
 
@@ -5436,7 +5462,7 @@ function renderInbox() {
   const noDate = inEntriesOrder(S.data.entries.filter(e => counts(e) && isSub(e) && (!dayOf(e) || (e.frequency !== 'Monthly' && !hasDue(e)))));
   const row = (x, isCleared) => {
     const { e, trial } = x;
-    const amount = inr(Number(e.amount) || 0);
+    const amount = inr(xAmount(x));
     const account = (S.data.accounts.find(a => a.id === e.account) || {}).name;
     const detail = trial ? `Cancel before then if you do not want to pay ${amount}`
       : isManual(e) ? 'No auto-debit, pay it yourself if you want it'
@@ -5450,7 +5476,7 @@ function renderInbox() {
       </li>`;
   };
   const box = (title, list, empty) => {
-    const sum = list.filter(x => !x.trial).reduce((t, x) => t + (Number(x.e.amount) || 0), 0);
+    const sum = list.filter(x => !x.trial).reduce((t, x) => t + xAmount(x), 0);
     return `<div class="card">
       <div class="card-head"><h3>${title}</h3>${sum ? `<span class="subtotals">${inr(sum)}</span>` : ''}</div>
       ${list.length ? `<ul class="sub-list">${list.map(x => row(x, false)).join('')}</ul>` : `<p class="empty">${empty}</p>`}
@@ -5776,7 +5802,7 @@ function renderSubs() {
     </div>
     <div class="subs-grid"><div class="subs-col">
     <div class="card">
-      <div class="card-head"><h3>Yearly renewals, next 30 days</h3><span class="subtotals">${soon.filter(x => !x.trial).length ? inr(soon.filter(x => !x.trial).reduce((t, x) => t + (Number(x.e.amount) || 0), 0)) : ''}</span></div>
+      <div class="card-head"><h3>Yearly renewals, next 30 days</h3><span class="subtotals">${soon.filter(x => !x.trial).length ? inr(soon.filter(x => !x.trial).reduce((t, x) => t + xAmount(x), 0)) : ''}</span></div>
       ${soon.length ? `<ul class="sub-list">${soon.map(x => soonRowHtml(x, true)).join('')}</ul>` : '<p class="empty">No yearly or quarterly renewals in the next 30 days. Monthly ones are in the Monthly box.</p>'}
     </div>
     ${review.length ? `<div class="card">
@@ -5950,7 +5976,7 @@ function entriesSoonHtml(invest = false) {
   if (!soon.length) return '';
   const openId = invest ? 'invest-soon' : 'entries-soon';
   const open = S.open.has(openId);
-  const sum = soon.filter(x => !x.trial).reduce((t, x) => t + (Number(x.e.amount) || 0), 0);
+  const sum = soon.reduce((t, x) => t + xAmount(x), 0);
   return `<div class="card">
       <button class="card-head summary-toggle" data-action="toggle-group" data-id="${openId}" aria-expanded="${open}">
         <span><span class="summary-title">Next 30 days</span><span class="subtotals" style="display:block">${soon.length} payment${soon.length === 1 ? '' : 's'} · ${inr(sum)}</span></span>
