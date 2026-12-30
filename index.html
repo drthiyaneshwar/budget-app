@@ -1647,6 +1647,31 @@ body:not([data-page="settings"]) .foot { display: none; }
   .split-legend { grid-template-columns: 1fr 1fr; gap: 8px 14px; }
   .split-legend dd span { display: inline; margin-left: 6px; }
 }
+
+/* Reallocations */
+.realloc-card .card-head { align-items: center; }
+.realloc-list { list-style: none; margin: 0; padding: 0; }
+.realloc-month { padding: 8px 16px 10px; }
+.realloc-month + .realloc-month { border-top: 1px solid var(--line); }
+.rm-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-weight: 650; font-size: .9rem; margin-bottom: 2px; }
+.rm-diff { font-size: .75rem; font-weight: 650; padding: 1px 8px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+.rm-diff.down { background: var(--good-bg); color: #1F5C3C; }
+.rm-diff.up { background: color-mix(in srgb, var(--accent) 12%, transparent); color: #1C4F8F; }
+:root[data-theme="dark"] .rm-diff.down { color: var(--good); } :root[data-theme="dark"] .rm-diff.up { color: #9CC3F0; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .rm-diff.down { color: var(--good); } :root:not([data-theme="light"]) .rm-diff.up { color: #9CC3F0; } }
+.rm-row { display: flex; align-items: center; gap: 4px; font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rm-text { flex: 1; min-width: 0; }
+.rm-text strong { color: var(--text); }
+.realloc-empty { font-size: .85rem; }
+#dlg-realloc .seg { margin-bottom: 6px; }
+.r-preview { margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--card-raised, rgba(0,0,0,.04)); font-size: .85rem; font-variant-numeric: tabular-nums; }
+.r-preview:empty { display: none; }
+.r-preview .down { color: var(--good); font-weight: 650; } .r-preview .up { color: var(--accent); font-weight: 650; }
+.hero-rtag { border: 0; padding: 1px 9px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 12%, transparent); color: #1C4F8F; font: inherit; font-size: .74rem; font-weight: 650; cursor: pointer; }
+:root[data-theme="dark"] .hero-rtag { color: #9CC3F0; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .hero-rtag { color: #9CC3F0; } }
+.hero-si > span:has(> .hero-rtag)::before { content: ''; margin: 0 4px; }
+.m3-pen { color: var(--accent); font-weight: 700; }
 </style>
 </head>
 <body>
@@ -1897,6 +1922,38 @@ body:not([data-page="settings"]) .foot { display: none; }
   </form>
 </dialog>
 
+<dialog id="dlg-realloc" aria-labelledby="realloc-title">
+  <form id="realloc-form" novalidate>
+    <h3 id="realloc-title">Reallocate</h3>
+    <p class="muted small" style="margin:0 0 10px">Change investing for one month only. Your entries stay as they are.</p>
+    <label>Month <select id="r-month"></select></label>
+    <div class="e-freq-wrap"><span class="e-freq-label" id="r-type-label">Change</span>
+      <div class="seg" id="r-type-seg" role="radiogroup" aria-labelledby="r-type-label">
+        <button type="button" role="radio" data-v="set">One entry</button><button type="button" role="radio" data-v="move">Move</button><button type="button" role="radio" data-v="total">Whole month</button>
+      </div>
+    </div>
+    <div id="r-set">
+      <label>Investment <select id="r-entry"></select></label>
+      <label>New amount that month (₹) <input id="r-amount" type="number" inputmode="decimal" min="0" step="any" placeholder="0 to skip it that month"></label>
+    </div>
+    <div id="r-move" hidden>
+      <label>From <select id="r-from"></select></label>
+      <label>To <select id="r-to"></select></label>
+      <label>Amount to move (₹) <input id="r-move-amount" type="number" inputmode="decimal" min="0" step="any"></label>
+    </div>
+    <div id="r-total" hidden>
+      <label>New investing total that month (₹) <input id="r-total-amount" type="number" inputmode="decimal" min="0" step="any">
+        <span class="hint">Each investment is changed in the same proportion.</span></label>
+    </div>
+    <p class="r-preview" id="r-preview" aria-live="polite"></p>
+    <p class="error" id="realloc-error" role="alert"></p>
+    <div class="dlg-foot">
+      <button type="button" class="btn" data-close>Cancel</button>
+      <button class="btn primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="dlg-logo" aria-labelledby="logo-title">
   <h3 id="logo-title">Logo</h3>
   <p class="muted small" style="margin:0 0 10px">Pick a picture of the bank's logo (PNG, JPG or SVG). Square symbols look best. Empty edges are trimmed for you.</p>
@@ -1988,7 +2045,7 @@ body:not([data-page="settings"]) .foot { display: none; }
 <script>
 'use strict';
 
-const APP_VERSION = '2.35.1';
+const APP_VERSION = '2.36.0';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -2501,6 +2558,7 @@ function mergeData(base, local, remote) {
     subCats: mergeList(base && base.subCats, local.subCats, remote.subCats),
     paySources: mergeList(base && base.paySources, local.paySources, remote.paySources),
     inboxCleared: mergeList(base && base.inboxCleared, local.inboxCleared, remote.inboxCleared),
+    realloc: (local.realloc || remote.realloc) ? mergeList(base && base.realloc, local.realloc, remote.realloc) : undefined,
     moon: (local.moon || remote.moon) ? {
       ...(remote.moon || {}), ...(local.moon || {}),
       types: mergeList(base && base.moon && base.moon.types, (local.moon || {}).types, (remote.moon || {}).types),
@@ -2649,6 +2707,7 @@ async function saveNow() {
 }
 
 function changed() {
+  S.rCache = null;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(saveNow, SAVE_DELAY_MS);
   updateFooter();
@@ -2967,6 +3026,7 @@ function incomeTotalHtml() {
 }
 
 function render() {
+  S.rCache = null;
   syncIncome();
   document.querySelectorAll('.tab').forEach(tab => {
     // The calculator page belongs to Settings, and a heading's page to Entries
@@ -4615,7 +4675,8 @@ function renderHome() {
     const text = gap <= 0 ? '✓' : later ? inr(gap) : `−${inr(gap)}`;
     const tip = gap <= 0 ? `${month.label}: covered, ${inr(-gap)} spare` : later ? `${month.label}: needs ${inr(gap)} from Moonlights paid then (that work has not started yet)` : `${month.label}: short ${inr(gap)}`;
     const sub = gap <= 0 ? `+${inr(-gap)}` : later ? 'to earn' : mSplit.bills > 0 ? 'bills short' : 'bills ✓';
-    return `<li class="m3 ${state}${state === 'bad' && !mSplit.bills ? ' bills-ok' : ''}" title="${esc(tip)}"><span class="m3-name">${esc(name)}</span><span class="m3-val">${text}</span><span class="m3-sub">${sub}</span></li>`;
+    const changedNote = reallocFor(month.key).length ? ' · investing reallocated' : '';
+    return `<li class="m3 ${state}${state === 'bad' && !mSplit.bills ? ' bills-ok' : ''}" title="${esc(tip + changedNote)}"><span class="m3-name">${esc(name)}${changedNote ? '<span class="m3-pen" aria-label="investing reallocated"> ✎</span>' : ''}</span><span class="m3-val">${text}</span><span class="m3-sub">${sub}</span></li>`;
   }).join('');
   // Where the bills end on the bar, and whether a gap hits the bills or only investing
   const split = gapSplit(hero.transfer, hero.invest, s.buffer, hero.income);
@@ -4649,7 +4710,9 @@ function renderHome() {
         ${heroStatus}
       </div>
       ${(() => {
-        const main = hero.invest >= 1 ? [`Spend <strong>${inr(hero.spend + hero.fromSaved)}</strong>`, `Invest <strong>${inr(hero.invest)}</strong>`] : [];
+        const main = hero.invest >= 1 || reallocFor(heroMonth.key).length ? [`Spend <strong>${inr(hero.spend + hero.fromSaved)}</strong>`, `Invest <strong>${inr(hero.invest)}</strong>`] : [];
+        const rDiff = reallocFor(heroMonth.key).length ? hero.invest - baseInvestIn(heroMonth) : 0;
+        if (Math.abs(rDiff) >= 1) main.push(`<button type="button" class="hero-rtag" data-action="go-page" data-id="invest" title="Investing for ${esc(heroMonth.label)} was reallocated. Open Investments to edit it">✎ Invest changed ${rDiff < 0 ? '−' : '+'}${inr(Math.abs(rDiff))}</button>`);
         const more = [];
         if (hero.extra >= 1) more.push(`<span title="Usual month ${inr(hero.usual)}">incl. ${inr(hero.extra)} one-time</span>`);
         if (hero.fromSaved >= 1) more.push(`<span title="${inr(hero.fromSalary)} from salary, ${inr(hero.fromSaved)} from money saved earlier for bills due then">${inr(hero.fromSaved)} from savings</span>`);
@@ -5032,7 +5095,51 @@ function calcRowsHtml() {
 // What an entry needs transferred in a given month (from upcomingMonths). Yearly and quarterly bills
 // are saved up: their monthly share goes in every month, including the month they are due, so the
 // full amount is there after that month's transfer. A one-time expense is transferred in its month.
-const monthAmountIn = (e, m) => (isOnce(e) && !e.setAside ? (isDueIn(e, m) ? Number(e.amount) || 0 : 0) : monthlyEquivalent(e));
+const baseMonthAmountIn = (e, m) => (isOnce(e) && !e.setAside ? (isDueIn(e, m) ? Number(e.amount) || 0 : 0) : monthlyEquivalent(e));
+
+/* Reallocations: investing changed for one month only, the entries themselves unchanged.
+   S.data.realloc = [{ id, month: 'YYYY-MM', type: 'set' | 'move' | 'total', entry, from, to, amount }]
+   'total' sets the month's investing total (each investment in the same proportion), then 'set' gives
+   one entry a new amount, then 'move' shifts money from one investment to another.
+   A change for a month that is over is ignored, and removed the next time the list is edited. */
+const isSavingEntry = e => (S.data.sections.find(section => section.id === e.section) || {}).kind === 'savings';
+const investEntries = () => inEntriesOrder(S.data.entries.filter(e => counts(e) && isSavingEntry(e) && S.data.accounts.some(a => a.id === e.account)));
+const liveRealloc = () => { const now = monthKey(new Date()); return (S.data.realloc || []).filter(r => r.month >= now); };
+const reallocFor = key => liveRealloc().filter(r => r.month === key);
+function reallocMap(m, list) {
+  const recs = (list || liveRealloc()).filter(r => r.month === m.key);
+  if (!recs.length) return null;
+  if (!list) {
+    S.rCache = S.rCache || new Map();
+    if (S.rCache.has(m.key)) return S.rCache.get(m.key);
+  }
+  const amounts = {};
+  for (const e of investEntries()) amounts[e.id] = isDone(m.key, 'skip', e.id) ? 0 : baseMonthAmountIn(e, m);
+  const ids = Object.keys(amounts);
+  // Applied in the order saved, so the latest change wins: a new total after other changes gives exactly that total
+  for (const r of recs) {
+    const amount = Math.max(0, Number(r.amount) || 0);
+    if (r.type === 'total') {
+      const sum = ids.reduce((t, id) => t + amounts[id], 0);
+      if (sum > 0) { let given = 0; ids.forEach((id, i) => { const v = i === ids.length - 1 ? amount - given : Math.round(amounts[id] / sum * amount); amounts[id] = Math.max(0, v); given += amounts[id]; }); }
+    } else if (r.type === 'set') {
+      if (r.entry in amounts) amounts[r.entry] = amount;
+    } else if (r.type === 'move' && r.from in amounts && r.to in amounts && r.from !== r.to) {
+      const x = Math.min(amount, amounts[r.from]);
+      amounts[r.from] -= x; amounts[r.to] += x;
+    }
+  }
+  if (!list) S.rCache.set(m.key, amounts);
+  return amounts;
+}
+const monthAmountIn = (e, m) => {
+  const base = baseMonthAmountIn(e, m);
+  if (!m || !m.key || !S.data || !(S.data.realloc || []).length) return base;
+  const map = reallocMap(m);
+  return map && e.id in map ? map[e.id] : base;
+};
+// Investing in a month before any reallocation, for the "changed" notes
+const baseInvestIn = m => investEntries().reduce((t, e) => t + (isDone(m.key, 'skip', e.id) ? 0 : baseMonthAmountIn(e, m)), 0);
 
 // How many monthly shares of a yearly or quarterly bill are saved after month m's transfer:
 // a yearly bill due in May has 1 share in June and all 12 in May. Null when it has no due month.
@@ -5729,6 +5836,101 @@ function fitSubs() {
 addEventListener('resize', () => { if (S.page === 'subs') fitSubs(); });
 
 // Entries: every dated payment in the next 30 days, soonest first
+// Investments tab: changes to investing for one month, each editable or removable until its month is over
+function reallocDescribe(r) {
+  const m = upcomingMonths(13).find(x => x.key === r.month);
+  const name = id => { const e = S.data.entries.find(x => x.id === id); return e ? e.item : 'Deleted entry'; };
+  const baseOf = id => { const e = S.data.entries.find(x => x.id === id); return e && m ? baseMonthAmountIn(e, m) : 0; };
+  if (r.type === 'set') return `${esc(name(r.entry))}: ${inr(baseOf(r.entry))} → <strong>${inr(Number(r.amount) || 0)}</strong>`;
+  if (r.type === 'move') return `Move <strong>${inr(Number(r.amount) || 0)}</strong> from ${esc(name(r.from))} to ${esc(name(r.to))}`;
+  return `All investing → <strong>${inr(Number(r.amount) || 0)}</strong>`;
+}
+function reallocCardHtml() {
+  if (!investEntries().length) return '';
+  const list = liveRealloc().map((r, i) => [r, i]).sort((a, b) => a[0].month.localeCompare(b[0].month) || a[1] - b[1]).map(([r]) => r);
+  const months = upcomingMonths(13);
+  const byMonth = [...new Set(list.map(r => r.month))];
+  return `<div class="card realloc-card">
+      <div class="card-head"><h3>Reallocations</h3><button type="button" class="btn small primary" data-action="realloc-add">Reallocate</button></div>
+      ${list.length ? `<ul class="realloc-list">${byMonth.map(key => {
+        const m = months.find(x => x.key === key);
+        const diff = m ? investIn(m) - baseInvestIn(m) : 0;
+        return `<li class="realloc-month"><div class="rm-head"><span>${esc(m ? m.label : key)}</span>${Math.abs(diff) >= 1 ? `<span class="rm-diff ${diff < 0 ? 'down' : 'up'}">Invest ${diff < 0 ? '−' : '+'}${inr(Math.abs(diff))}</span>` : ''}</div>
+          ${list.filter(r => r.month === key).map(r => `<div class="rm-row"><span class="rm-text">${reallocDescribe(r)}</span>
+            <button type="button" class="btn icon-btn" data-action="realloc-edit" data-id="${esc(r.id)}" aria-label="Edit this change" title="Edit"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M13.6 3.6a1.9 1.9 0 0 1 2.8 2.8L7.2 15.6 3.5 16.5l.9-3.7z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
+            <button type="button" class="btn icon-btn" data-action="realloc-delete" data-id="${esc(r.id)}" aria-label="Delete this change" title="Delete"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>`).join('')}
+        </li>`;
+      }).join('')}</ul>` : '<p class="empty realloc-empty">Change investing for one month: lower, raise or skip one investment, move money between two, or set a new total. Your entries stay as they are.</p>'}
+    </div>`;
+}
+
+// The Reallocate dialog: month, what to change, and a live before/after of that month's investing
+function reallocType() { const on = document.querySelector('#r-type-seg button.on'); return on ? on.dataset.v : 'set'; }
+function setReallocType(type) {
+  for (const b of document.querySelectorAll('#r-type-seg button')) { const on = b.dataset.v === type; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; }
+  $('r-set').hidden = type !== 'set'; $('r-move').hidden = type !== 'move'; $('r-total').hidden = type !== 'total';
+  reallocPreview();
+}
+function fillReallocEntries() {
+  const m = upcomingMonths(13).find(x => x.key === $('r-month').value) || upcomingMonths(1)[0];
+  const opts = investEntries().map(e => `<option value="${esc(e.id)}">${esc(e.item)} · ${inr(baseMonthAmountIn(e, m))}</option>`).join('');
+  for (const id of ['r-entry', 'r-from', 'r-to']) { const sel = $(id); const keep = sel.value; sel.innerHTML = opts; if (keep && [...sel.options].some(o => o.value === keep)) sel.value = keep; }
+  if ($('r-to').value === $('r-from').value && $('r-to').options.length > 1) $('r-to').selectedIndex = 1;
+}
+function reallocCandidate() {
+  const type = reallocType();
+  const rec = { id: S.editingRealloc || newId('ra'), month: $('r-month').value, type };
+  if (type === 'set') Object.assign(rec, { entry: $('r-entry').value, amount: $('r-amount').value === '' ? NaN : Number($('r-amount').value) });
+  if (type === 'move') Object.assign(rec, { from: $('r-from').value, to: $('r-to').value, amount: Number($('r-move-amount').value) });
+  if (type === 'total') Object.assign(rec, { amount: $('r-total-amount').value === '' ? NaN : Number($('r-total-amount').value) });
+  return rec;
+}
+// The list without the change being edited, and without one it replaces (one total per month, one new amount per entry)
+function reallocOthers(rec) {
+  return liveRealloc().filter(r => r.id !== rec.id && !(r.month === rec.month && r.type === rec.type && (rec.type === 'total' || (rec.type === 'set' && r.entry === rec.entry))));
+}
+function reallocPreview() {
+  const m = upcomingMonths(13).find(x => x.key === $('r-month').value);
+  if (!m) { $('r-preview').textContent = ''; return; }
+  const rec = reallocCandidate();
+  const others = reallocOthers(rec);
+  const sumWith = list => { const map = reallocMap(m, list); return investEntries().reduce((t, e) => t + (map && e.id in map ? map[e.id] : isDone(m.key, 'skip', e.id) ? 0 : baseMonthAmountIn(e, m)), 0); };
+  const before = sumWith(others);
+  const ok = Number.isFinite(rec.amount) && rec.amount >= 0 && !(rec.type === 'move' && (!rec.amount || rec.from === rec.to));
+  const after = ok ? sumWith([...others, rec]) : before;
+  $('r-preview').innerHTML = `${esc(m.label)} investing: <strong>${inr(before)}</strong>${ok && after !== before ? ` → <strong>${inr(after)}</strong> <span class="${after < before ? 'down' : 'up'}">(${after < before ? '−' : '+'}${inr(Math.abs(after - before))})</span>` : ok && rec.type === 'move' ? ' · total stays the same' : ''}`;
+}
+function openReallocDialog(rec) {
+  if (!investEntries().length) { toast('Add an investment entry first.', true); return; }
+  S.editingRealloc = rec ? rec.id : null;
+  $('realloc-title').textContent = rec ? 'Edit reallocation' : 'Reallocate';
+  $('r-month').innerHTML = upcomingMonths(13).map((m, i) => `<option value="${m.key}">${esc(m.label)}${i === 0 ? ' (this month)' : ''}</option>`).join('');
+  $('r-month').value = rec ? rec.month : (upcomingMonths(3)[2] || upcomingMonths(1)[0]).key;
+  fillReallocEntries();
+  $('r-amount').value = ''; $('r-move-amount').value = ''; $('r-total-amount').value = '';
+  if (rec && rec.type === 'set') { $('r-entry').value = rec.entry; $('r-amount').value = rec.amount; }
+  if (rec && rec.type === 'move') { $('r-from').value = rec.from; $('r-to').value = rec.to; $('r-move-amount').value = rec.amount; }
+  if (rec && rec.type === 'total') $('r-total-amount').value = rec.amount;
+  $('realloc-error').textContent = '';
+  setReallocType(rec ? rec.type : 'set');
+  $('dlg-realloc').showModal();
+}
+function handleReallocSubmit(event) {
+  event.preventDefault();
+  const rec = reallocCandidate();
+  const err = msg => { $('realloc-error').textContent = msg; };
+  if (rec.type === 'set' && !rec.entry) return err('Choose an investment.');
+  if ((rec.type === 'set' || rec.type === 'total') && !(Number.isFinite(rec.amount) && rec.amount >= 0)) return err('Enter the new amount (0 or more).');
+  if (rec.type === 'move' && rec.from === rec.to) return err('Choose two different investments.');
+  if (rec.type === 'move' && !(rec.amount > 0)) return err('Enter how much to move.');
+  S.data.realloc = [...reallocOthers(rec), rec];
+  $('dlg-realloc').close();
+  changed();
+  render();
+  const m = upcomingMonths(13).find(x => x.key === rec.month);
+  toast(`${m ? m.label : 'That month'}: investing changed. It shows everywhere for that month.`);
+}
+
 function entriesSoonHtml(invest = false) {
   const isSaving = e => (S.data.sections.find(x => x.id === e.section) || {}).kind === 'savings';
   const live = inEntriesOrder(S.data.entries.filter(e => isSaving(e) === invest && counts(e) && S.data.accounts.some(a => a.id === e.account) && (dayOf(e) || hasDue(e) || e.trialEnd)));
@@ -5796,7 +5998,7 @@ function renderEntries() {
       <input id="entry-search" type="search" placeholder="Search ${invest ? 'investments' : 'spends'}" value="${esc(S.search || '')}" autocomplete="off">
     </label>
     <div id="entry-results"></div>
-    <div id="entry-headings">${entriesSoonHtml(invest)}${cards || (invest
+    <div id="entry-headings">${invest ? reallocCardHtml() : ''}${entriesSoonHtml(invest)}${cards || (invest
       ? emptyState('list', 'No investment headings yet', 'Add a heading here for savings and investments, or edit a heading and set its kind to Savings and investments.', '<button class="btn primary" data-action="add-section">＋ Add heading</button>')
       : emptyState('list', 'No headings yet', 'Headings group your spends, like Home or Bills.', '<button class="btn primary" data-action="add-section">＋ Add heading</button>'))}</div>`;
   const search = $('entry-search');
@@ -7129,6 +7331,14 @@ const actions = {
   },
   'close-heading'() { go(currentHeadingPage()); },
   'go-page'(id) { go(id); },
+  'realloc-add'() { openReallocDialog(null); },
+  'realloc-edit'(id) { openReallocDialog(liveRealloc().find(r => r.id === id) || null); },
+  async 'realloc-delete'(id) {
+    if (!await ask('Delete this change? That month goes back to the usual amounts.', 'Delete', true)) return;
+    S.data.realloc = liveRealloc().filter(r => r.id !== id);
+    changed();
+    render();
+  },
   'close-calculator'() { go('settings'); },
   'open-start-month'() { go('start-month'); },
   'open-settings-section'(id) { S.settingsSection = id; go('settings-section'); },
@@ -7299,6 +7509,17 @@ function start() {
   $('e-share-full').addEventListener('input', updateShareAmount);
   $('e-share-people').addEventListener('input', updateShareAmount);
   $('heading-form').addEventListener('submit', handleHeadingSubmit);
+  $('realloc-form').addEventListener('submit', handleReallocSubmit);
+  $('r-type-seg').addEventListener('click', event => { const b = event.target.closest('button[data-v]'); if (b) setReallocType(b.dataset.v); });
+  $('r-type-seg').addEventListener('keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    const list = [...document.querySelectorAll('#r-type-seg button')];
+    const at = list.findIndex(b => b.classList.contains('on'));
+    const next = list[(at + (event.key === 'ArrowRight' ? 1 : list.length - 1)) % list.length];
+    setReallocType(next.dataset.v); next.focus(); event.preventDefault();
+  });
+  $('r-month').addEventListener('change', () => { fillReallocEntries(); reallocPreview(); });
+  for (const id of ['r-entry', 'r-from', 'r-to', 'r-amount', 'r-move-amount', 'r-total-amount']) $(id).addEventListener('input', reallocPreview);
   $('source-form').addEventListener('submit', handleSourceSubmit);
   $('cat-form').addEventListener('submit', handleCatSubmit);
   $('cat-delete').addEventListener('click', deleteCat);

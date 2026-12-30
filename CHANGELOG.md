@@ -328,3 +328,14 @@ A fresh start: this is the first published version. It includes:
 - Transfers on Home: the total no longer spills out of the card. It shows Spend · Invest on one line and the yearly-bills note under it.
 - Computers: account names get the full row and the role shows on hover. Phones: the name and role each stay on one line.
 - Where your income goes: parts at ₹0 are hidden, tiny shares show "<1%", and on phones the legend sits in two columns.
+
+## 2.36.0
+
+- Investments tab: new Reallocations card. Tap Reallocate to change investing for one month only (this month or up to 12 months ahead):
+  - One entry: give one investment a new amount that month (0 skips it).
+  - Move: shift money from one investment to another. The total stays the same.
+  - Whole month: set a new investing total. Each investment changes in the same proportion.
+- The dialog shows the month's investing before and after while you type.
+- The change applies everywhere for that month: the big card, Spend · Invest, the three-month strip, Coming up and Transfers. Your entries stay as they are.
+- Home shows a small "Invest changed" tag on the big card (tap it to open Investments) and a pencil mark on that month in the strip.
+- Each change can be edited or deleted any time. Once its month is over it is no longer used and leaves the list.
