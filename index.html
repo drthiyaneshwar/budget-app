@@ -1577,6 +1577,29 @@ body:not([data-page="settings"]) .foot { display: none; }
 :root[data-theme="dark"] .best-tag.stale { color: #F0B35A; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .best-tag.stale { color: #F0B35A; } }
 .price-acts { display: inline-flex; gap: 6px; flex: none; }
+
+/* Spend and invest shown apart */
+.hero-si { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 6px; font-size: .88rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.hero-si strong { color: var(--text); font-weight: 650; }
+.hero-flow.has-mark .hf-bar { margin-bottom: 16px; }
+.hf-bills { position: absolute; top: -5px; bottom: -5px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--text); opacity: .75; }
+.hf-bills-label { position: absolute; top: 16px; transform: translateX(-50%); font-size: .64rem; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.hero-si-note { margin-top: 10px; padding: 7px 10px; border-radius: 9px; font-size: .8rem; font-weight: 600; }
+.hero-si-note.good { background: var(--good-bg); color: #1F5C3C; }
+.hero-si-note.bad { background: var(--bad-bg); color: #9B2A25; }
+:root[data-theme="dark"] .hero-si-note.good { color: var(--good); }
+:root[data-theme="dark"] .hero-si-note.bad { color: var(--bad); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .hero-si-note.good { color: var(--good); } :root:not([data-theme="light"]) .hero-si-note.bad { color: var(--bad); } }
+.m3-sub { font-size: .66rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.m3.bad .m3-sub { color: var(--bad); font-weight: 600; }
+.m3.bad.bills-ok .m3-sub { color: var(--good); }
+.si-chips { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.need .si-chips { display: flex; margin: 4px 0 2px; justify-content: flex-end; }
+.si-chip { padding: 1px 8px; border-radius: 999px; font-size: .7rem; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.si-chip.sp { background: color-mix(in srgb, var(--accent) 12%, transparent); color: #1C4F8F; }
+.si-chip.in { background: color-mix(in srgb, var(--good) 13%, transparent); color: #24603F; }
+:root[data-theme="dark"] .si-chip.sp { color: #9CC3F0; } :root[data-theme="dark"] .si-chip.in { color: #8FD1A8; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .si-chip.sp { color: #9CC3F0; } :root:not([data-theme="light"]) .si-chip.in { color: #8FD1A8; } }
 </style>
 </head>
 <body>
@@ -1648,7 +1671,8 @@ body:not([data-page="settings"]) .foot { display: none; }
         <button class="tab" data-page="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg><span>Home</span></button>
         <button class="tab tab-inbox" data-page="inbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1.5 3h5L16 13h5"/></svg><span>Inbox</span><span class="tab-count" id="inbox-count" hidden></span></button>
         <button class="tab" data-page="earnings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></svg><span>Moonlights</span></button>
-        <button class="tab" data-page="entries"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Entries</span></button>
+        <button class="tab" data-page="entries"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Spends</span></button>
+        <button class="tab" data-page="invest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg><span>Investments</span></button>
         <button class="tab" data-page="subs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg><span class="tab-long">Subscriptions</span><span class="tab-short">Subs</span></button>
         <button class="tab" data-page="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Settings</span></button>
       </nav>
@@ -1917,7 +1941,7 @@ body:not([data-page="settings"]) .foot { display: none; }
 <script>
 'use strict';
 
-const APP_VERSION = '2.33.0';
+const APP_VERSION = '2.34.0';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -2899,7 +2923,7 @@ function render() {
   syncIncome();
   document.querySelectorAll('.tab').forEach(tab => {
     // The calculator page belongs to Settings, and a heading's page to Entries
-    const current = { calculator: 'settings', 'start-month': 'settings', 'settings-section': 'settings', heading: 'entries', 'earn-days': 'earnings', 'earn-month': 'earnings', 'earn-section': 'earnings' }[S.page] || S.page;
+    const current = { calculator: 'settings', 'start-month': 'settings', 'settings-section': 'settings', heading: currentHeadingPage(), 'earn-days': 'earnings', 'earn-month': 'earnings', 'earn-section': 'earnings' }[S.page] || S.page;
     if (tab.dataset.page === current) tab.setAttribute('aria-current', 'page');
     else tab.removeAttribute('aria-current');
   });
@@ -2918,7 +2942,7 @@ function render() {
   // height while it is rebuilt, and the row that was tapped (or the first row on screen) is put back in place
   const place = S.page === S.drawnPage ? screenPlace() : null;
   S.drawnPage = S.page;
-  ({ home: renderHome, inbox: renderInbox, earnings: renderEarnings, 'earn-section': renderEarnings, 'earn-days': renderEarnDays, 'earn-month': renderEarnMonth, entries: renderEntries, heading: renderHeading, subs: renderSubs, settings: renderSettings, 'settings-section': renderSettings, 'start-month': renderStartMonth, calculator: renderCalculator })[S.page]();
+  ({ home: renderHome, inbox: renderInbox, earnings: renderEarnings, 'earn-section': renderEarnings, 'earn-days': renderEarnDays, 'earn-month': renderEarnMonth, entries: renderEntries, invest: renderEntries, heading: renderHeading, subs: renderSubs, settings: renderSettings, 'settings-section': renderSettings, 'start-month': renderStartMonth, calculator: renderCalculator })[S.page]();
   if (S.mhGain === gain) S.mhGain = 0;
   if (place) restorePlace(place);
   const h2 = document.querySelector('#page .page-head h2, #page .sec-title');
@@ -2930,13 +2954,16 @@ function render() {
 }
 
 // "Budget / Entries / Heading" path above the title, on computer
-const TAB_NAMES = { home: 'Home', inbox: 'Inbox', earnings: 'Moonlights', entries: 'Entries', subs: 'Subscriptions', settings: 'Settings' };
+const TAB_NAMES = { home: 'Home', inbox: 'Inbox', earnings: 'Moonlights', entries: 'Spends', invest: 'Investments', subs: 'Subscriptions', settings: 'Settings' };
+// Spend headings live on Spends (page "entries"), Savings and investments headings on Investments
+const headingPage = section => (section && section.kind === 'savings' ? 'invest' : 'entries');
+const currentHeadingPage = () => headingPage(S.data && S.data.sections.find(x => x.id === S.heading));
 const PARENT_TAB = { heading: 'entries', 'settings-section': 'settings', 'start-month': 'settings', calculator: 'settings', 'earn-days': 'earnings', 'earn-month': 'earnings', 'earn-section': 'earnings' };
 function addCrumb() {
   const main = $('page');
   const title = main.querySelector('.page-head h2');
   if (!title) return;
-  const parent = PARENT_TAB[S.page];
+  const parent = S.page === 'heading' ? currentHeadingPage() : PARENT_TAB[S.page];
   const name = title.firstElementChild && title.classList.contains('sec-title') ? title.firstElementChild.textContent : title.textContent;
   const crumb = document.createElement('nav');
   crumb.className = 'crumb';
@@ -4446,7 +4473,7 @@ function renderHome() {
   };
   const groupsHtml = s.bySection.length ? `<div class="groups${asideEntries.length ? '' : ' two'}">
       ${group('Expenses', 'expense', expenseEntries, 'No expense entries yet.')}
-      ${group('Savings', 'saving', savingEntries, 'None yet. On the Entries page, edit a heading and set its kind to Savings and investments.')}
+      ${group('Savings', 'saving', savingEntries, 'None yet. Add a heading on the Investments page.')}
       ${asideEntries.length ? group('Set aside', 'aside', asideEntries, '') : ''}
     </div>` : '';
 
@@ -4484,7 +4511,7 @@ function renderHome() {
         ${typeBlock('Expenses', 'expense', rowsFor(expenseEntries))}
         ${typeBlock('Savings and investments', 'saving', rowsFor(savingEntries))}
         ${typeBlock('Set aside', 'aside', rowsFor(asideEntries))}
-      </table></div>` : '<p class="empty" id="summary-headings">No headings yet. Add one on the Entries page.</p>') : ''}
+      </table></div>` : '<p class="empty" id="summary-headings">No headings yet. Add one on the Spends or Investments page.</p>') : ''}
     </div>`;
 
   // The big card can show the month two ahead (what this month's Moonlights pay for) or this month
@@ -4503,6 +4530,8 @@ function renderHome() {
       income, salary, moonPaid, transfer, usual: usualTransfer, extra: transfer - usualTransfer, left: income - transfer, ahead: true };
   }
   hero.bufferOk = hero.left >= s.buffer;
+  hero.invest = investIn(hero.ahead ? ahead : upcomingMonths(1)[0]);
+  hero.spend = hero.transfer - hero.invest;
   // One bar shows the month at a glance: salary and Moonlights against what is needed (transfers plus the buffer)
   const heroNeed = hero.transfer + s.buffer;
   const heroGap = heroNeed - hero.income;
@@ -4523,19 +4552,28 @@ function renderHome() {
   const strip = upcomingMonths(5).slice(2).map(month => {
     const transfer = s.accounts.reduce((total, row) => total + row.entries.reduce((t, e) => t + monthAmountIn(e, month), 0), 0);
     const gap = transfer + s.buffer - salary - earningsPaidIn(month.key);
+    const mSplit = gapSplit(transfer, investIn(month), s.buffer, salary + earningsPaidIn(month.key));
     // Work for that month not started yet: what it still needs, not a shortfall
     const later = addMonths(month.key, -workDelay) > nowKey3;
     const name = month.label.split(' ')[0].slice(0, 3);
     const state = gap <= 0 ? 'good' : later ? 'todo' : 'bad';
     const text = gap <= 0 ? '✓' : later ? inr(gap) : `−${inr(gap)}`;
     const tip = gap <= 0 ? `${month.label}: covered, ${inr(-gap)} spare` : later ? `${month.label}: needs ${inr(gap)} from Moonlights paid then (that work has not started yet)` : `${month.label}: short ${inr(gap)}`;
-    return `<li class="m3 ${state}" title="${esc(tip)}"><span class="m3-name">${esc(name)}</span><span class="m3-val">${text}</span></li>`;
+    const sub = gap <= 0 ? `+${inr(-gap)}` : later ? 'to earn' : mSplit.bills > 0 ? 'bills short' : 'bills ✓';
+    return `<li class="m3 ${state}${state === 'bad' && !mSplit.bills ? ' bills-ok' : ''}" title="${esc(tip)}"><span class="m3-name">${esc(name)}</span><span class="m3-val">${text}</span><span class="m3-sub">${sub}</span></li>`;
   }).join('');
-  const heroFlow = `<div class="hero-flow">
+  // Where the bills end on the bar, and whether a gap hits the bills or only investing
+  const split = gapSplit(hero.transfer, hero.invest, s.buffer, hero.income);
+  const billsAt = hero.invest >= 1 ? hero.spend + s.buffer : 0;
+  const splitNote = hero.invest >= 1 && heroGap > 0 ? (split.bills > 0
+    ? `<div class="hero-si-note bad">⚠ Bills short by ${inr(split.bills)}${split.invest >= 1 ? ` · investing short by ${inr(split.invest)}` : ''}</div>`
+    : `<div class="hero-si-note good">✓ Bills covered · only investing short by ${inr(split.invest)}</div>`) : '';
+  const heroFlow = `<div class="hero-flow${billsAt ? ' has-mark' : ''}">
       <div class="hf-bar" role="img" aria-label="Salary ${inr(hero.salary)}, Moonlights ${inr(hero.moonPaid)}, needed ${inr(heroNeed)}${heroGap > 0 ? `, short ${inr(heroGap)}` : `, spare ${inr(-heroGap)}`}">
-        <span class="hf-salary" style="width:${pct(hero.salary)}"></span><span class="hf-moon" style="width:${pct(hero.moonPaid)}"></span>${heroGap > 0 ? `<span class="hf-short" style="width:${pct(heroGap)}"></span>` : `<i class="hf-need" style="left:${pct(heroNeed)}"></i>`}
+        <span class="hf-salary" style="width:${pct(hero.salary)}"></span><span class="hf-moon" style="width:${pct(hero.moonPaid)}"></span>${heroGap > 0 ? `<span class="hf-short" style="width:${pct(heroGap)}"></span>` : `<i class="hf-need" style="left:${pct(heroNeed)}"></i>`}${billsAt ? `<i class="hf-bills" style="left:${pct(billsAt)}" title="Bills${s.buffer >= 1 ? ' and buffer' : ''} end here: ${inr(billsAt)}"></i><span class="hf-bills-label" style="left:${pct(billsAt)}">bills</span>` : ''}
       </div>
       <div class="hf-legend"><span><i class="hf-salary"></i>Salary <strong>${inr(hero.salary)}</strong></span>${hero.moonPaid >= 1 || hero.ahead ? `<span><i class="hf-moon"></i>Moonlights <strong>${inr(hero.moonPaid)}</strong></span>` : ''}${heroGap > 0 ? `<span><i class="hf-short"></i>Short <strong>${inr(heroGap)}</strong></span>` : ''}</div>
+      ${splitNote}
       <ul class="m3-strip" aria-label="Next three months">${strip}</ul>
     </div>`;
   const heroSwitch = `<div class="hero-switch" role="group" aria-label="Month shown">
@@ -4556,6 +4594,7 @@ function renderHome() {
           <div class="hero-label" id="hero-label">${esc(hero.label)}</div>
           <div class="hero-line"><div class="hero-value">${money(hero.total)}</div>
           ${hero.fromSaved >= 1 ? `<span class="hero-split">${inr(hero.fromSalary)} from salary<br>+ ${inr(hero.fromSaved)} saved for bills due ${hero.ahead ? 'then' : 'now'}</span>` : Math.abs(hero.extra) >= 1 ? `<span class="hero-split">Usual ${inr(hero.usual)} ${hero.extra > 0 ? '+' : '−'} ${inr(Math.abs(hero.extra))} one-time</span>` : ''}</div>
+          ${hero.invest >= 1 ? `<div class="hero-si"><span>Spend <strong>${inr(hero.spend + hero.fromSaved)}</strong></span><span>Invest <strong>${inr(hero.invest)}</strong></span></div>` : ''}
         </div>
         ${heroStatus}
       </div>
@@ -4573,8 +4612,8 @@ function renderHome() {
     <div class="card">
       <div class="card-head"><h3>Transfers this month</h3><span class="subtotals">${sentCount ? `${sentCount} of ${payCount} sent` : 'Tick each one once sent'}</span></div>
       ${payRows ? `<ul class="pay-list">${payRows}</ul>
-        <div class="pay-total"><span>Total to transfer<span class="pay-role">${Math.abs(dueExtra) >= 1 ? `This month, with one-time expenses · usual month ${inr(usualTransfer)}` : `Includes ${inr(s.totals.yearlyPerMonth)} a month for yearly bills (${inr(s.totals.yearlyRouted)} a year)`}</span></span><span class="pay-amount">${money(s.totalTransfer)}</span></div>`
-        : `<p class="empty">${s.accounts.length ? 'No transfers yet. Add entries on the Entries page.' : 'No accounts yet. Add one in Settings, under Accounts.'}</p>`}
+        <div class="pay-total"><span>Total to transfer<span class="pay-role">${(() => { const inv = investIn(upcomingMonths(1)[0]); return inv >= 1 ? `Spend ${inr(s.totalTransfer - inv)} + Invest ${inr(inv)} · ` : ''; })()}${Math.abs(dueExtra) >= 1 ? `This month, with one-time expenses · usual month ${inr(usualTransfer)}` : `Includes ${inr(s.totals.yearlyPerMonth)} a month for yearly bills (${inr(s.totals.yearlyRouted)} a year)`}</span></span><span class="pay-amount">${money(s.totalTransfer)}</span></div>`
+        : `<p class="empty">${s.accounts.length ? 'No transfers yet. Add entries on the Spends page.' : 'No accounts yet. Add one in Settings, under Accounts.'}</p>`}
     </div>
     ${summaryHtml}
     </div></div>`;
@@ -4724,7 +4763,7 @@ function billsHtml() {
   const accountName = id => (S.data.accounts.find(a => a.id === id) || {}).name || '';
   if (!dated.length) {
     return `<div class="card"><div class="card-head"><h3>Coming up</h3></div>
-      <p class="empty">Add a due month to your yearly and quarterly entries to see when each one is paid. Edit an entry on the Entries page to add it.</p></div>`;
+      <p class="empty">Add a due month to your yearly and quarterly entries to see when each one is paid. Edit the entry on the Spends or Investments page to add it.</p></div>`;
   }
   // Each month: bills that will be paid, then set-aside costs that may happen
   const sumOf = (list, key) => list.reduce((sum, e) => sum + (key && isDone(key, 'skip', e.id) ? 0 : Number(e.amount) || 0), 0);
@@ -4758,6 +4797,7 @@ function billsHtml() {
         ${n.aside ? `<div class="need-line"><span>Set aside, monthly share</span><span>${inr(n.aside)}</span></div>` : ''}
         ${n.skipped.length ? `<div class="need-line need-skip"><span>Excluded this month (${n.skipped.length})</span><span>− ${inr(n.skippedTotal)}</span></div>` : ''}
         <div class="need-total"><span>Total needed</span><strong>${inr(n.needed)}</strong></div>
+        ${(() => { const inv = investIn(m); return inv >= 1 ? `<div class="si-chips"><span class="si-chip sp">Spend ${inr(n.needed - inv)}</span><span class="si-chip in">Invest ${inr(inv)}</span></div>` : ''; })()}
         ${n.laterShares + n.aside >= 1 ? `<div class="need-out" title="Monthly expenses, savings and investments, one-time and bills due this month. The rest is only put away in your own accounts for later."><span>(${inr(n.regular + n.invest + n.once + n.dueFull)} paid out this month)</span></div>` : ''}
         ${n.fromSaved >= 1 ? `<div class="need-from"><span>From this month's transfer</span><span>${inr(n.transfer)}</span></div>
         <div class="need-from"><span>From money saved earlier for the bills due</span><span>${inr(n.fromSaved)}</span></div>` : ''}
@@ -4786,7 +4826,7 @@ function billsHtml() {
         <button class="due-toggle" data-action="toggle-group" data-id="${id}" aria-expanded="false">
           <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
           <span class="due-toggle-month">${label}</span>
-          <span class="due-toggle-sum">${needed.once >= 1 ? `<span>+ ${inr(needed.once)} one-time</span>` : ''}${needed.fromSaved >= 1 ? `<span>+ ${inr(needed.fromSaved)} from savings</span>` : ''}<span>Money needed <strong>${inr(needed.total)}</strong></span></span>
+          <span class="due-toggle-sum">${needed.once >= 1 ? `<span>+ ${inr(needed.once)} one-time</span>` : ''}${needed.fromSaved >= 1 ? `<span>+ ${inr(needed.fromSaved)} from savings</span>` : ''}<span>Money needed <strong>${inr(needed.total)}</strong></span>${(() => { const inv = investIn(m); return inv >= 1 ? `<span class="si-chips"><span class="si-chip sp">Spend ${inr(needed.total - inv)}</span><span class="si-chip in">Invest ${inr(inv)}</span></span>` : ''; })()}</span>
         </button>
       </li>`;
     }
@@ -4813,7 +4853,7 @@ function billsHtml() {
       </label>
     </li>` + monthRow(shown[1]);
   const undatedNote = undated.length
-    ? `<div class="notice due-note">${undated.length === 1 ? '1 yearly or quarterly entry has' : `${undated.length} yearly or quarterly entries have`} no due month yet: ${undated.map(e => esc(e.item)).join(', ')}. Add one with Edit on the Entries page.</div>`
+    ? `<div class="notice due-note">${undated.length === 1 ? '1 yearly or quarterly entry has' : `${undated.length} yearly or quarterly entries have`} no due month yet: ${undated.map(e => esc(e.item)).join(', ')}. Add one with Edit on the Spends or Investments page.</div>`
     : '';
 
   return `<div class="card">
@@ -4954,6 +4994,20 @@ function sharesSaved(e, m) {
 //   needed   = monthly + savings + one-time + bills due (full) + shares for bills due later + set aside
 //   transfer = needed - fromSaved   (what goes from salary)
 //   fromSaved = bills due (full) - their monthly shares   (saved in earlier months)
+// The part of a month's transfer that goes to savings and investments (headings of the Savings type).
+// Everything else (expenses, bills and set-aside) is spending.
+function investIn(m) {
+  const isSaving = e => (S.data.sections.find(section => section.id === e.section) || {}).kind === 'savings';
+  return S.data.entries.filter(e => counts(e) && isSaving(e) && S.data.accounts.some(a => a.id === e.account) && !isDone(m.key, 'skip', e.id))
+    .reduce((total, e) => total + monthAmountIn(e, m), 0);
+}
+// A month's gap split into bills and investing: bills (with the buffer) are covered first, investing gets the rest
+function gapSplit(transfer, invest, buffer, income) {
+  const bills = Math.max(0, transfer - invest + buffer - income);
+  const total = Math.max(0, transfer + buffer - income);
+  return { bills, invest: total - bills, total };
+}
+
 function monthNeed(m) {
   // Bills you excluded for this month (✕ in Coming up) are left out of this month only
   const all = inEntriesOrder(S.data.entries.filter(e => counts(e) && S.data.accounts.some(a => a.id === e.account)));
@@ -5043,7 +5097,7 @@ function renderStartMonth() {
           ${hasBalance && at === 0 ? `<div class="start-balance ${gap >= 0 ? 'good' : 'bad'}">Balance you entered (${esc(dateText(row.account.balanceDate || new Date()))}): ${inr(Number(balance))} · ${gap >= 0 ? `${inr(gap)} more than needed` : `${inr(-gap)} short`}</div>` : ''}
         </div>`}
       </li>`;
-    }).join('')}</ul></div>` : '<div class="card"><p class="empty">Add entries with an account on the Entries page to see this.</p></div>'}
+    }).join('')}</ul></div>` : '<div class="card"><p class="empty">Add entries with an account on the Spends or Investments page to see this.</p></div>'}
     <p class="small muted">Each yearly or quarterly bill gets its monthly share every month, starting the month after it is paid, so the full amount is there after the transfer in its due month. A bill due in May is saved from June to the next May. If you started saving later, the account will show as short until it catches up.</p>`;
   $('start-pick').addEventListener('change', () => { S.startPick = Number($('start-pick').value); render(); });
 }
@@ -5618,14 +5672,16 @@ function fitSubs() {
 addEventListener('resize', () => { if (S.page === 'subs') fitSubs(); });
 
 // Entries: every dated payment in the next 30 days, soonest first
-function entriesSoonHtml() {
-  const live = inEntriesOrder(S.data.entries.filter(e => counts(e) && S.data.accounts.some(a => a.id === e.account) && (dayOf(e) || hasDue(e) || e.trialEnd)));
+function entriesSoonHtml(invest = false) {
+  const isSaving = e => (S.data.sections.find(x => x.id === e.section) || {}).kind === 'savings';
+  const live = inEntriesOrder(S.data.entries.filter(e => isSaving(e) === invest && counts(e) && S.data.accounts.some(a => a.id === e.account) && (dayOf(e) || hasDue(e) || e.trialEnd)));
   const soon = upcomingPayments(live, 30);
   if (!soon.length) return '';
-  const open = S.open.has('entries-soon');
+  const openId = invest ? 'invest-soon' : 'entries-soon';
+  const open = S.open.has(openId);
   const sum = soon.filter(x => !x.trial).reduce((t, x) => t + (Number(x.e.amount) || 0), 0);
   return `<div class="card">
-      <button class="card-head summary-toggle" data-action="toggle-group" data-id="entries-soon" aria-expanded="${open}">
+      <button class="card-head summary-toggle" data-action="toggle-group" data-id="${openId}" aria-expanded="${open}">
         <span><span class="summary-title">Next 30 days</span><span class="subtotals" style="display:block">${soon.length} payment${soon.length === 1 ? '' : 's'} · ${inr(sum)}</span></span>
         <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
       </button>
@@ -5661,26 +5717,31 @@ function inEntriesOrder(list) {
 }
 
 function renderEntries() {
-  const many = S.data.sections.length > 1;
-  const blocks = orderedSections().map(section => {
+  const invest = S.page === 'invest';
+  S.lastListPage = S.page;
+  const mine = section => (section.kind === 'savings') === invest;
+  const sections = orderedSections().filter(mine);
+  const many = sections.length > 1;
+  const blocks = sections.map(section => {
     const entries = S.data.entries.filter(e => e.section === section.id);
     const monthly = entries.reduce((total, e) => total + monthlyEquivalent(e), 0);
     return `<div class="h-cell" data-id="${esc(section.id)}"><button class="h-block" data-action="open-heading" data-id="${esc(section.id)}">
         <span class="sec-title h-block-title"><span>${esc(section.name)}</span><span class="h-count">${entries.length}</span></span>
-        ${kindTag(section)}
         <span class="h-block-value">${inr(monthly)}<span> a month</span></span>
         <span class="h-block-year">${inr(monthly * 12)} a year</span>
       </button>${many ? `<button type="button" class="drag-handle h-drag" aria-label="Drag to move ${esc(section.name)}" title="Drag to reorder"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 6h12M4 10h12M4 14h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>` : ''}</div>`;
   }).join('');
   const cards = blocks ? `<div class="h-grid drag-list drag-grid" data-kind="headings">${blocks}</div>` : '';
   $('page').innerHTML = `
-    <div class="page-head"><h2>Entries</h2><button class="btn primary head-add" data-action="add-section" aria-label="Add heading" title="Add heading"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="head-add-text">Add heading</span></button></div>
+    <div class="page-head"><div><h2>${invest ? 'Investments' : 'Spends'}</h2>${(() => { const ids = new Set(sections.map(x => x.id)); const total = S.data.entries.filter(e => ids.has(e.section) && counts(e)).reduce((t, e) => t + monthlyEquivalent(e), 0); return total >= 1 ? `<div class="page-sub">${inr(total)} a month · ${inr(total * 12)} a year</div>` : ''; })()}</div><button class="btn primary head-add" data-action="add-section" aria-label="Add heading" title="Add heading"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="head-add-text">Add heading</span></button></div>
     ${!S.data.accounts.length ? '<div class="notice">Add an account in Settings, under Accounts, before adding entries.</div>' : ''}
     <label class="search-box"><span class="sr-only">Search entries</span>
-      <input id="entry-search" type="search" placeholder="Search entries, headings, accounts or notes" value="${esc(S.search || '')}" autocomplete="off">
+      <input id="entry-search" type="search" placeholder="Search ${invest ? 'investments' : 'spends'}" value="${esc(S.search || '')}" autocomplete="off">
     </label>
     <div id="entry-results"></div>
-    <div id="entry-headings">${entriesSoonHtml()}${cards || emptyState('list', 'No headings yet', 'Headings group your entries, like Home or Savings.', '<button class="btn primary" data-action="add-section">＋ Add heading</button>')}</div>`;
+    <div id="entry-headings">${entriesSoonHtml(invest)}${cards || (invest
+      ? emptyState('list', 'No investment headings yet', 'Add a heading here for savings and investments, or edit a heading and set its kind to Savings and investments.', '<button class="btn primary" data-action="add-section">＋ Add heading</button>')
+      : emptyState('list', 'No headings yet', 'Headings group your spends, like Home or Bills.', '<button class="btn primary" data-action="add-section">＋ Add heading</button>'))}</div>`;
   const search = $('entry-search');
   search.addEventListener('input', () => { S.search = search.value; showSearch(); });
   showSearch();
@@ -5692,7 +5753,8 @@ function showSearch() {
   $('entry-headings').hidden = Boolean(query);
   if (!query) { $('entry-results').innerHTML = ''; return; }
   const name = (list, id) => (list.find(x => x.id === id) || {}).name || '';
-  const found = inEntriesOrder(S.data.entries).filter(e => [e.item, e.notes, name(S.data.sections, e.section), name(S.data.accounts, e.account)]
+  const kindOf = e => ((S.data.sections.find(x => x.id === e.section) || {}).kind === 'savings');
+  const found = inEntriesOrder(S.data.entries).filter(e => kindOf(e) === (S.page === 'invest')).filter(e => [e.item, e.notes, name(S.data.sections, e.section), name(S.data.accounts, e.account)]
     .some(text => String(text || '').toLowerCase().includes(query)));
   $('entry-results').innerHTML = `<div class="card">
       <div class="card-head"><h3>${found.length === 1 ? '1 entry found' : `${found.length} entries found`}</h3></div>
@@ -5708,7 +5770,7 @@ function showSearch() {
 // A heading's own page, with its entries
 function renderHeading() {
   const section = S.data.sections.find(item => item.id === S.heading);
-  if (!section) { go('entries'); return; } // deleted, perhaps on another device
+  if (!section) { go(S.lastListPage || 'entries'); return; } // deleted, perhaps on another device
   const accountName = id => {
     const account = S.data.accounts.find(a => a.id === id);
     return account ? account.name : 'Deleted account';
@@ -5732,7 +5794,7 @@ function renderHeading() {
       ${canDrag ? `<td class="drag-cell"><button type="button" class="drag-handle" aria-label="Drag to move ${esc(e.item)} up or down" title="Drag to reorder"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 6h12M4 10h12M4 14h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></td>` : ''}
     </tr>`).join('');
   $('page').innerHTML = `
-    <button type="button" class="btn link back-link" data-action="close-heading">‹ Back to Entries</button>
+    <button type="button" class="btn link back-link" data-action="close-heading">‹ Back to ${headingPage(section) === 'invest' ? 'Investments' : 'Spends'}</button>
     <div class="page-head heading-head">
       <div>
         <h2 class="sec-title"><span>${esc(section.name)}</span><span class="h-count">${entries.length}</span>${kindTag(section)}</h2>
@@ -5814,7 +5876,12 @@ function setupRowDrag() {
     setTimeout(() => document.removeEventListener('click', stop, { capture: true }), 50);
     const ids = itemsOf(list).map(r => r.dataset.id);
     if (ids.join() === before) return;
-    if (list.dataset.kind === 'headings') S.data.settings.headingOrder = ids;
+    if (list.dataset.kind === 'headings') {
+      // Only this page's headings were dragged: keep the others where they are in the one order
+      const moved = new Set(ids);
+      let k = 0;
+      S.data.settings.headingOrder = orderedSections().map(x => x.id).map(id => (moved.has(id) ? ids[k++] : id));
+    }
     else if (list.dataset.kind === 'accounts') S.data.accounts.sort((p, q) => ids.indexOf(p.id) - ids.indexOf(q.id));
     else ids.forEach((id, i) => { const e = S.data.entries.find(x => x.id === id); if (e) e.order = i; });
     changed();
@@ -6152,7 +6219,7 @@ function openHeadingDialog(section) {
   S.editingSection = section ? section.id : null;
   $('heading-title').textContent = section ? 'Edit heading' : 'Add heading';
   $('h-name').value = section ? section.name : '';
-  $('h-kind').value = section ? section.kind : 'expense';
+  $('h-kind').value = section ? section.kind : S.page === 'invest' ? 'savings' : 'expense';
   $('heading-error').textContent = '';
   $('dlg-heading').showModal();
 }
@@ -6341,7 +6408,7 @@ function renderSettings() {
         </label>
       </div></div>` },
     accounts: { title: 'Accounts', sub: `${count === 1 ? '1 account' : `${count} accounts`} · names, types and balances`, body: () => accountsCard() },
-    order: { title: 'Arrange heading blocks', sub: 'The order of the blocks on the Entries page',
+    order: { title: 'Arrange heading blocks', sub: 'The order of the blocks on the Spends and Investments pages',
       body: () => {
         const list = orderedSections();
         return `<div class="card">${list.length ? `<ul class="order-list">${list.map((sec, i) => `<li class="order-row">
@@ -6349,7 +6416,7 @@ function renderSettings() {
             <span class="order-name">${esc(sec.name)}</span>
             <button class="btn" data-action="move-heading" data-id="${esc(sec.id)}|-1"${i === 0 ? ' disabled' : ''} aria-label="Move ${esc(sec.name)} up">↑</button>
             <button class="btn" data-action="move-heading" data-id="${esc(sec.id)}|1"${i === list.length - 1 ? ' disabled' : ''} aria-label="Move ${esc(sec.name)} down">↓</button>
-          </li>`).join('')}</ul>` : '<p class="empty">No headings yet. Add one on the Entries page.</p>'}</div>`;
+          </li>`).join('')}</ul>` : '<p class="empty">No headings yet. Add one on the Spends or Investments page.</p>'}</div>`;
       } },
     'start-month': { title: 'Money at the start of the month', sub: 'How much each account needs on the 1st', page: 'start-month' },
     calculator: { title: 'Calculator', sub: 'Savings account vs liquid fund vs FD', page: 'calculator' },
@@ -6960,7 +7027,7 @@ const actions = {
     const section = S.data.sections.find(s => s.id === id);
     if (!await ask(`Delete "${section.name}"?`, 'Delete', true)) return;
     S.data.sections = S.data.sections.filter(s => s.id !== id);
-    if (S.page === 'heading') S.page = 'entries';
+    if (S.page === 'heading') S.page = headingPage(section);
     render();
     changed();
   },
@@ -7003,7 +7070,7 @@ const actions = {
     if (btn && !btn.disabled) btn.focus();
     changed();
   },
-  'close-heading'() { go('entries'); },
+  'close-heading'() { go(currentHeadingPage()); },
   'go-page'(id) { go(id); },
   'close-calculator'() { go('settings'); },
   'open-start-month'() { go('start-month'); },
