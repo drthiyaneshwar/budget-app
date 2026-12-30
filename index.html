@@ -238,6 +238,11 @@ main { max-width: 1040px; margin: 0 auto; padding: 24px 16px; }
 .start-balance.good { background: var(--good-bg); color: var(--good); }
 .start-balance.bad { background: var(--bad-bg); color: var(--bad); }
 .hero-line { display: flex; align-items: center; gap: 4px 14px; flex-wrap: wrap; }
+.hero-switch { display: inline-flex; gap: 2px; padding: 2px; margin-bottom: 8px; border-radius: 8px; background: var(--line); }
+.hero-switch button { border: 0; background: transparent; padding: 4px 12px; border-radius: 6px; font: inherit; font-size: .8rem; font-weight: 600; color: var(--muted); cursor: pointer; }
+.hero-switch button.on { background: var(--card, #fff); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.hero-ahead-note { margin: 10px 0 0; font-size: .85rem; color: var(--bad, #b3261e); font-weight: 600; }
+.hero-ahead-note.good { color: var(--good); }
 .hero-split { display: block; font-size: .75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .foot { max-width: 1040px; margin: 0 auto; padding: 4px 16px 24px; color: var(--muted); font-size: .8125rem; }
 .sync-note { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 8px; padding: 8px 12px; background: var(--warn-bg); color: var(--warn); border-radius: var(--radius-sm); font-size: .875rem; }
@@ -1617,7 +1622,7 @@ dialog { padding: 24px; border-radius: var(--radius); }
 <script>
 'use strict';
 
-const APP_VERSION = '2.25.2';
+const APP_VERSION = '2.26.0';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -1627,6 +1632,7 @@ const DATA_PATH = 'budget-data.json';
 const SAVE_DELAY_MS = 400;
 const LS_CONFIG = 'budgetConfig';
 const LS_CACHE = 'budgetCache';
+const LS_HERO_MONTH = 'budgetHeroMonth'; // this device only: which month the Home card shows
 const LS_PENDING = 'budgetPending';
 const LS_BASE = 'budgetBase'; // the GitHub copy this device last saw, encrypted
 const GITHUB_TIMEOUT_MS = 20000;
@@ -4005,6 +4011,37 @@ function renderHome() {
       </table></div>` : '<p class="empty" id="summary-headings">No headings yet. Add one on the Entries page.</p>') : ''}
     </div>`;
 
+  // The big card can show the month two ahead (what this month's Moonlights pay for) or this month
+  const months3 = upcomingMonths(3);
+  const ahead = months3[2];
+  const showAhead = localStorage.getItem(LS_HERO_MONTH) !== 'now';
+  let hero = { label: 'Needed this month', total: s.totalTransfer + need.fromSaved, fromSalary: s.totalTransfer, fromSaved: need.fromSaved,
+    income: s.income, salary, moonPaid: moonNow, transfer: s.totalTransfer, usual: usualTransfer, extra: dueExtra, left: s.left };
+  if (showAhead) {
+    const amt = e => monthAmountIn(e, ahead);
+    const transfer = s.accounts.reduce((total, row) => total + row.entries.reduce((t, e) => t + amt(e), 0), 0);
+    const aNeed = monthNeed(ahead);
+    const moonPaid = earningsPaidIn(ahead.key);
+    const income = salary + moonPaid;
+    hero = { label: `Needed in ${ahead.label}`, total: transfer + aNeed.fromSaved, fromSalary: transfer, fromSaved: aNeed.fromSaved,
+      income, salary, moonPaid, transfer, usual: usualTransfer, extra: transfer - usualTransfer, left: income - transfer, ahead: true };
+  }
+  hero.bufferOk = hero.left >= s.buffer;
+  // How much more Moonlights money, paid in that month, would meet the buffer, and roughly how many reads
+  let shortNote = '';
+  if (hero.ahead && !hero.bufferOk) {
+    const short = s.buffer - hero.left;
+    let reads = 0;
+    try { const plan = moon().types.length ? moonPlan(moon(), workDate()) : null; reads = plan && plan.readsFor ? plan.readsFor(short) : 0; } catch {}
+    shortNote = `<p class="hero-ahead-note">Need ${inr(short)} more Moonlights paid in ${esc(ahead.label.split(' ')[0])}${reads ? ` (about ${reads.toLocaleString('en-IN')} reads)` : ''}.</p>`;
+  } else if (hero.ahead) {
+    shortNote = `<p class="hero-ahead-note good">Covered, with ${inr(hero.left - s.buffer)} to spare${s.buffer ? ' after your buffer' : ''}.</p>`;
+  }
+  const heroSwitch = `<div class="hero-switch" role="group" aria-label="Month shown">
+      <button type="button" class="${showAhead ? '' : 'on'}" data-action="hero-month" data-id="now" aria-pressed="${!showAhead}">${esc(months3[0].label.split(' ')[0])}</button>
+      <button type="button" class="${showAhead ? 'on' : ''}" data-action="hero-month" data-id="ahead" aria-pressed="${showAhead}">${esc(ahead.label.split(' ')[0])}</button>
+    </div>`;
+
   $('page').innerHTML = `
     <div class="page-head"><div><h2>This month</h2><div class="page-sub">${esc(monthName)}</div></div></div>
     ${dueSoonHtml()}
@@ -4013,16 +4050,18 @@ function renderHome() {
     <section class="hero" aria-labelledby="hero-label">
       <div class="hero-top">
         <div>
-          <div class="hero-label" id="hero-label">Needed this month</div>
-          <div class="hero-line"><div class="hero-value">${money(s.totalTransfer + need.fromSaved)}</div>
-          ${need.fromSaved >= 1 ? `<span class="hero-split">${inr(s.totalTransfer)} from salary<br>+ ${inr(need.fromSaved)} saved for bills due now</span>` : ''}</div>
+          ${heroSwitch}
+          <div class="hero-label" id="hero-label">${esc(hero.label)}</div>
+          <div class="hero-line"><div class="hero-value">${money(hero.total)}</div>
+          ${hero.fromSaved >= 1 ? `<span class="hero-split">${inr(hero.fromSalary)} from salary<br>+ ${inr(hero.fromSaved)} saved for bills due ${hero.ahead ? 'then' : 'now'}</span>` : ''}</div>
         </div>
-        <span class="chip ${s.bufferOk ? 'good' : 'bad'}">${s.bufferOk ? `Buffer of ${inr(s.buffer)} met` : `Short ${inr(s.buffer - s.left)} for the ${inr(s.buffer)} buffer`}</span>
+        <span class="chip ${hero.bufferOk ? 'good' : 'bad'}">${hero.bufferOk ? `Buffer of ${inr(s.buffer)} met` : `Short ${inr(s.buffer - hero.left)} for the ${inr(s.buffer)} buffer`}</span>
       </div>
+      ${shortNote}
       <dl class="hero-stats">
-        <div><dt>Income</dt><dd>${money(s.income)}</dd>${moonNow ? `<span class="hero-split">${inr(salary)} + ${inr(moonNow)} Moonlights</span>` : ''}</div>
-        <div><dt>Total to transfer</dt><dd>${money(s.totalTransfer)}</dd>${Math.abs(dueExtra) >= 1 ? `<span class="hero-split">Usual ${inr(usualTransfer)} ${dueExtra > 0 ? '+' : '−'} ${inr(Math.abs(dueExtra))} one-time</span>` : ''}</div>
-        <div><dt>Left in salary</dt><dd>${money(s.left)}</dd></div>
+        <div><dt>Income${hero.ahead ? ' so far' : ''}</dt><dd>${money(hero.income)}</dd>${hero.moonPaid || hero.ahead ? `<span class="hero-split">${inr(hero.salary)} + ${inr(hero.moonPaid)} Moonlights${hero.ahead ? ' paid then' : ''}</span>` : ''}</div>
+        <div><dt>Total to transfer</dt><dd>${money(hero.transfer)}</dd>${Math.abs(hero.extra) >= 1 ? `<span class="hero-split">Usual ${inr(hero.usual)} ${hero.extra > 0 ? '+' : '−'} ${inr(Math.abs(hero.extra))} one-time</span>` : ''}</div>
+        <div><dt>Left in salary</dt><dd>${money(hero.left)}</dd></div>
       </dl>
     </section>
     ${splitCard}
@@ -6248,6 +6287,10 @@ const actions = {
     $('info-list').innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
     $('info-edit').onclick = () => { $('dlg-info').close(); openEntryDialog(e); };
     $('dlg-info').showModal();
+  },
+  'hero-month'(which) {
+    if (which === 'now') localStorage.setItem(LS_HERO_MONTH, 'now'); else localStorage.removeItem(LS_HERO_MONTH);
+    render();
   },
   'tick-paid'(value) { const [key, id] = value.split('|'); toggleDone(key, 'paid', id); },
   'tick-skip'(value) { const [key, id] = value.split('|'); toggleDone(key, 'skip', id); },

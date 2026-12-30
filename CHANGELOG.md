@@ -244,3 +244,7 @@ A fresh start: this is the first published version. It includes:
 ## 2.25.2
 
 - Fix: on a phone, tapping ✕, a tick or Include all no longer moves the screen. The page keeps the row you tapped in the same place while it updates, and a sync in the background does not move it either.
+
+## 2.26.0
+
+- Home: the big card has a switch for this month or the month two ahead, and shows the month two ahead first. For that month it shows what is needed, the Moonlights already paid in it, what is left, and if it falls short, how much more Moonlights money (and about how many reads) is needed. The choice is kept on this device.
