@@ -1617,7 +1617,7 @@ dialog { padding: 24px; border-radius: var(--radius); }
 <script>
 'use strict';
 
-const APP_VERSION = '2.25.1';
+const APP_VERSION = '2.25.2';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -2612,8 +2612,13 @@ function render() {
     return;
   }
   const gain = S.mhGain;
+  // Redrawing the same page (a tick, an ✕, a sync) keeps what is on screen where it is: the page holds its
+  // height while it is rebuilt, and the row that was tapped (or the first row on screen) is put back in place
+  const place = S.page === S.drawnPage ? screenPlace() : null;
+  S.drawnPage = S.page;
   ({ home: renderHome, inbox: renderInbox, earnings: renderEarnings, 'earn-section': renderEarnings, 'earn-days': renderEarnDays, 'earn-month': renderEarnMonth, entries: renderEntries, heading: renderHeading, subs: renderSubs, settings: renderSettings, 'settings-section': renderSettings, 'start-month': renderStartMonth, calculator: renderCalculator })[S.page]();
   if (S.mhGain === gain) S.mhGain = 0;
+  if (place) restorePlace(place);
   syncDateButtons();
   addCrumb();
   updateFooter();
@@ -6435,7 +6440,37 @@ const actions = {
 
 function handlePageClick(event) {
   const button = event.target.closest('[data-action]');
-  if (button) actions[button.dataset.action](button.dataset.id);
+  if (!button) return;
+  S.tapped = button;
+  try { actions[button.dataset.action](button.dataset.id); } finally { S.tapped = null; }
+}
+
+// Where the page is on screen, to put it back after a redraw
+function placeKey(el) {
+  if (el.dataset.action) return `[data-action="${el.dataset.action}"]` + (el.dataset.id !== undefined ? `[data-id="${CSS.escape(el.dataset.id)}"]` : '');
+  return el.id ? `#${CSS.escape(el.id)}` : null;
+}
+function screenPlace() {
+  const page = $('page');
+  if (!page || !page.isConnected) return null;
+  let el = S.tapped && S.tapped.isConnected && page.contains(S.tapped) ? S.tapped : null;
+  if (!el) {
+    const header = document.querySelector('.topbar, header');
+    const below = header ? header.getBoundingClientRect().bottom : 0;
+    el = [...page.querySelectorAll('[data-action][data-id], [id]')].find(x => { const r = x.getBoundingClientRect(); return r.height && r.top >= below && r.top < innerHeight; }) || null;
+  }
+  const key = el && placeKey(el);
+  page.style.minHeight = `${page.offsetHeight}px`;
+  return { key, top: key ? el.getBoundingClientRect().top : 0, y: scrollY };
+}
+function restorePlace(place) {
+  const page = $('page');
+  const el = place.key && page.querySelector(place.key);
+  if (el && el.getBoundingClientRect().height) {
+    const shift = el.getBoundingClientRect().top - place.top;
+    if (Math.abs(shift) >= 1) window.scrollBy(0, shift);
+  } else if (Math.abs(scrollY - place.y) >= 1) window.scrollTo(0, place.y);
+  requestAnimationFrame(() => requestAnimationFrame(() => { page.style.minHeight = ''; }));
 }
 
 function handlePageChange(event) {

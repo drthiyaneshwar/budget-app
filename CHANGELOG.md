@@ -240,3 +240,7 @@ A fresh start: this is the first published version. It includes:
 ## 2.25.1
 
 - Fix: ticks and ✕ marks in Coming up could be undone when another device or the mini window saved. Marks from every device are now combined, and a change made while the app is reading the latest copy is kept.
+
+## 2.25.2
+
+- Fix: on a phone, tapping ✕, a tick or Include all no longer moves the screen. The page keeps the row you tapped in the same place while it updates, and a sync in the background does not move it either.
