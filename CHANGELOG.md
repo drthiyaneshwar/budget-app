@@ -428,3 +428,12 @@ A fresh start: this is the first published version. It includes:
   - investment heading tiles have a thin green edge, and the count always stays beside the name, even for long names
   - Reallocations and Next 30 days sit in matching framed panels
   - Next 30 days shows the next 3 payments straight away, with "Show all N" and "Show less"
+
+## 2.43.0
+
+- Home is lighter. The less-used cards fold to one line until tapped:
+  - Expected income shows "Jan ₹1.88L · Feb ₹1.74L · Mar ₹1.2L"
+  - Where your income goes shows a small colour bar and what is left in salary
+  - Summary by heading shows how many headings there are
+- Transfers this month folds itself into a green line, "✓ All N sent · ₹X", once every account is ticked as sent. Tap it to see the list. Untick one and it opens again.
+- The big card, Due soon, Moonlights Today and Coming up stay open as before. Folds reset to closed each time the app is opened.

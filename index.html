@@ -1835,6 +1835,20 @@ body:not([data-page="settings"]) .foot { display: none; }
 .soon-more:hover { background: var(--hover); }
 .soon-more:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 @media (min-width: 1000px) { .list-side:not(.two) .sub-list { column-gap: 0; } .list-side:not(.two) .soon-row { padding-left: 16px; padding-right: 16px; } }
+/* Home: cards folded to one line until tapped */
+.fold-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; text-align: left; }
+.fold-text { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; min-width: 0; flex: 1; }
+.fold-sum { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; font-size: .8rem; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
+.fold-sum strong { color: var(--text); font-weight: 650; }
+.fold-head .chev { flex: none; transition: transform .15s; }
+.fold-head[aria-expanded="true"] .chev { transform: rotate(180deg); }
+.fold-bar { display: inline-flex; width: 110px; height: 7px; border-radius: 99px; overflow: hidden; gap: 1px; }
+.fold-bar i { display: block; height: 100%; }
+.sent-ok { color: #1F5C3C; font-weight: 650; }
+:root[data-theme="dark"] .sent-ok { color: var(--good); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sent-ok { color: var(--good); } }
+.all-sent { background: var(--good-bg) !important; }
+.fold-card:not(.is-open) { margin-bottom: 12px; }
 </style>
 </head>
 <body>
@@ -2212,7 +2226,7 @@ body:not([data-page="settings"]) .foot { display: none; }
 <script>
 'use strict';
 
-const APP_VERSION = '2.42.1';
+const APP_VERSION = '2.43.0';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -3467,19 +3481,31 @@ const afterTds = (gross, tds) => gross * (1 - (Number(tds) || 0) / 100);
 // Money from extra work that arrives in a given month
 const earningsPaidIn = key => moon().log.filter(day => payMonth(day) === key).reduce((total, day) => total + netOf(day), 0);
 
+// Short amounts for folded lines: ₹1.88L, ₹54k
+const lakhs = n => (n >= 1e5 ? `₹${(n / 1e5).toFixed(2).replace(/0$/, '').replace(/\.0$/, '')}L` : n >= 1e3 ? `₹${Math.round(n / 1e3)}k` : inr(n));
+// A Home card folded to one line until tapped: the title, a short summary, and a chevron
+function foldHead(id, title, summary, open) {
+  return `<button class="card-head summary-toggle fold-head" data-action="toggle-group" data-id="${id}" aria-expanded="${open}">
+      <span class="fold-text"><span class="summary-title">${title}</span>${summary ? `<span class="fold-sum">${summary}</span>` : ''}</span>
+      <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </button>`;
+}
+
 // Home: income expected next month and the month after, with the extra work paid in each
 function expectedIncomeHtml(income) {
   if (!moon().types.length) return '';
   // The next three months: salary plus the Moonlights already earned that are paid in each
   const months = upcomingMonths(4).slice(1);
-  return `<div class="card expect3">
-      <div class="card-head"><h3>Expected income</h3><span class="subtotals">Salary + Moonlights paid then</span></div>
-      <ul class="ex3-list">${months.map(m => {
+  const open = S.open.has('fold-expect');
+  const summary = months.map(m => `<span>${esc(m.label.split(' ')[0].slice(0, 3))} <strong>${lakhs(income + earningsPaidIn(m.key))}</strong></span>`).join('');
+  return `<div class="card expect3 fold-card${open ? ' is-open' : ''}">
+      ${foldHead('fold-expect', 'Expected income', open ? 'Salary + Moonlights paid then' : summary, open)}
+      ${open ? `<ul class="ex3-list">${months.map(m => {
         const extra = earningsPaidIn(m.key);
         return `<li class="ex3-row"><span class="ex3-month">${esc(m.label.split(' ')[0].slice(0, 3))}</span>
           <span class="ex3-sum"><span>${inr(income)}</span><span class="expect-op">+</span><span class="expect-extra">${inr(extra)}</span></span>
           <strong class="ex3-total">${inr(income + extra)}</strong></li>`;
-      }).join('')}</ul>
+      }).join('')}</ul>` : ''}
     </div>`;
 }
 
@@ -4725,16 +4751,19 @@ function renderHome() {
   const splitTotal = splitParts.reduce((total, part) => total + part.amount, 0);
   const share = part => Math.round(part.amount / splitTotal * 100);
   const shareText = part => { const pc = part.amount / splitTotal * 100; return pc > 0 && pc < 1 ? '<1%' : `${Math.round(pc)}%`; };
-  const splitCard = splitTotal > 0 ? `<div class="card">
-      <div class="card-head"><h3>Where your income goes</h3></div>
-      <div class="card-body">
+  const splitOpen = S.open.has('fold-split');
+  const splitMini = `<span class="fold-bar" aria-hidden="true">${splitParts.filter(part => part.amount > 0).map(part => `<i style="flex:${part.amount} 1 0;background:${part.color}"></i>`).join('')}</span>`;
+  const leftPart = splitParts.find(part => part.label === 'Left in salary');
+  const splitCard = splitTotal > 0 ? `<div class="card fold-card${splitOpen ? ' is-open' : ''}">
+      ${foldHead('fold-split', 'Where your income goes', splitOpen ? '' : `${splitMini}${leftPart && leftPart.amount >= 1 ? `<span>Left <strong>${inr(leftPart.amount)}</strong></span>` : ''}`, splitOpen)}
+      ${splitOpen ? `<div class="card-body">
         <div class="split-bar" role="img" aria-label="${splitParts.map(part => `${part.label} ${share(part)} percent`).join(', ')}">
           ${splitParts.filter(part => part.amount > 0).map(part => `<div class="split-seg" style="flex:${part.amount} 1 0;background:${part.color}" title="${part.label}: ${inr(part.amount)} (${share(part)}%)"></div>`).join('')}
         </div>
         <dl class="split-legend">
           ${splitParts.filter(part => part.amount >= 1).map(part => `<div><dt><span class="split-dot" style="background:${part.color}"></span>${part.label}</dt><dd>${inr(part.amount)} <span>${shareText(part)}</span></dd></div>`).join('')}
         </dl>
-      </div>
+      </div>` : ''}
     </div>` : '';
   const monthName = new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric' }).format(new Date());
 
@@ -4785,10 +4814,7 @@ function renderHome() {
       </tbody>`;
   };
   const summaryHtml = `<div class="card">
-      <button class="card-head summary-toggle" data-action="toggle-group" data-id="summary-headings" aria-expanded="${summaryOpen}" aria-controls="summary-headings">
-        <span><span class="summary-title">Summary by heading</span><span class="subtotals">${summaryOpen ? 'Select to hide' : 'Select to see each heading by type'}</span></span>
-        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-      </button>
+      ${foldHead('summary-headings', 'Summary by heading', summaryOpen ? '' : `<span>${s.bySection.length} heading${s.bySection.length === 1 ? '' : 's'} by type</span>`, summaryOpen)}
       ${summaryOpen ? (s.bySection.length ? `<div class="scroll" id="summary-headings"><table class="type-table">
         <thead><tr><th>Heading</th><th class="num col-items">Items</th><th class="num">Monthly</th><th class="num">Yearly</th></tr></thead>
         ${typeBlock('Expenses', 'expense', rowsFor(expenseEntries))}
@@ -4907,12 +4933,14 @@ function renderHome() {
     </div>
     <div class="home-c3">
     ${splitCard}
-    <div class="card">
-      <div class="card-head"><h3>Transfers this month</h3><span class="subtotals">${sentCount ? `${sentCount} of ${payCount} sent` : 'Tick each one once sent'}</span></div>
+    ${payCount && sentCount === payCount && !S.open.has('fold-transfers') ? `<div class="card fold-card all-sent">
+      ${foldHead('fold-transfers', 'Transfers this month', `<span class="sent-ok">✓ All ${payCount} sent</span><span><strong>${inr(s.totalTransfer)}</strong></span>`, false)}
+    </div>` : `<div class="card">
+      ${payCount && sentCount === payCount ? foldHead('fold-transfers', 'Transfers this month', `<span class="sent-ok">✓ All ${payCount} sent</span>`, true) : `<div class="card-head"><h3>Transfers this month</h3><span class="subtotals">${sentCount ? `${sentCount} of ${payCount} sent` : 'Tick each one once sent'}</span></div>`}
       ${payRows ? `<ul class="pay-list">${payRows}</ul>
         <div class="pay-total"><span class="pt-text"><span class="pt-title">Total to transfer</span>${(() => { const inv = investIn(upcomingMonths(1)[0]); return inv >= 1 ? `<span class="pt-split"><span>Spend <strong>${inr(s.totalTransfer - inv)}</strong></span><span>Invest <strong>${inr(inv)}</strong></span></span>` : ''; })()}<span class="pt-note">${Math.abs(dueExtra) >= 1 ? `With one-time expenses · usual month ${inr(usualTransfer)}` : `Includes ${inr(s.totals.yearlyPerMonth)} a month for yearly bills`}</span></span><span class="pay-amount">${money(s.totalTransfer)}</span></div>`
         : `<p class="empty">${s.accounts.length ? 'No transfers yet. Add entries on the Spends page.' : 'No accounts yet. Add one in Settings, under Accounts.'}</p>`}
-    </div>
+    </div>`}
     ${summaryHtml}
     </div></div>`;
   moonHomeAfter();
