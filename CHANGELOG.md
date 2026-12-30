@@ -443,3 +443,12 @@ A fresh start: this is the first published version. It includes:
 - Month window in Coming up: the ‹ › arrows stay in the same place for every month.
   - On computers, the window keeps its top edge fixed and grows downward.
   - On phones, the sheet keeps one fixed height.
+
+## 2.44.0
+
+- Summary by heading now opens its own page from Home, instead of growing inside Home:
+  - a colour bar and three tiles for Expenses, Savings and investments, and Set aside (monthly, yearly and share)
+  - one framed section per type, listing each heading with its items, a bar of its share, the percentage, and monthly and yearly amounts
+  - an order switch: Your order, or Biggest first
+  - tap a heading to open it; ‹ Back to Home (or swipe back on the phone) returns
+- Fixed (from 2.43.1, never live): the closed month window could show as an empty block on phones.
