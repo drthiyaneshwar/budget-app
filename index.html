@@ -1767,7 +1767,6 @@ body:not([data-page="settings"]) .foot { display: none; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ds-all { color: inherit; } }
 @media (pointer: coarse) { .ds-all { width: 40px; height: 40px; } }
 #dlg-monthpay { width: min(560px, 100%); }
-.mp-seg { margin: 4px 0 10px; }
 .mp-sum { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0 0 6px; font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .mp-sum strong { color: var(--text); }
 .mp-sum:empty { display: none; }
@@ -1804,7 +1803,6 @@ body:not([data-page="settings"]) .foot { display: none; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .mp-skip .sub-name, :root:not([data-theme="light"]) .mp-skip .sub-amt strong { color: #FF9C94; } }
 .mp-ul .soon-row > .tick { flex: none; margin-right: 2px; }
 .mp-tick-gap { flex: none; width: 26px; margin-right: 2px; }
-.mp-seg { display: flex; } .mp-seg button { flex: 1; }
 .ys-hint { margin: 0; padding: 4px 16px 14px; font-size: .78rem; color: var(--muted); }
 .ys-month.shown { outline: 2px solid var(--accent); outline-offset: -2px; }
 .due-soon.due-clear-card { background: var(--good-bg); border-color: transparent; }
@@ -2241,7 +2239,6 @@ html, body { overflow-x: clip; }
 
 <dialog id="dlg-monthpay" aria-labelledby="mp-title">
   <h3 id="mp-title">Payments</h3>
-  <div class="seg mp-seg" id="mp-seg" role="radiogroup" aria-label="Month"></div>
   <p class="mp-sum" id="mp-sum"></p>
   <div class="mp-list" id="mp-list" tabindex="0" role="region" aria-label="Payments list"></div>
   <div class="dlg-foot"><button type="button" class="btn" data-close>Close</button></div>
@@ -2338,7 +2335,7 @@ html, body { overflow-x: clip; }
 <script>
 'use strict';
 
-const APP_VERSION = '2.45.2';
+const APP_VERSION = '2.45.3';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -6393,10 +6390,9 @@ function monthPayments(m) {
   return out.sort((a, b) => (a.date ? a.date.getDate() : 99) - (b.date ? b.date.getDate() : 99));
 }
 function showMonthPays(key) {
-  const months = upcomingMonths(2);
-  const m = months.find(x => x.key === key) || months[0];
+  // Only the current month (no month switch)
+  const m = upcomingMonths(1)[0];
   S.mpMonth = m.key;
-  $('mp-seg').innerHTML = months.map(x => `<button type="button" role="radio" aria-checked="${x.key === m.key}" class="${x.key === m.key ? 'on' : ''}" data-v="${x.key}">${esc(x.label.split(' ')[0])}</button>`).join('');
   const list = monthPayments(m);
   const live = list.filter(x => !x.skip);
   const total = live.reduce((t, x) => t + x.amount, 0);
@@ -8093,7 +8089,6 @@ function start() {
   $('e-share-people').addEventListener('input', updateShareAmount);
   $('heading-form').addEventListener('submit', handleHeadingSubmit);
   $('realloc-form').addEventListener('submit', handleReallocSubmit);
-  $('mp-seg').addEventListener('click', event => { const b = event.target.closest('button[data-v]'); if (b) showMonthPays(b.dataset.v); });
   $('mp-list').addEventListener('click', event => {
     const b = event.target.closest('button[data-mp-tick]');
     if (!b) return;

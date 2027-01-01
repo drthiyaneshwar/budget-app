@@ -478,3 +478,7 @@ A fresh start: this is the first published version. It includes:
 ## 2.45.2
 
 - Investments, Reallocations: each month tile shows only the total, the change, the bar and the usual amount, with "N changes ⌄". Tap the tile to see the list of changed items, tap again to hide it. Edit and remove stay on the tile.
+
+## 2.45.3
+
+- Payments this month window (calendar icon on Due soon): shows only the current month. The month switch is gone.
