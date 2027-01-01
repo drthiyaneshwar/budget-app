@@ -518,3 +518,7 @@ A fresh start: this is the first published version. It includes:
 - Premium menu. Icons use a smooth two-tone colour gradient with no shine band, iOS-like rounded corners, a fine light edge and a soft coloured shadow.
   - On a computer the tabs sit in one soft rounded track, and the open tab is a raised white pill (dark grey in dark mode). The other labels are a quieter grey.
   - On tablets and small windows (761 to 1020 px) the menu shows icons only, with the open tab still showing its name and a name tooltip on each icon, so it always fits.
+
+## 2.49.1
+
+- Menu icons in bright colours, not iOS ones. Each is a vivid two-colour blend: electric blue to sky (Home), sunshine yellow to orange (Inbox), violet to magenta (Moonlights), hot pink to coral (Spends), lime to emerald (Investments), aqua to turquoise (Subscriptions) and cool steel (Settings).

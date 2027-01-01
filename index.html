@@ -2100,6 +2100,15 @@ body:not([data-mini]) #page .hero { background: var(--card); border: 1px solid v
   body:not([data-mini]) .tab:not([aria-current="page"]) { padding: 5px 6px; }
   body:not([data-mini]) .tab:not([aria-current="page"]) > span:not(.tab-ico):not(.tab-count) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 }
+/* Bright icon colours: vivid two-colour blends, one per section */
+.tab[data-page="home"] .tab-ico { --ic-a: #00C6FF; --ic: #2A5BFF; }
+.tab[data-page="inbox"] .tab-ico { --ic-a: #FFD60A; --ic: #FF7A00; }
+.tab[data-page="earnings"] .tab-ico { --ic-a: #B15CFF; --ic: #E535C8; }
+.tab[data-page="entries"] .tab-ico { --ic-a: #FF4D8D; --ic: #FF5E3A; }
+.tab[data-page="invest"] .tab-ico { --ic-a: #A8F03C; --ic: #00B86B; }
+.tab[data-page="subs"] .tab-ico { --ic-a: #2EF0D2; --ic: #00A3E0; }
+.tab[data-page="settings"] .tab-ico { --ic-a: #9AA8C2; --ic: #5A6785; }
+.tab-ico { background: linear-gradient(135deg, var(--ic-a) 0%, var(--ic) 100%); }
 </style>
 </head>
 <body>
@@ -2476,7 +2485,7 @@ body:not([data-mini]) #page .hero { background: var(--card); border: 1px solid v
 <script>
 'use strict';
 
-const APP_VERSION = '2.49.0';
+const APP_VERSION = '2.49.1';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
