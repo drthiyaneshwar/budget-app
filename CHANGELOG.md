@@ -474,3 +474,7 @@ A fresh start: this is the first published version. It includes:
   - Heading names wrap at spaces (never mid-word), with the count after the name. Amounts are never cut; "a month" / "a year" move to a new line if needed.
 - General phone rules for every page: grid and row items may shrink instead of pushing the page wider, media fit the screen, and long account names wrap.
 - A phone check (every page, heading page and main window at 320 to 430 px with long made-up names) now runs before each release.
+
+## 2.45.2
+
+- Investments, Reallocations: each month tile shows only the total, the change, the bar and the usual amount, with "N changes ⌄". Tap the tile to see the list of changed items, tap again to hide it. Edit and remove stay on the tile.
