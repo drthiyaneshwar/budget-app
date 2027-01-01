@@ -497,3 +497,10 @@ A fresh start: this is the first published version. It includes:
   - The top bar on a computer is frosted glass. The phone menus use the backdrop colour.
 - Dark mode matches: a deep backdrop with a faint glow, and cards a step lighter.
 - The phone status bar colour follows the new backdrop.
+
+## 2.48.0
+
+- Menu icons in iOS style: each section has its own symbol in white on a small coloured rounded square. Home is blue, Inbox orange, Moonlights indigo, Spends coral, Investments green, Subscriptions teal and Settings grey.
+  - Bigger squares above the labels on phones. The open section is shown in bold with a soft glow.
+  - Icons lift a little under the mouse and press in when tapped.
+  - New symbols: a wallet for Spends and a gear wheel for Settings.
