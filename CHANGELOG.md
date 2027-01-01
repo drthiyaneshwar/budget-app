@@ -489,3 +489,11 @@ A fresh start: this is the first published version. It includes:
   - Parts meant to scroll sideways are left alone. It waits until a page has finished sliding in. Computer layouts are never touched.
   - It logs a "Phone fit" warning in the console when it steps in, so the layout can be fixed properly.
 - Project rules (CLAUDE.md): phone layout rules and the phone check to run before each release.
+
+## 2.47.0
+
+- Premium theme: the page behind the cards is a soft warm tint with a gentle blue and green glow at the top, in place of plain white.
+  - Sections float on it as white cards with rounded corners and soft shadows. Heading tiles lift slightly when the mouse is over them on a computer.
+  - The top bar on a computer is frosted glass. The phone menus use the backdrop colour.
+- Dark mode matches: a deep backdrop with a faint glow, and cards a step lighter.
+- The phone status bar colour follows the new backdrop.

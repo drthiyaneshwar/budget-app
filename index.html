@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: https://www.google.com https://t1.gstatic.com; font-src 'self'; connect-src https://api.github.com https://www.google.com https://t1.gstatic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#191919" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F3F3EF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101113" media="(prefers-color-scheme: dark)">
 <title>Budget Planner</title>
 <link rel="manifest" href="manifest.json">
 <script>
@@ -1965,6 +1965,61 @@ html, body { overflow-x: clip; }
   .fit-one { grid-template-columns: minmax(0, 1fr) !important; }
   .fit-keep { white-space: nowrap !important; overflow-wrap: normal !important; flex: none !important; min-width: auto !important; max-width: 100% !important; }
 }
+/* ---------- Premium theme: a soft tinted backdrop with a gentle glow, and cards that float on it ----------
+   --canvas is the page behind the cards; --card stays the card colour and --bg the inner surfaces. */
+:root {
+  --canvas: #F3F3EF;
+  --glow-a: rgba(28, 109, 196, .09);
+  --glow-b: rgba(46, 117, 80, .06);
+  --line: rgba(55, 53, 47, .075);
+  --shadow: 0 1px 2px rgba(24, 22, 16, .04), 0 10px 28px -14px rgba(24, 22, 16, .14);
+  --shadow-hover: 0 1px 2px rgba(24, 22, 16, .05), 0 16px 34px -14px rgba(24, 22, 16, .2);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --canvas: #101113; --card: #1A1B1E; --card-raised: #222327; --bg: #16171A;
+    --glow-a: rgba(74, 155, 234, .12); --glow-b: rgba(93, 176, 127, .07);
+    --line: rgba(255, 255, 255, .075);
+    --shadow: inset 0 1px 0 rgba(255, 255, 255, .035), 0 12px 30px -16px rgba(0, 0, 0, .8);
+    --shadow-hover: inset 0 1px 0 rgba(255, 255, 255, .05), 0 16px 36px -14px rgba(0, 0, 0, .9);
+  }
+}
+:root[data-theme="dark"] {
+  --canvas: #101113; --card: #1A1B1E; --card-raised: #222327; --bg: #16171A;
+  --glow-a: rgba(74, 155, 234, .12); --glow-b: rgba(93, 176, 127, .07);
+  --line: rgba(255, 255, 255, .075);
+  --shadow: inset 0 1px 0 rgba(255, 255, 255, .035), 0 12px 30px -16px rgba(0, 0, 0, .8);
+  --shadow-hover: inset 0 1px 0 rgba(255, 255, 255, .05), 0 16px 36px -14px rgba(0, 0, 0, .9);
+}
+body:not([data-mini]) {
+  background:
+    radial-gradient(900px 480px at 8% -160px, var(--glow-a), transparent 70%),
+    radial-gradient(760px 420px at 100% -120px, var(--glow-b), transparent 70%),
+    var(--canvas);
+  background-attachment: fixed;
+}
+@media (min-width: 761px) {
+body:not([data-mini]) .topbar { background: color-mix(in srgb, var(--canvas) 76%, transparent); -webkit-backdrop-filter: saturate(1.5) blur(16px); backdrop-filter: saturate(1.5) blur(16px); border-bottom-color: var(--line); }
+}
+/* Phones: no blur on the top bar (it would pull the bottom menu up with it); the menus use the backdrop colour */
+@media (max-width: 760px) {
+  body:not([data-mini]) .topbar { background: var(--canvas); }
+  body:not([data-mini]) .tabs { background: color-mix(in srgb, var(--canvas) 80%, transparent); -webkit-backdrop-filter: saturate(1.5) blur(16px); backdrop-filter: saturate(1.5) blur(16px); }
+}
+.gate { background: var(--canvas); }
+/* Sections float as white cards on the backdrop */
+body:not([data-mini]) #page .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); margin-bottom: 16px; }
+body:not([data-mini]) #page .card > .card-head, body:not([data-mini]) #page .card > .fold-head { padding-left: 16px; padding-right: 16px; }
+body:not([data-mini]) #page .card > .card-head:first-child { border-top-left-radius: 15px; border-top-right-radius: 15px; }
+body:not([data-mini]) #page .card > :last-child { border-bottom-left-radius: 15px; border-bottom-right-radius: 15px; }
+body:not([data-mini]) #page input[type="search"] { background: var(--card); border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(24, 22, 16, .04); }
+body:not([data-mini]) #page .hero { background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); border-radius: 16px; }
+.card, .hero, .h-block, .skel-card { border-color: var(--line); }
+@media (hover: hover) {
+  .h-block, .rc-tile, .sm-row { transition: box-shadow var(--mid, .2s) var(--ease, ease), border-color var(--mid, .2s) var(--ease, ease), transform var(--mid, .2s) var(--ease, ease); }
+  .h-block:hover { box-shadow: var(--shadow-hover); transform: translateY(-1px); }
+}
+@media (prefers-reduced-motion: reduce) { .h-block:hover { transform: none; } }
 </style>
 </head>
 <body>
@@ -2341,7 +2396,7 @@ html, body { overflow-x: clip; }
 <script>
 'use strict';
 
-const APP_VERSION = '2.46.0';
+const APP_VERSION = '2.47.0';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
