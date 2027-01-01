@@ -526,3 +526,9 @@ A fresh start: this is the first published version. It includes:
 ## 2.49.2
 
 - Menu icons are flat and solid: one bright colour each, with no gradient, shine or glow. Home is blue, Inbox orange, Moonlights purple, Spends pink-red, Investments green, Subscriptions aqua and Settings slate.
+
+## 2.50.0
+
+- Fintech green theme. The app accent is a fresh green for buttons, links, the add button and highlights, with a deeper green where white text sits on it, so it stays easy to read.
+- Menu: plain grey line icons with no coloured squares. The open tab is green with a soft green pill, on a computer and on a phone.
+- The soft glow at the top of the page is green to match. In the income bar, Salary keeps its own blue so it never looks like Moonlights.
