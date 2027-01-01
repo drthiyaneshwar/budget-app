@@ -537,3 +537,11 @@ A fresh start: this is the first published version. It includes:
 
 - Colourful menu. Each tab has its own colour for its line icon: blue (Home), orange (Inbox), purple (Moonlights), pink (Spends), green (Investments), aqua (Subscriptions) and slate (Settings). Brighter shades are used in dark mode.
   - The open tab's soft pill and name take that tab's colour, and so does the keyboard focus ring.
+
+## 2.51.0
+
+- The green theme is removed. New vibrant, colourful theme:
+  - The accent is a vivid indigo for links and highlights. Buttons and the add button use a bright indigo-to-purple blend.
+  - The soft glow at the top of the page mixes pink, purple and sky blue.
+  - Each heading tile on Spends and Investments has its own bright strip along the top, with a count bubble to match (indigo, pink, amber, green, sky, purple, rose, teal in turn).
+  - The menu keeps its own colour for each tab.
