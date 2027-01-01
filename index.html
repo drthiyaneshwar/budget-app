@@ -1959,6 +1959,12 @@ body:not([data-page="settings"]) .foot { display: none; }
 html, body { overflow-x: clip; }
 .acc-tag, .freq-tag { max-width: 100%; }
 @media (max-width: 520px) { .acc-tag { white-space: normal; overflow-wrap: anywhere; } }
+/* Phone fit guard (see startFitGuard): parts that stuck out past the screen edge */
+@media (max-width: 760px) {
+  .fit-fix { min-width: 0 !important; max-width: 100% !important; flex-shrink: 1 !important; white-space: normal !important; overflow-wrap: anywhere; }
+  .fit-one { grid-template-columns: minmax(0, 1fr) !important; }
+  .fit-keep { white-space: nowrap !important; overflow-wrap: normal !important; flex: none !important; min-width: auto !important; max-width: 100% !important; }
+}
 </style>
 </head>
 <body>
@@ -2335,7 +2341,7 @@ html, body { overflow-x: clip; }
 <script>
 'use strict';
 
-const APP_VERSION = '2.45.3';
+const APP_VERSION = '2.46.0';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -8179,6 +8185,71 @@ function start() {
   if (S.config) autoUnlock();
 }
 
+/* ---------- Phone fit guard: no page, section or window is ever wider than the screen ----------
+   Works for every page and section, including ones added later. After any change on screen (a page
+   drawn, a card opened, a window shown, the phone turned) it checks, once per frame, whether anything
+   reaches past the screen edge. If it does, the parts that stick out are allowed to shrink and wrap
+   (step 1); a grid that still does not fit drops to one column (step 2). Parts inside something that
+   is meant to scroll sideways are left alone, and so is anything marked data-fit="off".
+   Only on screens up to 760 px wide; a computer layout is never touched. */
+const FIT_MAX = 760;
+const fitStats = window.fitStats = { fixed: 0 };
+function fitScrolls(el, root) {
+  for (let p = el.parentElement; p && p !== root; p = p.parentElement) {
+    const o = getComputedStyle(p).overflowX;
+    if (o === 'auto' || o === 'scroll' || o === 'hidden' || o === 'clip') return true;
+  }
+  return false;
+}
+function fitRoot(root) {
+  const W = document.documentElement.clientWidth;
+  const box = root.getBoundingClientRect();
+  const edge = Math.min(W, root.tagName === 'DIALOG' ? box.right : W) + 1;
+  if (root.scrollWidth <= root.clientWidth + 1 && box.right <= W + 1) return;
+  for (let step = 1; step <= 2; step++) {
+    const over = [];
+    for (const el of root.querySelectorAll('*')) {
+      if (el.closest('svg') && el.tagName.toLowerCase() !== 'svg') continue;
+      if (el.closest('[data-fit="off"]')) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width && r.right > edge && !fitScrolls(el, root) && getComputedStyle(el).position !== 'fixed') over.push(el);
+    }
+    // Only parts not fixed yet, so a part that cannot be fixed is not tried again on every frame
+    const grids = [...new Set(over.flatMap(el => [el, el.parentElement]).filter(el => el && root.contains(el) && getComputedStyle(el).display.includes('grid')))];
+    const todo = step === 1 ? over.filter(el => !el.classList.contains('fit-fix') && !el.classList.contains('fit-keep')) : grids.filter(el => !el.classList.contains('fit-one'));
+    if (!todo.length) continue;
+    // Money amounts and numbers stay whole on one line; the words around them wrap instead
+    for (const el of todo) el.classList.add(step === 1 ? (fitAmount(el) ? 'fit-keep' : 'fit-fix') : 'fit-one');
+    fitStats.fixed += todo.length;
+    console.warn(`Phone fit: ${todo.length} part(s) were wider than the screen and were made to ${step === 1 ? 'wrap' : 'use one column'}`, todo.slice(0, 3));
+  }
+}
+// Animations that move things sideways (a page sliding in); a bar filling up or a fade does not matter
+const fitShifts = a => { try { return a.effect.getKeyframes().some(k => ['transform', 'translate', 'left', 'right', 'marginLeft', 'marginRight'].some(x => k[x] !== undefined && k[x] !== 'none')) || (a.transitionProperty && /transform|translate|left|right|margin/.test(a.transitionProperty)); } catch { return false; } };
+const fitAmount = el => !el.children.length && /^[\s₹$€£+\-−–.,:%\d]+(\s?(a month|a year|L|K|Cr))?$/i.test(el.textContent.trim()) && /\d/.test(el.textContent);
+let fitQueued = false;
+function fitCheck() {
+  fitQueued = false;
+  if (document.documentElement.clientWidth > FIT_MAX) return;
+  const roots = [document.getElementById('page'), ...document.querySelectorAll('dialog[open]')].filter(Boolean);
+  for (const root of roots) {
+    try {
+      // Wait while a page slides in or a card opens: parts are only out of place for a moment then
+      const moving = root.getAnimations ? root.getAnimations({ subtree: true }).filter(a => a.playState === 'running' && a.effect && a.effect.getComputedTiming().iterations !== Infinity && fitShifts(a)) : [];
+      if (moving.length) { Promise.all(moving.map(a => a.finished.catch(() => {}))).then(fitSoon); continue; }
+      fitRoot(root);
+    } catch { /* never let the guard break the app */ }
+  }
+}
+function fitSoon() { if (!fitQueued) { fitQueued = true; requestAnimationFrame(fitCheck); } }
+function startFitGuard() {
+  new MutationObserver(fitSoon).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['open', 'class', 'hidden'] });
+  addEventListener('resize', fitSoon);
+  addEventListener('orientationchange', fitSoon);
+  fitSoon();
+}
+
+startFitGuard();
 start();
 </script>
 </body>

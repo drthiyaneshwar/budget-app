@@ -482,3 +482,10 @@ A fresh start: this is the first published version. It includes:
 ## 2.45.3
 
 - Payments this month window (calendar icon on Due soon): shows only the current month. The month switch is gone.
+
+## 2.46.0
+
+- Phone fit guard, for every page, section and window, including ones added later. On screens up to 760 px, whenever something would reach past the screen edge (a page drawn, a card opened, a window shown, the phone turned), the app makes those parts wrap, keeps money amounts whole on one line, and turns a grid that still does not fit into one column.
+  - Parts meant to scroll sideways are left alone. It waits until a page has finished sliding in. Computer layouts are never touched.
+  - It logs a "Phone fit" warning in the console when it steps in, so the layout can be fixed properly.
+- Project rules (CLAUDE.md): phone layout rules and the phone check to run before each release.
