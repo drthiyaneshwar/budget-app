@@ -522,3 +522,7 @@ A fresh start: this is the first published version. It includes:
 ## 2.49.1
 
 - Menu icons in bright colours, not iOS ones. Each is a vivid two-colour blend: electric blue to sky (Home), sunshine yellow to orange (Inbox), violet to magenta (Moonlights), hot pink to coral (Spends), lime to emerald (Investments), aqua to turquoise (Subscriptions) and cool steel (Settings).
+
+## 2.49.2
+
+- Menu icons are flat and solid: one bright colour each, with no gradient, shine or glow. Home is blue, Inbox orange, Moonlights purple, Spends pink-red, Investments green, Subscriptions aqua and Settings slate.

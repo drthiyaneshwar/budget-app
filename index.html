@@ -2109,6 +2109,17 @@ body:not([data-mini]) #page .hero { background: var(--card); border: 1px solid v
 .tab[data-page="subs"] .tab-ico { --ic-a: #2EF0D2; --ic: #00A3E0; }
 .tab[data-page="settings"] .tab-ico { --ic-a: #9AA8C2; --ic: #5A6785; }
 .tab-ico { background: linear-gradient(135deg, var(--ic-a) 0%, var(--ic) 100%); }
+/* Flat solid icons: one bright colour each, no gradient, shine or glow */
+.tab[data-page="home"] .tab-ico { --ic: #1E6BFF; }
+.tab[data-page="inbox"] .tab-ico { --ic: #FF9500; }
+.tab[data-page="earnings"] .tab-ico { --ic: #A43BF5; }
+.tab[data-page="entries"] .tab-ico { --ic: #FF2D55; }
+.tab[data-page="invest"] .tab-ico { --ic: #12B76A; }
+.tab[data-page="subs"] .tab-ico { --ic: #00B4D8; }
+.tab[data-page="settings"] .tab-ico { --ic: #5B6B8C; }
+.tab .tab-ico, .tab[aria-current="page"] .tab-ico { background: var(--ic); box-shadow: none; filter: none; }
+.tab-ico::after { content: none; }
+.tab .tab-ico svg { filter: none; }
 </style>
 </head>
 <body>
@@ -2485,7 +2496,7 @@ body:not([data-mini]) #page .hero { background: var(--card); border: 1px solid v
 <script>
 'use strict';
 
-const APP_VERSION = '2.49.1';
+const APP_VERSION = '2.49.2';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
