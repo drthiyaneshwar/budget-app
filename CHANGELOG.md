@@ -512,3 +512,9 @@ A fresh start: this is the first published version. It includes:
 ## 2.48.2
 
 - Menu icons are solid and glossy instead of pastel: deeper colours, a shine across the top, a crisp edge and a soft shadow. Inactive tabs are no longer faded.
+
+## 2.49.0
+
+- Premium menu. Icons use a smooth two-tone colour gradient with no shine band, iOS-like rounded corners, a fine light edge and a soft coloured shadow.
+  - On a computer the tabs sit in one soft rounded track, and the open tab is a raised white pill (dark grey in dark mode). The other labels are a quieter grey.
+  - On tablets and small windows (761 to 1020 px) the menu shows icons only, with the open tab still showing its name and a name tooltip on each icon, so it always fits.
