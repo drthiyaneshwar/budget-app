@@ -2152,6 +2152,29 @@ body:not([data-mini]) #page .hero { background: var(--card); border: 1px solid v
 :root { --glow-a: rgba(0, 179, 134, .08); }
 :root[data-theme="dark"] { --glow-a: rgba(47, 211, 160, .09); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --glow-a: rgba(47, 211, 160, .09); } }
+/* Colourful menu: each tab has its own colour for its line icon; the open tab's pill and name use it too */
+.tab[data-page="home"] { --tc: #1E6BFF; }
+.tab[data-page="inbox"] { --tc: #F08A00; }
+.tab[data-page="earnings"] { --tc: #9B3CF0; }
+.tab[data-page="entries"] { --tc: #F0245A; }
+.tab[data-page="invest"] { --tc: #0E9F5E; }
+.tab[data-page="subs"] { --tc: #0A9EC4; }
+.tab[data-page="settings"] { --tc: #5B6B8C; }
+:root[data-theme="dark"] .tab[data-page="home"] { --tc: #5C95FF; } :root[data-theme="dark"] .tab[data-page="inbox"] { --tc: #FFAA33; } :root[data-theme="dark"] .tab[data-page="earnings"] { --tc: #C084FC; } :root[data-theme="dark"] .tab[data-page="entries"] { --tc: #FF6B8E; } :root[data-theme="dark"] .tab[data-page="invest"] { --tc: #2FD3A0; } :root[data-theme="dark"] .tab[data-page="subs"] { --tc: #38D0F0; } :root[data-theme="dark"] .tab[data-page="settings"] { --tc: #9AA8C2; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tab[data-page="home"] { --tc: #5C95FF; } :root:not([data-theme="light"]) .tab[data-page="inbox"] { --tc: #FFAA33; } :root:not([data-theme="light"]) .tab[data-page="earnings"] { --tc: #C084FC; } :root:not([data-theme="light"]) .tab[data-page="entries"] { --tc: #FF6B8E; } :root:not([data-theme="light"]) .tab[data-page="invest"] { --tc: #2FD3A0; } :root:not([data-theme="light"]) .tab[data-page="subs"] { --tc: #38D0F0; } :root:not([data-theme="light"]) .tab[data-page="settings"] { --tc: #9AA8C2; } }
+.tab .tab-ico { color: var(--tc); }
+.tab .tab-ico svg { stroke-width: 2; }
+@media (min-width: 761px) {
+  body:not([data-mini]) .tab[aria-current="page"], :root[data-theme="dark"] body:not([data-mini]) .tab[aria-current="page"] { background: color-mix(in srgb, var(--tc) 13%, transparent); color: color-mix(in srgb, var(--tc) 82%, var(--text)); }
+}
+@media (min-width: 761px) and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) body:not([data-mini]) .tab[aria-current="page"] { background: color-mix(in srgb, var(--tc) 13%, transparent); color: color-mix(in srgb, var(--tc) 82%, var(--text)); }
+}
+@media (max-width: 760px) {
+  .tab[aria-current="page"], .tab[aria-current="page"] span:not(.tab-ico):not(.tab-count) { color: color-mix(in srgb, var(--tc) 82%, var(--text)); }
+  .tab[aria-current="page"] .tab-ico { background: color-mix(in srgb, var(--tc) 14%, transparent); }
+}
+.tab:focus-visible { outline: 2px solid var(--tc, var(--accent)); outline-offset: 1px; }
 </style>
 </head>
 <body>
@@ -2528,7 +2551,7 @@ body:not([data-mini]) #page .hero { background: var(--card); border: 1px solid v
 <script>
 'use strict';
 
-const APP_VERSION = '2.50.0';
+const APP_VERSION = '2.50.1';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');

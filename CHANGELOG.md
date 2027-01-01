@@ -532,3 +532,8 @@ A fresh start: this is the first published version. It includes:
 - Fintech green theme. The app accent is a fresh green for buttons, links, the add button and highlights, with a deeper green where white text sits on it, so it stays easy to read.
 - Menu: plain grey line icons with no coloured squares. The open tab is green with a soft green pill, on a computer and on a phone.
 - The soft glow at the top of the page is green to match. In the income bar, Salary keeps its own blue so it never looks like Moonlights.
+
+## 2.50.1
+
+- Colourful menu. Each tab has its own colour for its line icon: blue (Home), orange (Inbox), purple (Moonlights), pink (Spends), green (Investments), aqua (Subscriptions) and slate (Settings). Brighter shades are used in dark mode.
+  - The open tab's soft pill and name take that tab's colour, and so does the keyboard focus ring.
