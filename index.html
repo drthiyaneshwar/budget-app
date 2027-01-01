@@ -1926,6 +1926,34 @@ body:not([data-page="settings"]) .foot { display: none; }
 .pc-bill.red .pc-count { color: var(--bad); }
 :root[data-theme="dark"] .pc-bill.amber .pc-count { color: #FFC266; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pc-bill.amber .pc-count { color: #FFC266; } }
+/* ---------- Phones: nothing is ever wider than the screen ----------
+   Grid and flex children may shrink below their text's width (long names shorten with … instead of
+   pushing the page wider); every grid column can shrink to 0. The mobile check before each release
+   opens every page at 320-430 px with long names and fails if anything passes the screen edge. */
+.h-grid { grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); }
+@media (max-width: 520px) { .h-grid { grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); } }
+.h-cell, .h-block, .h-block-title, .h-block-value, .h-block-year { min-width: 0; max-width: 100%; }
+/* Names wrap onto two lines rather than being cut short; amounts are never cut, they shrink to fit the tile */
+.h-block-title > span:first-child { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: break-word; word-break: normal; hyphens: auto; }
+.h-block-title.sec-title { align-items: flex-start; }
+.h-block-title .h-count { margin-top: 1px; }
+.h-block { container-type: inline-size; }
+/* Narrow tiles (two on a phone): the name uses the whole row and the count follows it like a word,
+   so names wrap at spaces (never mid-word) and long names get a third line before … */
+@container (max-width: 200px) {
+  .h-block-title.sec-title { display: block; font-size: clamp(.9rem, 9.5cqi, 1.05rem); padding-right: 26px; }
+  .h-block-title > span:first-child { display: inline; -webkit-line-clamp: unset; line-clamp: none; overflow: visible; overflow-wrap: normal; hyphens: manual; }
+  .h-block-title .h-count { display: inline-block; vertical-align: 2px; margin: 0 0 0 5px; font-size: .68rem; min-width: 0; padding: 0 5px; }
+}
+.h-block-value { font-size: clamp(.95rem, 10.5cqi, 1.35rem); }
+.h-block-year { font-size: clamp(.72rem, 7cqi, .85rem); }
+.h-block-value, .h-block-year { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: normal; }
+@media (max-width: 520px) { .h-block-value { font-size: clamp(.9rem, 11cqi, 1.1rem); } }
+#page :where(.card, .card-body, .card-head > *, .page-head > *, .sub-main, .fold-text, .list-side > *, .sm-type, .sm-kpi, .rc-tile, .groups > *, .home-grid > *) { min-width: 0; }
+#page :where(img, svg, table, video, canvas) { max-width: 100%; }
+html, body { overflow-x: clip; }
+.acc-tag, .freq-tag { max-width: 100%; }
+@media (max-width: 520px) { .acc-tag { white-space: normal; overflow-wrap: anywhere; } }
 </style>
 </head>
 <body>
@@ -2303,7 +2331,7 @@ body:not([data-page="settings"]) .foot { display: none; }
 <script>
 'use strict';
 
-const APP_VERSION = '2.45.0';
+const APP_VERSION = '2.45.1';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');

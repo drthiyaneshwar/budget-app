@@ -466,3 +466,11 @@ A fresh start: this is the first published version. It includes:
   - Amber in the last 24 hours, red in the last 2 hours.
 - Both switches are remembered on this device. Works offline, with no extra libraries.
 - Checked: 31 Dec 2026, 00:21 IST = 30 Dec 2026, 13:51 EST. December 2026 closes 1 Jan 2027, 10:30 IST (Eastern) or 05:30 IST (UTC). March 2027 closes 1 Apr 2027, 09:30 IST.
+
+## 2.45.1
+
+- Phones: no page is ever wider than the screen. Spends and Investments tiles no longer run off the right edge.
+  - Tiles sit two across on most phones and drop to one across on very narrow screens (when a tile would be under 150 px).
+  - Heading names wrap at spaces (never mid-word), with the count after the name. Amounts are never cut; "a month" / "a year" move to a new line if needed.
+- General phone rules for every page: grid and row items may shrink instead of pushing the page wider, media fit the screen, and long account names wrap.
+- A phone check (every page, heading page and main window at 320 to 430 px with long made-up names) now runs before each release.
