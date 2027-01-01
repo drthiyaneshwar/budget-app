@@ -2421,7 +2421,7 @@ body:not([data-mini]) #page .hero { background: var(--card); border: 1px solid v
 <script>
 'use strict';
 
-const APP_VERSION = '2.48.0';
+const APP_VERSION = '2.48.1';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -6646,7 +6646,7 @@ function renderEntries() {
     ${invest && spendOnlyOn ? `<div class="so-banner" role="status"><span class="so-ico" aria-hidden="true">${EYE_OFF}</span><span><strong>Investments are hidden.</strong> Home, Transfers, Coming up and Due soon show spend money only.</span><button type="button" class="btn small" data-action="spend-only">Show investments</button></div>` : ''}
     <div id="entry-headings"${invest && spendOnlyOn ? ' class="so-dim"' : ''}>${cards || (invest
       ? emptyState('list', 'No investment headings yet', 'Add a heading here for savings and investments, or edit a heading and set its kind to Savings and investments.', '<button class="btn primary" data-action="add-section">＋ Add heading</button>')
-      : emptyState('list', 'No headings yet', 'Headings group your spends, like Home or Bills.', '<button class="btn primary" data-action="add-section">＋ Add heading</button>'))}${(() => { const side = (invest ? reallocCardHtml() : '') + entriesSoonHtml(invest); return side ? `<div class="list-side${invest && side.includes('realloc-card') && side.includes('summary-toggle') ? ' two' : ''}">${side}</div>` : ''; })()}</div>`;
+      : emptyState('list', 'No headings yet', 'Headings group your spends, like Home or Bills.', '<button class="btn primary" data-action="add-section">＋ Add heading</button>'))}${(() => { const side = invest ? reallocCardHtml() + entriesSoonHtml(true) : ''; /* Spends: upcoming payments live in the Home calendar, so no list here */ return side ? `<div class="list-side${invest && side.includes('realloc-card') && side.includes('summary-toggle') ? ' two' : ''}">${side}</div>` : ''; })()}</div>`;
   const search = $('entry-search');
   search.addEventListener('input', () => { S.search = search.value; showSearch(); });
   showSearch();

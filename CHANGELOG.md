@@ -504,3 +504,7 @@ A fresh start: this is the first published version. It includes:
   - Bigger squares above the labels on phones. The open section is shown in bold with a soft glow.
   - Icons lift a little under the mouse and press in when tapped.
   - New symbols: a wallet for Spends and a gear wheel for Settings.
+
+## 2.48.1
+
+- Spends: the "Next 30 days" list is removed. Upcoming payments are on the Home calendar (Due soon). The Investments page keeps its own list.
