@@ -2045,6 +2045,22 @@ body:not([data-mini]) #page .hero { background: var(--card); border: 1px solid v
   .tab[aria-current="page"] span:not(.tab-ico):not(.tab-count) { color: var(--text); font-weight: 650; }
 }
 @media (prefers-reduced-motion: reduce) { .tab .tab-ico { transition: none; } .tab:hover .tab-ico, .tab:active .tab-ico { transform: none; } }
+/* Glossy solid icons: deep colour, a shine on the top half, a crisp edge */
+.tab-ico { position: relative; overflow: hidden;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ic) 78%, #fff) 0%, var(--ic) 52%, color-mix(in srgb, var(--ic) 82%, #000) 100%);
+  box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--ic) 60%, #000), inset 0 1px 0 rgba(255, 255, 255, .45), 0 1px 2px rgba(0, 0, 0, .18), 0 2px 5px color-mix(in srgb, var(--ic) 40%, transparent); }
+.tab-ico::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 52%; border-radius: inherit; border-bottom-left-radius: 40% 30%; border-bottom-right-radius: 40% 30%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .42), rgba(255, 255, 255, .08)); pointer-events: none; }
+.tab-ico svg { position: relative; z-index: 1; filter: drop-shadow(0 .5px .5px rgba(0, 0, 0, .28)); }
+.tab[data-page="home"] .tab-ico { --ic: #0A6CF5; }
+.tab[data-page="inbox"] .tab-ico { --ic: #FF8A00; }
+.tab[data-page="earnings"] .tab-ico { --ic: #5A3FE0; }
+.tab[data-page="entries"] .tab-ico { --ic: #EE2E36; }
+.tab[data-page="invest"] .tab-ico { --ic: #16A34A; }
+.tab[data-page="subs"] .tab-ico { --ic: #0597C2; }
+.tab[data-page="settings"] .tab-ico { --ic: #64646C; }
+.tab:not([aria-current="page"]) .tab-ico, .tab[aria-current="page"] .tab-ico { filter: none; }
+.tab[aria-current="page"] .tab-ico { box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--ic) 60%, #000), inset 0 1px 0 rgba(255, 255, 255, .5), 0 1px 2px rgba(0, 0, 0, .2), 0 3px 9px color-mix(in srgb, var(--ic) 55%, transparent); }
 </style>
 </head>
 <body>
@@ -2421,7 +2437,7 @@ body:not([data-mini]) #page .hero { background: var(--card); border: 1px solid v
 <script>
 'use strict';
 
-const APP_VERSION = '2.48.1';
+const APP_VERSION = '2.48.2';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');

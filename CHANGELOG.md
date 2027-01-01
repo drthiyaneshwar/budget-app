@@ -508,3 +508,7 @@ A fresh start: this is the first published version. It includes:
 ## 2.48.1
 
 - Spends: the "Next 30 days" list is removed. Upcoming payments are on the Home calendar (Due soon). The Investments page keeps its own list.
+
+## 2.48.2
+
+- Menu icons are solid and glossy instead of pastel: deeper colours, a shine across the top, a crisp edge and a soft shadow. Inactive tabs are no longer faded.
