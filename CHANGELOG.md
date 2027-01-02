@@ -553,3 +553,7 @@ A fresh start: this is the first published version. It includes:
   - It shows one total: what that account should hold at the start of the chosen month, with a line for each account it stands in for. The kept-out accounts and their total are listed below.
   - Investments and savings are counted even when "spends only" is on, because that money has to be in the account before it goes out.
   - The choices are saved in the encrypted budget and synced. The normal list of accounts stays as it was.
+
+## 2.52.1
+
+- Simplify: each line in the total ("Its own money" and "For <account>") can be tapped to see its breakdown: monthly expenses, savings and investments, set-aside, one-time bills this month, and what is saved for each yearly or quarterly bill. This is the same breakdown as in the account list.

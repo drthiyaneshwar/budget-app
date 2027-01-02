@@ -2206,8 +2206,15 @@ body:not([data-mini]) {
 .simp-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .simp-amt { font-size: 1.6rem; font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .simp-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.simp-lines li { display: flex; justify-content: space-between; gap: 12px; font-size: .88rem; color: var(--muted); }
-.simp-lines li span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.simp-lines { gap: 0; border-top: 1px solid var(--line); }
+.simp-lines li { border-bottom: 1px solid var(--line); }
+.simp-line { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 2px; border: 0; background: none; color: var(--muted); font: inherit; font-size: .9rem; text-align: left; cursor: pointer; }
+.simp-line > span:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.simp-line .chev { flex: none; transition: transform .2s; }
+.simp-line[aria-expanded="true"] .chev { transform: rotate(180deg); }
+.simp-line:hover { color: var(--text); }
+.simp-line:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.simp-detail { padding: 0 2px 10px 12px; margin-left: 2px; border-left: 2px solid color-mix(in srgb, var(--accent) 35%, var(--line)); font-size: .86rem; }
 .simp-lines .num { color: var(--text); font-weight: 600; white-space: nowrap; }
 </style>
 </head>
@@ -2585,7 +2592,7 @@ body:not([data-mini]) {
 <script>
 'use strict';
 
-const APP_VERSION = '2.52.0';
+const APP_VERSION = '2.52.1';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -5984,10 +5991,7 @@ function renderStartMonth() {
           <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
         </button>
         ${!isOpen ? '' : `<div class="start-lines" id="${esc(id)}">
-          ${row.spend.map(([label, amount]) => `<div class="need-line"><span>${label}</span><span>${inr(amount)}</span></div>`).join('')}
-          ${row.once.map(e => `<div class="need-line start-due"><span>${esc(e.item)} <span class="muted">· one time, this month</span></span><span>${inr(Number(e.amount) || 0)}</span></div>`).join('')}
-          ${row.saved.length ? `<div class="start-sub">Saved for yearly and quarterly bills</div>` : ''}
-          ${row.saved.map(x => `<div class="need-line${x.due ? ' start-due' : ''}"><span>${esc(x.e.item)} <span class="muted">· ${x.note}</span></span><span>${inr(x.amount)}</span></div>`).join('')}
+          ${startLinesHtml(row)}
           <div class="start-transfer muted small">Transfer in ${esc(m.short_label)}: ${inr(row.transfer)}</div>
           ${hasBalance && at === 0 ? `<div class="start-balance ${gap >= 0 ? 'good' : 'bad'}">Balance you entered (${esc(dateText(row.account.balanceDate || new Date()))}): ${inr(Number(balance))} · ${gap >= 0 ? `${inr(gap)} more than needed` : `${inr(-gap)} short`}</div>` : ''}
         </div>`}
@@ -6001,6 +6005,14 @@ function renderStartMonth() {
     const keep = [...document.querySelectorAll('[data-simp-keep]:checked')].map(x => x.dataset.simpKeep);
     setSimplify({ keep });
   });
+}
+
+// What makes an account's start-of-month amount up: monthly parts, one-time bills, and what is saved for yearly bills
+function startLinesHtml(row) {
+  return `${row.spend.map(([label, amount]) => `<div class="need-line"><span>${label}</span><span>${inr(amount)}</span></div>`).join('')}
+    ${row.once.map(e => `<div class="need-line start-due"><span>${esc(e.item)} <span class="muted">· one time, this month</span></span><span>${inr(Number(e.amount) || 0)}</span></div>`).join('')}
+    ${row.saved.length ? `<div class="start-sub">Saved for yearly and quarterly bills</div>` : ''}
+    ${row.saved.map(x => `<div class="need-line${x.due ? ' start-due' : ''}"><span>${esc(x.e.item)} <span class="muted">· ${x.note}</span></span><span>${inr(x.amount)}</span></div>`).join('')}`;
 }
 
 // Simplify settings: { on, into: account id that gets everything, keep: account ids left out }
@@ -6037,7 +6049,18 @@ function simplifyHtml(simp, rows, m) {
         <div class="simp-main"><span class="start-acc">${accountMark(into, 22)}${esc(into.name)}</span><span class="muted small">should hold at the start of ${esc(m.label)}</span></div>
         <strong class="simp-amt">${money(total)}</strong>
       </div>
-      <ul class="simp-lines">${inside.map(r => `<li><span>${r.account.id === simp.into ? 'Its own money' : `For ${esc(r.account.name)}`}</span><span class="num">${inr(r.total)}</span></li>`).join('')}</ul>
+      <ul class="simp-lines">${inside.map(r => {
+        // Each line opens to show what makes its amount up, the same as in the account list below
+        const id = `simp-${r.account.id}`;
+        const open = S.open.has(id);
+        return `<li>
+          <button type="button" class="simp-line" data-action="toggle-group" data-id="${esc(id)}" aria-expanded="${open}">
+            <span>${r.account.id === simp.into ? 'Its own money' : `For ${esc(r.account.name)}`}</span><span class="num">${inr(r.total)}</span>
+            <svg class="chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          ${open ? `<div class="simp-detail">${startLinesHtml(r)}</div>` : ''}
+        </li>`;
+      }).join('')}</ul>
       ${kept.length ? `<p class="muted small simp-kept">Kept out: ${kept.map(r => `${esc(r.account.name)} ${inr(r.total)}`).join(' · ')} (total ${inr(keptTotal)}).</p>` : ''}
       <p class="muted small">Investments and savings are counted here even when "spends only" hides them, because that money has to be in the account before it goes out.</p>
     </div>`;
