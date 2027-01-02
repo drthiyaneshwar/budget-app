@@ -2185,6 +2185,30 @@ body:not([data-mini]) {
   .tab[aria-current="page"] .tab-ico { background: color-mix(in srgb, var(--tc) 14%, transparent); }
 }
 .tab:focus-visible { outline: 2px solid var(--tc, var(--accent)); outline-offset: 1px; }
+/* Money at the start of the month: Simplify */
+.simp-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line); }
+.simp-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.switch { position: relative; flex: none; width: 46px; height: 28px; border: 0; border-radius: 99px; background: color-mix(in srgb, var(--text) 18%, transparent); cursor: pointer; transition: background-color .2s; padding: 0; }
+.switch span { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: transform .2s; }
+.switch.on { background: var(--accent); }
+.switch.on span { transform: translateX(18px); }
+.switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.simp-box { display: grid; gap: 12px; padding: 4px 16px 16px; }
+.simp-into { display: grid; gap: 4px; font-size: .85rem; font-weight: 600; max-width: 360px; }
+.simp-keep { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.simp-keep legend { font-size: .85rem; font-weight: 600; margin-bottom: 6px; padding: 0; }
+.simp-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 99px; font-size: .85rem; cursor: pointer; max-width: 100%; }
+.simp-chip input[type="checkbox"] { flex: none; width: 17px; height: 17px; min-height: 0; margin: 0; padding: 0; accent-color: var(--accent); box-shadow: none; }
+.simp-chip span { min-width: 0; overflow-wrap: anywhere; }
+.simp-chip .acc-mark, .simp-chip svg, .simp-chip img { flex: none; }
+.simp-chip:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, transparent); }
+.simp-result { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 16px; border-radius: 14px; background: color-mix(in srgb, var(--accent) 8%, var(--card)); border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--line)); }
+.simp-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.simp-amt { font-size: 1.6rem; font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.simp-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.simp-lines li { display: flex; justify-content: space-between; gap: 12px; font-size: .88rem; color: var(--muted); }
+.simp-lines li span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.simp-lines .num { color: var(--text); font-weight: 600; white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -2561,7 +2585,7 @@ body:not([data-mini]) {
 <script>
 'use strict';
 
-const APP_VERSION = '2.51.0';
+const APP_VERSION = '2.52.0';
 // Mini window: opened as index.html?mini, it shows only Today's target, in its own window,
 // so it stays open whatever happens to the main app's tab
 const MINI = new URLSearchParams(location.search).has('mini');
@@ -5900,8 +5924,12 @@ function renderStartMonth() {
   const m = months[at];
   const kindOf = id => (S.data.sections.find(section => section.id === id) || {}).kind;
   const short = key => MONTHS[key - 1].slice(0, 3);
+  // Simplify: accounts not opened yet are all added into one account. Kept in the encrypted budget.
+  const simp = simplifySettings();
+  // With Simplify on, investments count even when "spends only" hides them: that money must be in the account too
+  const live = simp.on ? (e => !isStopped(e)) : counts;
   const rows = S.data.accounts.map(account => {
-    const entries = inEntriesOrder(S.data.entries.filter(e => e.account === account.id && counts(e)));
+    const entries = inEntriesOrder(S.data.entries.filter(e => e.account === account.id && live(e)));
     const sumOf = list => list.reduce((total, e) => total + payAmount(e, m.key), 0);
     const monthly = entries.filter(e => e.frequency === 'Monthly');
     const spend = [
@@ -5926,6 +5954,7 @@ function renderStartMonth() {
     return { account, spend, once, saved, total, transfer };
   }).filter(row => row.total > 0);
   const grand = rows.reduce((sum, row) => sum + row.total, 0);
+  const simpHtml = simplifyHtml(simp, rows, m);
   const dateText = date => new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' }).format(new Date(date));
   $('page').innerHTML = `
     <button type="button" class="btn link back-link" data-action="close-start-month">‹ Back to Settings</button>
@@ -5935,6 +5964,11 @@ function renderStartMonth() {
         <label>Month <select id="start-pick">${months.map((x, i) => `<option value="${i}"${i === at ? ' selected' : ''}>${esc(x.label)}${i === 0 ? ' (this month)' : i === 1 ? ' (next month)' : ''}</option>`).join('')}</select></label>
         <div class="start-total"><span class="muted small">All accounts, after the ${esc(m.short_label)} transfer</span><strong>${money(grand)}</strong></div>
       </div>
+      <div class="simp-bar">
+        <span class="simp-text"><strong>Simplify</strong><span class="muted small">Add up the accounts you have not opened yet into one account</span></span>
+        <button type="button" class="switch${simp.on ? ' on' : ''}" role="switch" aria-checked="${simp.on}" aria-label="Simplify" data-action="simplify-toggle"><span></span></button>
+      </div>
+      ${simpHtml}
     </div>
     ${rows.length ? `<div class="card"><ul class="start-list">${rows.map(row => {
       const balance = row.account.balance;
@@ -5961,6 +5995,52 @@ function renderStartMonth() {
     }).join('')}</ul></div>` : '<div class="card"><p class="empty">Add entries with an account on the Spends or Investments page to see this.</p></div>'}
     <p class="small muted">Each yearly or quarterly bill gets its monthly share every month, starting the month after it is paid, so the full amount is there after the transfer in its due month. A bill due in May is saved from June to the next May. If you started saving later, the account will show as short until it catches up.</p>`;
   $('start-pick').addEventListener('change', () => { S.startPick = Number($('start-pick').value); render(); });
+  const into = $('simp-into');
+  if (into) into.addEventListener('change', () => { setSimplify({ into: into.value }); });
+  for (const box of document.querySelectorAll('[data-simp-keep]')) box.addEventListener('change', () => {
+    const keep = [...document.querySelectorAll('[data-simp-keep]:checked')].map(x => x.dataset.simpKeep);
+    setSimplify({ keep });
+  });
+}
+
+// Simplify settings: { on, into: account id that gets everything, keep: account ids left out }
+function simplifySettings() {
+  const v = (S.data.settings && S.data.settings.simplify) || {};
+  const ids = S.data.accounts.map(a => a.id);
+  return { on: !!v.on, into: ids.includes(v.into) ? v.into : '', keep: Array.isArray(v.keep) ? v.keep.filter(id => ids.includes(id)) : [] };
+}
+function setSimplify(change) {
+  S.data.settings.simplify = { ...simplifySettings(), ...change };
+  changed();
+  render();
+}
+// The Simplify box: pick the account that holds everything and the accounts kept out, then one total
+function simplifyHtml(simp, rows, m) {
+  if (!simp.on) return '';
+  const accounts = S.data.accounts;
+  const into = accounts.find(a => a.id === simp.into);
+  const pick = `<label class="simp-into">Put everything in
+      <select id="simp-into"><option value="">Choose an account</option>${accounts.map(a => `<option value="${esc(a.id)}"${a.id === simp.into ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>`;
+  const keep = `<fieldset class="simp-keep"><legend>Keep out (accounts you already have, or money you do not want counted)</legend>
+      ${accounts.filter(a => a.id !== simp.into).map(a => `<label class="simp-chip"><input type="checkbox" data-simp-keep="${esc(a.id)}"${simp.keep.includes(a.id) ? ' checked' : ''}> ${accountMark(a, 16)}<span>${esc(a.name)}</span></label>`).join('')}
+    </fieldset>`;
+  if (!into) return `<div class="simp-box">${pick}<p class="muted small">Choose the account you use for now, and it will show what it should hold at the start of the month.</p></div>`;
+  const inside = rows.filter(r => r.account.id === simp.into || !simp.keep.includes(r.account.id));
+  const kept = rows.filter(r => r.account.id !== simp.into && simp.keep.includes(r.account.id));
+  // Added up from the rounded amounts shown, so the lines always add up to the total exactly
+  const total = inside.reduce((t, r) => t + roundUp(r.total), 0);
+  const keptTotal = kept.reduce((t, r) => t + roundUp(r.total), 0);
+  return `<div class="simp-box">
+      ${pick}
+      ${keep}
+      <div class="simp-result">
+        <div class="simp-main"><span class="start-acc">${accountMark(into, 22)}${esc(into.name)}</span><span class="muted small">should hold at the start of ${esc(m.label)}</span></div>
+        <strong class="simp-amt">${money(total)}</strong>
+      </div>
+      <ul class="simp-lines">${inside.map(r => `<li><span>${r.account.id === simp.into ? 'Its own money' : `For ${esc(r.account.name)}`}</span><span class="num">${inr(r.total)}</span></li>`).join('')}</ul>
+      ${kept.length ? `<p class="muted small simp-kept">Kept out: ${kept.map(r => `${esc(r.account.name)} ${inr(r.total)}`).join(' · ')} (total ${inr(keptTotal)}).</p>` : ''}
+      <p class="muted small">Investments and savings are counted here even when "spends only" hides them, because that money has to be in the account before it goes out.</p>
+    </div>`;
 }
 
 // The calculator's own page, opened from Settings
@@ -8150,6 +8230,7 @@ const actions = {
   'open-settings-section'(id) { S.settingsSection = id; go('settings-section'); },
   'close-settings-section'() { go('settings'); },
   'close-start-month'() { go('settings'); },
+  'simplify-toggle'() { setSimplify({ on: !simplifySettings().on }); },
   'export-copy'() { exportData('copy'); },
   'export-download'() { exportData('download'); },
   remember: openRememberDialog,

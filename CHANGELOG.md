@@ -545,3 +545,11 @@ A fresh start: this is the first published version. It includes:
   - The soft glow at the top of the page mixes pink, purple and sky blue.
   - Each heading tile on Spends and Investments has its own bright strip along the top, with a count bubble to match (indigo, pink, amber, green, sky, purple, rose, teal in turn).
   - The menu keeps its own colour for each tab.
+
+## 2.52.0
+
+- Money at the start of the month: new Simplify switch, for when you have not opened all your accounts yet.
+  - Choose the account you use for now ("Put everything in") and tick the accounts to keep out (ones you already have, or money you do not want counted, such as the salary landing account).
+  - It shows one total: what that account should hold at the start of the chosen month, with a line for each account it stands in for. The kept-out accounts and their total are listed below.
+  - Investments and savings are counted even when "spends only" is on, because that money has to be in the account before it goes out.
+  - The choices are saved in the encrypted budget and synced. The normal list of accounts stays as it was.
